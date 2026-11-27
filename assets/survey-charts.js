@@ -2,6 +2,7 @@
 (function () {
   'use strict';
   const percent = value => Number.isInteger(value) ? value.toFixed(1) : String(value);
+  const themedColor = color => `color-mix(in srgb,${color} var(--chart-color-share,100%),var(--chart-mix,#fff))`;
   // 以文字外框檢查所有序列的線段、資料點與已放置標籤；不以線段斜率決定位置。
   function segmentHitsBox(a, b, box) {
     let start = 0, end = 1;
@@ -67,11 +68,11 @@
     const latest = validRows[validRows.length-1];
     const x = i => 64 + (rows[i].year-rows[0].year) / (rows[rows.length-1].year-rows[0].year || 1) * 418;
     const y = value => 34 + (max - value) / (max-min) * 200;
-    const series = key === 'opposeDeathPenaltyAbolition' ? [
+    const series = (key === 'opposeDeathPenaltyAbolition' ? [
       [key,'加總',color,'2 3'],
       ['completelyOpposeAbolition','完全不贊成廢除死刑','#A63243',''],
       ['conditionallyOpposeAbolition','基本上不贊成廢除死刑，但如有配套措施願意考慮','#7550A0','6 3']
-    ] : [[key,title,color,'']];
+    ] : [[key,title,color,'']]).map(([field,label,c,dash]) => [field,label,themedColor(c),dash]);
     const labelPositions = placeLabels(series,rows,x,y);
     // 時間軸仍按實際年份定位；相鄰年份太近時，標籤上下錯開。
     const yearLanes = [];
@@ -90,7 +91,7 @@
     return `<div class="ccu-safety-plot"><svg class="ccu-safety-chart" viewBox="0 0 510 ${staggerYears ? 292 : 270}" role="${options.interactive ? 'group' : 'img'}" aria-label="${rows[0].year} 至 ${latest.year} 年${title}折線圖，${latest.year} 年為 ${percent(latest[key])}%，縱軸${min}%至${max}%" aria-describedby="${key}-values">
       <desc id="${key}-values">${series.map(([field,label]) => `${label}：${rows.filter(row => hasValue(row[field])).map(row => options.tooltipText ? options.tooltipText(row) : `${row.year}年${percent(row[field])}%`).join('；')}`).join('。')}。</desc>
       ${ticks.map(value => `<line x1="44" x2="490" y1="${y(value)}" y2="${y(value)}" stroke="var(--safety-grid)"/><text class="safety-axis" x="32" y="${y(value)+4}" text-anchor="end">${value}%</text>`).join('')}
-      <path d="${area}" fill="${color}" fill-opacity="0.07"/>
+      <path d="${area}" fill="${themedColor(color)}" fill-opacity="0.07"/>
       ${series.map(([field,label,c,dash]) => `<g role="group" aria-label="${label}"><path d="${line(field)}" fill="none" stroke="${c}" stroke-width="2.5" stroke-dasharray="${dash}" stroke-linejoin="round" stroke-linecap="round"/>
         ${rows.map((row,i) => {
           if (!hasValue(row[field])) return '';
@@ -98,7 +99,7 @@
           return `<g${options.interactive ? ` class="survey-point" tabindex="0" role="button" style="pointer-events:all" data-year="${row.year}" data-value="${percent(row[field])}"${options.tooltipText ? ` data-tooltip="${options.tooltipText(row)}"` : ''}${options.sourceUrl ? ` data-source-url="${options.sourceUrl}"` : ''} data-x="${x(i)}" data-y="${y(row[field])}" aria-label="${options.tooltipText ? options.tooltipText(row) : `${row.year}年｜${percent(row[field])}%`}"` : ''}>${options.interactive ? '' : `<title>${label}，${row.year}年：${percent(row[field])}%</title>`}
           ${options.interactive ? `<circle class="survey-hit-area" pointer-events="all" cx="${x(i)}" cy="${y(row[field])}" r="18" fill="transparent"/>` : ''}
           ${last ? `<circle cx="${x(i)}" cy="${y(row[field])}" r="9" fill="${c}" fill-opacity="0.15"/>` : ''}
-          <circle cx="${x(i)}" cy="${y(row[field])}" r="${last ? 5 : 3.5}" fill="${last ? c : 'white'}" stroke="${last ? 'white' : c}" stroke-width="2"${options.interactive ? ' class="survey-dot"' : ''}/></g>`;
+          <circle cx="${x(i)}" cy="${y(row[field])}" r="${last ? 5 : 3.5}" fill="${last ? c : 'var(--surface,#fff)'}" stroke="${last ? 'var(--surface,#fff)' : c}" stroke-width="2"${options.interactive ? ' class="survey-dot"' : ''}/></g>`;
         }).join('')}</g>`).join('')}
       <g class="safety-label-layer">${labelPositions.map(p => {
         const color = series.find(([field]) => field === p.field)[2];
@@ -124,7 +125,7 @@
 
   const escapeHtml = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   function distribution(responses) {
-    const colors = ['#2F5BD3','#7196E5','#DFAF62','#BD624C','#9BA4B2','#687283'];
+    const colors = ['#2F5BD3','#7196E5','#DFAF62','#BD624C','#9BA4B2','#687283'].map(themedColor);
     const total = responses.reduce((sum, response) => sum + (Number.isFinite(response.percentage) ? response.percentage : 0), 0);
     let angle = -Math.PI / 2;
     const slices = responses.map((response, i) => {
@@ -135,7 +136,7 @@
       const title = escapeHtml(response.label + '：' + response.percentage.toFixed(1) + '%');
       if (fraction >= .999999) return '<circle cx="60" cy="60" r="56" fill="' + colors[i % colors.length] + '"><title>' + title + '</title></circle>';
       const path = 'M60 60 L' + (60 + 56 * Math.cos(start)) + ' ' + (60 + 56 * Math.sin(start)) + ' A56 56 0 ' + (fraction > .5 ? 1 : 0) + ' 1 ' + (60 + 56 * Math.cos(angle)) + ' ' + (60 + 56 * Math.sin(angle)) + ' Z';
-      return '<path d="' + path + '" fill="' + colors[i % colors.length] + '" stroke="white" stroke-width="1"><title>' + title + '</title></path>';
+      return '<path d="' + path + '" fill="' + colors[i % colors.length] + '" stroke="var(--surface,#fff)" stroke-width="1"><title>' + title + '</title></path>';
     }).join('');
     return '<div class="survey-distribution"><svg class="survey-pie" viewBox="0 0 120 120" role="img" aria-label="回答選項分布，詳細數值見右側列表">' + slices + '</svg><dl class="survey-distribution-legend">' + responses.map((response,i) =>
       '<dt><span class="survey-swatch" style="background:' + colors[i % colors.length] + '"></span>' + escapeHtml(response.label) + '</dt><dd>' +

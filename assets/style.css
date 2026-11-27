@@ -9,7 +9,18 @@
   --font-hand:"LXGW WenKai TC","Kaiti TC","DFKai-SB","BiauKai",serif;
   --font-body:"Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;
   --max:1120px;
+  --chart-color-share:100%;
+  --chart-mix:#fff;
   color-scheme:light;
+}
+
+:root[data-theme="dark"]{
+  --bg:#111827;--surface:#1B2638;--surface-2:#243247;
+  --ink:#E6ECF7;--muted:#ABB8CE;--line:#3C4C64;
+  --stamp:#E24C62;--stamp-soft:#442734;--sun:#FFCB47;--mint:#237D6A;--jrf:#99B1FF;
+  --tag-a:#243D60;--tag-b:#4D3820;--tag-c:#21443B;--tag-d:#413050;--tag-e:#4B2932;
+  --chart-color-share:65%;
+  color-scheme:dark;
 }
 
 *,*::before,*::after{box-sizing:border-box}
@@ -36,6 +47,14 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 .nav a{text-decoration:none;padding:6px 12px;border-radius:999px;font-size:15px;white-space:nowrap;color:var(--muted)}
 .nav a:hover{background:var(--surface);color:var(--ink)}
 .nav a[aria-current="page"]{background:var(--ink);color:var(--bg)}
+.nav{min-width:0}
+.theme-toggle{display:inline-flex;align-items:center;justify-content:center;gap:6px;flex:none;min-width:44px;min-height:44px;padding:8px 10px;border:1px solid var(--line);border-radius:999px;background:var(--surface);color:var(--ink);font-size:13px;white-space:nowrap}
+.theme-toggle:hover{background:var(--surface-2);border-color:var(--muted)}
+.theme-toggle svg{width:20px;height:20px;flex:none}
+.theme-icon-light{display:none}
+:root[data-theme="dark"] .theme-icon-light{display:block}
+:root[data-theme="dark"] .theme-icon-dark{display:none}
+@media(max-width:900px){.theme-toggle-label{display:none}.topbar .wrap{gap:10px}.theme-toggle{padding:8px}}
 
 /* ===== 頁面標題 ===== */
 .page-head{padding-top:48px;padding-bottom:12px}
@@ -639,3 +658,34 @@ body[data-page="judicial-yuan-survey"] .survey-tooltip,.judicial-yuan-entry .sur
 .judicial-tooltip-distribution{display:grid;grid-template-columns:minmax(0,1fr) max-content;gap:2px 16px;margin:6px 0 0}
 .judicial-tooltip-distribution dt,.judicial-tooltip-distribution dd{margin:0;white-space:nowrap}
 .judicial-tooltip-distribution dd{text-align:right;font-variant-numeric:tabular-nums}
+
+/* 深色模式：沿用原有層次與圖表序列色，不反轉新聞照片或品牌圖像。 */
+:root[data-theme="dark"] .brand-logo{background:#fff;border-radius:5px;padding:3px}
+:root[data-theme="dark"] .btn-dark,:root[data-theme="dark"] .ev-code{background:#30466A;color:var(--ink);border-color:var(--line)}
+:root[data-theme="dark"] .btn-dark:hover{background:#3B5279}
+:root[data-theme="dark"] .chip[aria-pressed="true"]{background:var(--surface-2);border-color:var(--sun);color:var(--ink)}
+:root[data-theme="dark"] .persona{background:#223454;color:var(--ink)}
+:root[data-theme="dark"] .persona .btn-ghost{color:var(--ink);border-color:var(--ink)}
+:root[data-theme="dark"] .pick-chip{background:var(--surface)}
+:root[data-theme="dark"] .pick-chip.extra{background:var(--sun)}
+:root[data-theme="dark"] .tip-box{background:var(--surface);color:var(--ink);border-color:var(--line)}
+:root[data-theme="dark"] .ev.repeat{background:#202C3E;border-color:var(--line)}
+:root[data-theme="dark"] .ev.repeat .ev-pick{background:#263449}
+:root[data-theme="dark"] .repeat-review{color:var(--muted);border-color:var(--line)}
+:root[data-theme="dark"] .t-tone-0{background:var(--tag-a);--tag-dark:#243D60}
+:root[data-theme="dark"] .t-tone-1{background:var(--tag-c);--tag-dark:#21443B}
+:root[data-theme="dark"] .t-tone-2{background:var(--tag-d);--tag-dark:#413050}
+:root[data-theme="dark"] .t-tone-3{background:#483D22;--tag-dark:#483D22}
+:root[data-theme="dark"] .t-tone-4{background:var(--tag-e);--tag-dark:#4B2932}
+:root[data-theme="dark"] .tag-filter[aria-pressed="true"]{border-color:var(--sun)}
+:root[data-theme="dark"] dialog::backdrop{background:rgba(0,0,0,.7)}
+:root[data-theme="dark"] .poll.ccu-safety{--safety-ink:var(--ink);--safety-muted:var(--muted);--safety-grid:var(--line);background:var(--surface);border-color:var(--line);border-top-color:color-mix(in srgb,var(--safety-accent) 65%,white)}
+:root[data-theme="dark"] .ccu-preview{--safety-muted:var(--muted)!important;--safety-grid:var(--line)!important}
+:root[data-theme="dark"] :is(.ccu-safety h2,.ccu-safety-number,.ccu-safety-year,.survey-tooltip a,.survey-source-button){color:color-mix(in srgb,var(--safety-accent) 65%,white)}
+:root[data-theme="dark"] .ccu-preview h4{color:color-mix(in srgb,var(--chart-color) 65%,white)}
+:root[data-theme="dark"] .ccu-safety-chip{background:#463223;color:#F6C48E}
+:root[data-theme="dark"] .ccu-safety-chart .safety-label{stroke:var(--surface)}
+:root[data-theme="dark"] .ccu-safety-chart .safety-year-latest{fill:color-mix(in srgb,var(--safety-accent) 65%,white)}
+:root[data-theme="dark"] .survey-tooltip{border-color:var(--line)}
+:root[data-theme="dark"] .survey-source-button{background:var(--surface-2);border-color:var(--line)}
+:root[data-theme="dark"] .survey-source-button:hover,:root[data-theme="dark"] .survey-source-button:focus-visible{background:#30435E}
