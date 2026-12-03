@@ -100,7 +100,7 @@
 
   /* ---------- 分頁切換 ---------- */
   let PAGE = "home", PARAMS = {};
-  const NAV = [["review", `票選${YEAR}年司法大事`], ["result", "年度票選結果"], ["polls", "司法民調"], ["about", "關於"]];
+  const NAV = [["review", `票選${YEAR}年司法大事`], ["result", "年度票選結果"], ["polls", "司法民調觀測站"], ["about", "關於"]];
   const pageFromHash = () => (location.hash.slice(1) || "home").split("?")[0];
   function go(page, params, fromHistory) {
     if (eventImageObserver) eventImageObserver.disconnect();
@@ -108,7 +108,7 @@
     if (!fromHistory) { try { history.pushState({ page: PAGE, params: params || {} }, "", PAGE === "home" ? location.pathname + location.search : "#" + PAGE); } catch (e) { } }
     PARAMS = params || {};
     document.body.dataset.page = PAGE;
-    const navName = PAGE === "judicial-yuan-survey" ? "司法院一般民眾對司法認知調查" : PAGE === "ccu-survey" ? "臺灣民眾對司法與犯罪防制滿意度調查（2018–2025）" : PAGE === "tadels-survey" ? "臺灣法律與社會變遷調查" : (NAV.find(n => n[0] === PAGE) || [])[1];
+    const navName = PAGE === "judicial-yuan-survey" ? "一般民眾對司法認知調查" : PAGE === "ccu-survey" ? "臺灣民眾對司法與犯罪防制滿意度調查" : PAGE === "tadels-survey" ? "臺灣法律與社會變遷調查" : (NAV.find(n => n[0] === PAGE) || [])[1];
     document.title = (navName ? navName + "｜" : "") + `${YEAR} 年度司法大事記｜民間司改會`;
     if ($("#dlg").open) $("#dlg").close();
     document.querySelectorAll(".nav [data-go]").forEach(a => a.toggleAttribute("aria-current", a.dataset.go === (["ccu-survey", "judicial-yuan-survey"].includes(PAGE) ? "polls" : PAGE === "tadels-survey" ? "polls" : PAGE)));
@@ -679,19 +679,18 @@
       <section class="polls-directory"><div class="wrap"><h2 class="sec-title">歷年調查一覽</h2>
         <div class="poll-directory-grid">
           <a class="poll-directory-card" href="#judicial-yuan-survey" data-go="judicial-yuan-survey">
-            <span class="poll-directory-meta">司法院｜2016–2025 年</span><h3>一般民眾對司法認知調查</h3>
-            <p>司法信任、法官審判觀感、法院使用經驗及法律觀念。</p><span class="poll-directory-bottom"><span class="poll-directory-count">節錄 12 組指標</span><span class="poll-directory-link">查看調查結果</span></span>
+            <h3>一般民眾對司法認知調查</h3><span class="poll-directory-meta">司法院｜2016–2025年</span>
+            <p>司法信任、法官審判觀感、法院使用經驗及法律觀念。</p>${window.JRF_JUDICIAL_PAGE.preview()}<span class="poll-directory-bottom"><span class="poll-directory-count">節錄 12 組指標</span><span class="poll-directory-link">查看調查結果</span></span>
           </a>
           <a class="poll-directory-card" href="#tadels-survey" data-go="tadels-survey">
-            <span class="poll-directory-meta">臺灣法實證研究資料庫｜2009–2024 年</span><h3>臺灣法律與社會變遷調查</h3>
-            <p>法院與法律專業評價、法律公平性及大法官表現。</p><span class="poll-directory-bottom"><span class="poll-directory-count">節錄 9 組指標</span><span class="poll-directory-link">查看調查結果</span></span>
+            <h3>臺灣法律與社會變遷調查</h3><span class="poll-directory-meta">臺灣法實證研究資料庫｜2009–2024年</span>
+            <p>法院與法律專業評價、法律公平性及大法官表現。</p>${window.JRF_TADELS_PAGE.preview()}<span class="poll-directory-bottom"><span class="poll-directory-count">節錄 9 組指標</span><span class="poll-directory-link">查看調查結果</span></span>
           </a>
           <a class="poll-directory-card" href="#ccu-survey" data-go="ccu-survey">
-            <span class="poll-directory-meta">國立中正大學犯罪研究中心｜2018–2025 年</span><h3>臺灣民眾對司法與犯罪防制滿意度調查</h3>
-            <p>刑事審判公正性、治安與警政、犯罪防制及死刑議題。</p><span class="poll-directory-bottom"><span class="poll-directory-count">節錄 6 組指標</span><span class="poll-directory-link">查看調查結果</span></span>
+            <h3>臺灣民眾對司法與犯罪防制滿意度調查</h3><span class="poll-directory-meta">國立中正大學犯罪研究中心及犯罪防治學系｜2018–2025年</span>
+            <p>刑事審判公正性、治安與警政、犯罪防制及死刑議題。</p>${window.JRF_CCU_PAGE.preview()}<span class="poll-directory-bottom"><span class="poll-directory-count">節錄 6 組指標</span><span class="poll-directory-link">查看調查結果</span></span>
           </a>
         </div>
-        <p class="polls-maintenance">各年度的原始問卷、調查結果及資料來源，詳見各調查頁面。<br>資料最後整理日期：${esc(C.pollsUpdated)}</p>
       </div></section>`);
   }
 

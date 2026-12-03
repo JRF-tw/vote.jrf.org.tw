@@ -64,6 +64,7 @@
   }
   function trendChart(rows, key, title, color, options = {}) {
     const {min=0,max=100,ticks=[0,25,50,75,100]} = options;
+    const descriptionId = options.descriptionId || key + '-values';
     const validRows = rows.filter(row => hasValue(row[key]));
     const latest = validRows[validRows.length-1];
     const x = i => 64 + (rows[i].year-rows[0].year) / (rows[rows.length-1].year-rows[0].year || 1) * 418;
@@ -88,8 +89,8 @@
     const line = field => segmentIndices(rows,field).map(group => group.map((i,j) => `${j ? 'L' : 'M'}${x(i)} ${y(rows[i][field])}`).join(' ')).join(' ');
     const area = segmentIndices(rows,key).filter(group => group.length > 1).map(group => `${group.map((i,j) => `${j ? 'L' : 'M'}${x(i)} ${y(rows[i][key])}`).join(' ')} L${x(group[group.length-1])} ${y(min)} L${x(group[0])} ${y(min)} Z`).join(' ');
     const legend = series.length > 1 ? `<ul class="ccu-legend" aria-label="圖例">${series.map(([,label,c,dash]) => `<li><svg viewBox="0 0 30 12" aria-hidden="true"><line x1="0" x2="30" y1="6" y2="6" stroke="${c}" stroke-width="3" stroke-dasharray="${dash}"/></svg><span style="color:${c}">${label}</span></li>`).join('')}</ul>` : '';
-    return `<div class="ccu-safety-plot"><svg class="ccu-safety-chart" viewBox="0 0 510 ${staggerYears ? 292 : 270}" role="${options.interactive ? 'group' : 'img'}" aria-label="${rows[0].year} 至 ${latest.year} 年${title}折線圖，${latest.year} 年為 ${percent(latest[key])}%，縱軸${min}%至${max}%" aria-describedby="${key}-values">
-      <desc id="${key}-values">${series.map(([field,label]) => `${label}：${rows.filter(row => hasValue(row[field])).map(row => options.tooltipText ? options.tooltipText(row) : `${row.year}年${percent(row[field])}%`).join('；')}`).join('。')}。</desc>
+    return `<div class="ccu-safety-plot"><svg class="ccu-safety-chart" viewBox="0 0 510 ${staggerYears ? 292 : 270}" role="${options.interactive ? 'group' : 'img'}" aria-label="${rows[0].year} 至 ${latest.year} 年${title}折線圖，${latest.year} 年為 ${percent(latest[key])}%，縱軸${min}%至${max}%" aria-describedby="${descriptionId}">
+      <desc id="${descriptionId}">${series.map(([field,label]) => `${label}：${rows.filter(row => hasValue(row[field])).map(row => options.tooltipText ? options.tooltipText(row) : `${row.year}年${percent(row[field])}%`).join('；')}`).join('。')}。</desc>
       ${ticks.map(value => `<line x1="44" x2="490" y1="${y(value)}" y2="${y(value)}" stroke="var(--safety-grid)"/><text class="safety-axis" x="32" y="${y(value)+4}" text-anchor="end">${value}%</text>`).join('')}
       <path d="${area}" fill="${themedColor(color)}" fill-opacity="0.07"/>
       ${series.map(([field,label,c,dash]) => `<g role="group" aria-label="${label}"><path d="${line(field)}" fill="none" stroke="${c}" stroke-width="2.5" stroke-dasharray="${dash}" stroke-linejoin="round" stroke-linecap="round"/>
@@ -112,12 +113,12 @@
     const title = options.title || metricTitle, color = options.color || metricColor;
     const validRows = rows.filter(row => hasValue(row[key]));
     const latest = validRows[validRows.length-1], previous = validRows[validRows.length-2];
-    const delta = +(latest[key]-previous[key]).toFixed(1);
+    const delta = +(options.comparisonDelta ?? (latest[key]-previous[key])).toFixed(1);
     const arrow = delta < 0 ? 'M6 2v8M2.5 6.5L6 10l3.5-3.5' : 'M6 10V2M2.5 5.5L6 2l3.5 3.5';
-    return `<article class="poll ccu-poll ccu-safety${options.interactive ? ' survey-interactive-card' : ''}" data-metric="${key}" style="--safety-accent:${color}">
+    return `<article class="poll ccu-poll ccu-safety${options.interactive ? ' survey-interactive-card' : ''}${options.className ? ' ' + options.className : ''}" data-metric="${key}"${options.seriesId ? ' data-series="' + options.seriesId + '"' : ''} style="--safety-accent:${color}">
       <h2>${options.questionText || title}</h2>${options.rangeLabel ? `<span class="meta">${options.rangeLabel}</span>` : ''}
-      <div class="ccu-safety-headline"><div class="ccu-safety-number">${percent(latest[key])}<span>%</span>${options.valueLabel ? '<span class="survey-value-label">' + options.valueLabel + '</span>' : ''}</div>
-      <div class="ccu-safety-context"><span class="ccu-safety-year">${latest.year} 年</span><span class="ccu-safety-chip">${options.comparisonLabel || '較前一年度'}${delta === 0 ? '<span>持平</span>' : `<svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="${arrow}" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>${Math.abs(delta).toFixed(1)}%</span>`}</span></div></div>
+      <div class="ccu-safety-headline"><div class="ccu-safety-number">${percent(latest[key])}<span>%</span>${options.valueLabel ? '<span class="survey-value-label">' + options.valueLabel + '</span>' : ''}${options.valueStatus ? '<small class="survey-data-status">' + options.valueStatus + '</small>' : ''}</div>
+      <div class="ccu-safety-context"><span class="ccu-safety-year">${latest.year} 年</span><span class="ccu-safety-chip">${options.comparisonLabel || '較前一年度'}${delta === 0 ? '<span>持平</span>' : `<svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="${arrow}" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>${options.comparisonVerb ? (delta < 0 ? '下降 ' : '上升 ') : ''}${Math.abs(delta).toFixed(1)}${options.comparisonUnit || '%'}</span>`}</span></div></div>
       ${trendChart(rows,key,title,color,options)}
       ${options.note ? `<p class="meta">${options.note}</p>` : ''}
     </article>`;
@@ -138,11 +139,19 @@
       const path = 'M60 60 L' + (60 + 56 * Math.cos(start)) + ' ' + (60 + 56 * Math.sin(start)) + ' A56 56 0 ' + (fraction > .5 ? 1 : 0) + ' 1 ' + (60 + 56 * Math.cos(angle)) + ' ' + (60 + 56 * Math.sin(angle)) + ' Z';
       return '<path d="' + path + '" fill="' + colors[i % colors.length] + '" stroke="var(--surface,#fff)" stroke-width="1"><title>' + title + '</title></path>';
     }).join('');
-    return '<div class="survey-distribution"><svg class="survey-pie" viewBox="0 0 120 120" role="img" aria-label="回答選項分布，詳細數值見右側列表">' + slices + '</svg><dl class="survey-distribution-legend">' + responses.map((response,i) =>
-      '<dt><span class="survey-swatch" style="background:' + colors[i % colors.length] + '"></span>' + escapeHtml(response.label) + '</dt><dd>' +
-      (response.count === undefined ? '' : (Number.isFinite(response.count) ? response.count.toLocaleString() + ' 人' : '人數未列／未核實') + '｜') +
-      (Number.isFinite(response.percentage) ? response.percentage.toFixed(1) + '%' : '—') + '</dd>'
-    ).join('') + '</dl></div>';
+    const swatch = i => '<span class="survey-swatch" style="background:' + colors[i % colors.length] + '"></span>';
+    const percentageText = response => Number.isFinite(response.percentage) ? response.percentage.toFixed(1) + '%' : '—';
+    const hasCounts = responses.some(response => response.count !== undefined);
+    const legend = hasCounts
+      ? '<table class="survey-distribution-table" aria-label="回答選項、人數與百分比"><thead><tr><th scope="col">選項</th><th scope="col">人數</th><th scope="col">百分比</th></tr></thead><tbody>' + responses.map((response,i) =>
+        '<tr><th scope="row">' + swatch(i) + escapeHtml(response.label) + '</th><td>' +
+        (Number.isFinite(response.count) ? response.count.toLocaleString() + ' 人' : '人數未列／未核實') + '</td><td>' +
+        percentageText(response) + '</td></tr>'
+      ).join('') + '</tbody></table>'
+      : '<dl class="survey-distribution-legend">' + responses.map((response,i) =>
+        '<dt>' + swatch(i) + escapeHtml(response.label) + '</dt><dd>' + percentageText(response) + '</dd>'
+      ).join('') + '</dl>';
+    return '<div class="survey-distribution"><svg class="survey-pie" viewBox="0 0 120 120" role="img" aria-label="回答選項分布，詳細數值見右側列表">' + slices + '</svg>' + legend + '</div>';
   }
   function bindDistribution(card, renderPoint) {
     const panel = card.querySelector('.survey-tooltip');

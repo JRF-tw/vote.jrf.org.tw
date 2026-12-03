@@ -393,17 +393,33 @@ dialog{max-width:760px}
 .polls-reading{padding-top:20px;padding-bottom:34px}
 .polls-copy{max-width:40em;color:var(--muted);font-size:17px;line-height:1.85}
 .polls-directory{padding-top:22px}
-.poll-directory-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:18px}
+.poll-directory-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;align-items:stretch}
 .poll-directory-card{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:22px 24px;text-decoration:none;display:flex;flex-direction:column;min-height:250px;transition:border-color .2s,transform .15s,box-shadow .2s}
 .poll-directory-card:hover{border-color:var(--ink);transform:translateY(-2px);box-shadow:0 10px 24px -18px rgba(27,37,89,.45)}
 .poll-directory-card:active{transform:translateY(1px)}
 .poll-directory-card:focus-visible{border-color:var(--ink)}
-.poll-directory-meta{color:var(--muted);font-size:14px;line-height:1.5}
+.poll-directory-card .poll.ccu-preview{margin-top:18px;padding:16px;border:0;box-shadow:none;min-width:0;min-height:0;width:100%;flex:1}
+.poll-directory-card .ccu-preview .ccu-safety-plot{margin-top:auto}
+.poll-directory-card .ccu-preview h2{font-size:18px;line-height:1.5;margin:0 0 12px}
+.poll-directory-card .ccu-preview .ccu-safety-number{font-size:38px}
+.poll-directory-card .ccu-preview .ccu-safety-year{font-size:18px}
+.poll-directory-meta{color:var(--ink);font-size:16px;font-weight:700;line-height:1.2}
 .poll-directory-card h3{font-family:var(--font-hand);font-size:24px;line-height:1.4;margin:8px 0 8px}
 .poll-directory-card p{color:var(--muted);font-size:16px;line-height:1.7;margin:0}
 .poll-directory-bottom{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin-top:auto;padding-top:22px}
 .poll-directory-count{color:var(--muted);font-size:14px}
 .poll-directory-link{font-size:15px;font-weight:700;text-decoration:underline;text-underline-offset:4px;white-space:nowrap}
+/* 同列共用標題、簡介與圖卡的列高，避免文字換行使折線圖上下錯位。 */
+@supports(grid-template-rows:subgrid){
+  @media(min-width:721px){
+    .poll-directory-card{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:subgrid;grid-row:span 7;row-gap:8px}
+    .poll-directory-card .poll.ccu-preview{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:subgrid;grid-row:span 3;row-gap:12px}
+    .poll-directory-card .ccu-preview h2{margin-bottom:0}
+    .poll-directory-card .ccu-safety-headline{align-self:end}
+    .poll-directory-card .poll-directory-bottom{margin-top:0}
+  }
+}
+@media(max-width:720px){.poll-directory-grid{grid-template-columns:minmax(0,1fr)}}
 .polls-maintenance{color:var(--muted);font-size:14px;line-height:1.7;margin:26px 0 0}
 .pic-source{margin:6px 0 0;font-size:13px;color:var(--muted);text-align:right;overflow-wrap:anywhere}
 .pic-source a{color:inherit}
@@ -581,7 +597,30 @@ a.source-tag:hover{text-decoration:underline;text-underline-offset:3px}
 .ccu-safety-number{font-size:44px;font-weight:700;line-height:1;letter-spacing:-.02em;color:var(--safety-accent)}
 .ccu-safety-number>span{font-size:24px;font-weight:600;margin-left:2px}
 .ccu-safety-number>.survey-value-label{font-size:20px;margin-left:8px;letter-spacing:0}
-.ccu-safety-context{display:flex;flex-direction:column;align-items:flex-start;gap:6px;padding-bottom:4px;font-size:14px;line-height:1.5;color:var(--safety-muted)}
+.survey-data-status{display:block;font-size:11px;font-weight:500;line-height:1.5;color:var(--muted);letter-spacing:0;margin-top:5px}
+.tadels-source-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:16px;list-style:none;padding:0;margin:16px 0 0}
+.tadels-source-year{min-width:0;padding:16px;background:var(--surface-2);border:1px solid var(--line);border-radius:12px}
+.tadels-source-year h3{margin:0 0 6px;font-size:18px;font-variant-numeric:tabular-nums;color:var(--jrf)}
+.tadels-source-year a{display:inline-flex;align-items:flex-start;gap:5px;max-width:100%;text-decoration:none}
+.tadels-source-year a:hover>span:first-of-type{text-decoration:underline;text-underline-offset:3px}
+.tadels-source-study{font-size:14px;line-height:1.6;margin-bottom:12px}
+.tadels-source-study a{font-weight:600}
+.tadels-source-resources{display:flex;flex-wrap:wrap;gap:8px;list-style:none;padding:0;margin:0;font-size:13px;line-height:1.5}
+.tadels-source-resources li{min-width:0;max-width:100%}
+.tadels-source-resources a{padding:6px 8px;border:1px solid var(--line);border-radius:6px;background:var(--surface)}
+.tadels-source-resources a:hover{border-color:var(--muted)}
+.tadels-link-arrow{flex:none;color:var(--muted)}
+.tadels-file-icon{flex:none;width:20px;height:23px;color:var(--stamp)}
+.tadels-file-icon[data-format="DOC"]{color:var(--jrf)}
+.tadels-source-note{margin:10px 0 0!important;font-size:12px;line-height:1.65;color:var(--muted)}
+.tadels-method-history summary{cursor:pointer}
+.ccu-method-history summary{cursor:pointer}
+.ccu-methods{margin-top:12px}
+.ccu-methods .ccu-table{min-width:600px}
+.tadels-note-history summary{cursor:pointer}
+.tadels-note-history ul{padding-left:1.4em;margin-top:5px}
+.tadels-validation-notice{font-size:13px;line-height:1.7}
+.ccu-safety-context{display:flex;flex-direction:column;align-items:flex-end;text-align:right;margin-left:auto;gap:6px;padding-bottom:4px;font-size:14px;line-height:1.5;color:var(--safety-muted)}
 .survey-interactive-card .ccu-safety-context{margin-left:auto;align-items:flex-end;text-align:right}
 .ccu-safety-chip{display:inline-flex;align-items:center;gap:4px;padding:3px 10px;border-radius:999px;background:#FDF1E7;color:#A84A0C;font-size:13px;font-weight:600;white-space:nowrap}
 .ccu-safety-chip svg{width:12px;height:12px;margin:0;flex:none}
@@ -627,6 +666,14 @@ a.source-tag:hover{text-decoration:underline;text-underline-offset:3px}
 .survey-distribution-legend{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:3px 8px;margin:0;font-size:12px;line-height:1.5}
 .survey-distribution-legend dt{display:flex;align-items:baseline;gap:5px;min-width:0}
 .survey-distribution-legend dd{margin:0;text-align:right;white-space:nowrap}
+.survey-distribution-table{width:100%;border-collapse:collapse;font-size:12px;line-height:1.5;font-variant-numeric:tabular-nums}
+.survey-distribution-table th,.survey-distribution-table td{padding:3px 4px;vertical-align:top}
+.survey-distribution-table thead th{color:var(--safety-muted);font-weight:400}
+.survey-distribution-table th:first-child{text-align:left}
+.survey-distribution-table tbody th{font-weight:400;overflow-wrap:anywhere}
+.survey-distribution-table td,.survey-distribution-table th:not(:first-child){text-align:right;white-space:nowrap}
+.survey-distribution-table .survey-swatch{margin-right:5px}
+@media(max-width:480px){.survey-distribution-table{font-size:11px}.survey-distribution-table th,.survey-distribution-table td{padding:3px 2px}}
 .survey-swatch{display:inline-block;width:8px;height:8px;border-radius:2px;flex-shrink:0}
 .survey-distribution-note{font-size:11px;color:var(--safety-muted,#5B6577);margin:6px 0 0}
 .survey-note-list{padding-left:1.8em;list-style:decimal outside}
