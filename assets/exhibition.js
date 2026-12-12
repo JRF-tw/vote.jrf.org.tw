@@ -13,15 +13,15 @@
       months.get(month).push(event);
     }
     return `
-      <div class="exhibit-journey" data-sc-act="pin" data-sc-span="2.55">
+      <div class="exhibit-journey" data-sc-act="pin" data-sc-span="4.15">
         <div class="exhibit-stage" data-sc-stage>
           <div class="exhibit-depth" aria-hidden="true"></div>
+          <h1 class="exhibit-mast" id="exhibit-title">${year} 司法大事記</h1>
       <section class="exhibit-hero" aria-labelledby="exhibit-title">
         <div class="wrap">
           <div class="exhibit-hero-grid">
             <div class="exhibit-intro">
-              <p class="exhibit-year">${year} 司法大事記</p>
-              <h1 id="exhibit-title"><span><b>回顧完，</b></span><span><b>圈出你心中的</b></span><span><b>年度大事</b></span></h1>
+              <h2 class="exhibit-callout"><span>回顧完，</span><span>圈出你心中的</span><span>年度大事</span></h2>
               <p class="exhibit-lead">看完今年發生的事，哪幾件讓你印象最深、<br class="exhibit-desktop">覺得影響最大？</p>
               <a class="exhibit-action" href="#exhibition" data-exhibit-jump>探索事件 ${arrow}</a>
             </div>
@@ -37,9 +37,8 @@
       <section class="exhibition" id="exhibition" aria-labelledby="exhibition-title">
         <div class="wrap">
           <div class="exhibit-heading">
-            <div><h2 id="exhibition-title" tabindex="-1">探索司法大事</h2>
-            <p class="exhibit-hint">用滾輪或拖曳轉動照片球，點照片讀完整事件。</p>
-            <p class="exhibit-hint exhibit-touch">在球內拖曳轉動，球外可上下滑動。點照片讀事件。</p></div>
+            <div class="exhibit-orientation"><h2 id="exhibition-title">探索司法大事</h2>
+            <p class="exhibit-hint">用滾輪或拖曳轉動照片球，點照片讀完整事件。</p></div>
             <div class="exhibit-view" role="group" aria-label="瀏覽方式">
               <button type="button" data-view="sphere" aria-controls="exhibit-sphere" aria-pressed="true">照片球</button>
               <button type="button" data-view="months" aria-controls="exhibit-months" aria-pressed="false">依月份瀏覽</button>
@@ -53,7 +52,7 @@
               </div>
             </div>
             <p class="exhibit-matches" role="status">${events.length} 件事件</p>
-            <div class="sphere-area" id="exhibit-sphere" role="group" tabindex="0" aria-label="照片球，按方向鍵或拖曳旋轉">
+            <div class="sphere-area" id="exhibit-sphere" role="group" tabindex="0" aria-label="照片球，在球內拖曳或按方向鍵旋轉，球外可以繼續捲動">
               <div class="sphere-rings" aria-hidden="true"></div>
               ${events.map(event => `<div class="sphere-position" data-event="${esc(event.code)}"><button type="button" class="sphere-photo" data-open="${esc(event.code)}" aria-label="${esc(event.title)}">
                 <img src="${esc(thumb(event))}" alt="" width="420" height="280" decoding="async">
@@ -105,14 +104,19 @@
     let ready = true;
     const listeners = new AbortController();
     const listen = (target, type, handler) => target.addEventListener(type, handler, { signal: listeners.signal });
-    let activeTag = previous.tag || "全部", view = previous.view || "sphere", pickCount;
+    const allTopics = "全部";
+    const filter = tagToggle.closest(".exhibit-filter");
+    let lockedTag = previous.tag || allTopics, previewTag, view = "sphere", pickCount;
     const motion = matchMedia("(prefers-reduced-motion: reduce)");
 
-    function setTag(tag) {
-      activeTag = tag;
-      const isMatch = code => tag === "全部" || matches.get(code).includes(tag);
-      tagToggle.firstElementChild.textContent = tag;
-      tags.forEach(button => button.setAttribute("aria-pressed", String(button.dataset.topic === tag)));
+    function applyTag() {
+      const tag = previewTag || lockedTag;
+      const isMatch = code => tag === allTopics || matches.get(code).includes(tag);
+      tagToggle.firstElementChild.textContent = lockedTag;
+      tags.forEach(button => {
+        button.setAttribute("aria-pressed", String(button.dataset.topic === lockedTag));
+        button.toggleAttribute("data-preview", button.dataset.topic === previewTag);
+      });
       tiles.forEach(tile => {
         const visible = isMatch(tile.dataset.event);
         if (tile.classList.contains("sphere-position")) {
@@ -123,7 +127,9 @@
         }
       });
       monthLists.forEach(list => { list.hidden = !list.querySelector("li:not([hidden])"); });
-      matchCount.textContent = `${events.filter(event => isMatch(event.code)).length} 件事件`;
+      const matching = events.filter(event => isMatch(event.code)).map(event => event.code);
+      matchCount.textContent = `${matching.length} 件事件`;
+      sphere.focusTopic(ready && tag !== allTopics ? matching : []);
     }
 
     function setView(nextView) {
@@ -138,36 +144,90 @@
       tagToggle.setAttribute("aria-expanded", String(open));
     }
 
-    listen(tagToggle, "click", () => setTagsOpen(tagsPanel.hidden));
-    listen(root.querySelector(".exhibit-filter"), "keydown", event => {
+    function clearPreview() {
+      if (!previewTag) return;
+      previewTag = undefined;
+      applyTag();
+    }
+
+    function resetFilter() {
+      lockedTag = allTopics;
+      previewTag = undefined;
+      applyTag();
+      setTagsOpen(false);
+    }
+
+    function closeTags() {
+      clearPreview();
+      setTagsOpen(false);
+    }
+
+    listen(tagToggle, "click", event => {
+      // A mouse may already have opened the panel before the click.
+      setTagsOpen(tagsPanel.hidden || (event.pointerType === "mouse" && filter.matches(":hover")));
+    });
+    listen(filter, "pointerenter", event => {
+      if (event.pointerType === "mouse") setTagsOpen(true);
+    });
+    listen(filter, "pointerleave", event => {
+      if (event.pointerType === "mouse") closeTags();
+    });
+    listen(tagToggle, "pointerenter", clearPreview);
+    for (const button of tags) {
+      listen(button, "pointerenter", event => {
+        if (event.pointerType !== "mouse") return;
+        previewTag = button.dataset.topic;
+        applyTag();
+      });
+      listen(button, "pointerleave", clearPreview);
+    }
+    listen(filter, "keydown", event => {
       if (event.key !== "Escape" || tagsPanel.hidden) return;
       event.stopPropagation();
-      setTagsOpen(false);
+      closeTags();
       tagToggle.focus();
     });
     listen(root, "click", event => {
       const topic = event.target.closest("[data-topic]");
       if (topic) {
-        setTag(topic.dataset.topic);
-        setTagsOpen(false);
-        tagToggle.focus();
+        if (topic.dataset.topic === allTopics) {
+          resetFilter();
+          tagToggle.focus({ preventScroll: true });
+        } else {
+          lockedTag = topic.dataset.topic;
+          previewTag = undefined;
+          applyTag();
+          setTagsOpen(false);
+          tagToggle.focus({ preventScroll: true });
+        }
         return;
       }
       const viewButton = event.target.closest("[data-view]");
       if (viewButton) setView(viewButton.dataset.view);
-      if (!event.target.closest(".exhibit-filter")) setTagsOpen(false);
-      if (gallery.contains(event.target) && !event.target.closest("button, .exhibit-months, .exhibit-filter")) setTag("全部");
+      if (gallery.contains(event.target) && !event.target.closest("button, .exhibit-months, .exhibit-filter")) {
+        resetFilter();
+      } else if (!filter.contains(event.target)) {
+        closeTags();
+      }
     });
 
     const journey = window.JRF_EXHIBIT_JOURNEY.mount(root, sphere, value => {
       ready = value;
-      setView(view);
+      if (!ready) {
+        previewTag = undefined;
+        setView("sphere");
+        setTagsOpen(false);
+      } else {
+        setView(view);
+      }
+      applyTag();
     });
-    setTag(activeTag);
+    applyTag();
+    setTagsOpen(false);
     setView(view);
 
     return {
-      snapshot: () => ({ tag: activeTag, view, angles: sphere.angles() }),
+      snapshot: () => ({ tag: lockedTag, angles: sphere.angles() }),
       jump: journey.jump,
       refreshLayout: journey.refresh,
       refresh(picks, sent) {

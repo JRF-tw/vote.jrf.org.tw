@@ -5,14 +5,17 @@
   const clamp = value => Math.min(1, Math.max(0, value));
   const range = (value, start, end) => clamp((value - start) / (end - start));
   const ease = value => value * value * (3 - 2 * value);
-  const readyAt = .94;
+  const readyAt = .96;
+  const assemblyEnd = .80;
 
   function mount(root, sphere, changeReady) {
     const world = root.querySelector(".exhibit-journey");
     const stage = root.querySelector(".exhibit-stage");
     const cover = root.querySelector(".exhibit-cover");
     const intro = root.querySelector(".exhibit-intro");
-    const heading = root.querySelector("#exhibition-title");
+    const mast = root.querySelector(".exhibit-mast");
+    const topbar = document.querySelector(".topbar");
+    const brandTitle = topbar.querySelector(".brand-title");
     const area = root.querySelector(".sphere-area");
     const controls = [...root.querySelectorAll(".exhibit-view, .exhibit-filter, .sphere-area, .exhibit-months, .exhibit-folder")];
     const settings = matchMedia("(prefers-reduced-motion: reduce)");
@@ -25,13 +28,20 @@
       if (!engine) return;
       const from = cover.getBoundingClientRect();
       const to = area.getBoundingClientRect();
+      const frame = stage.getBoundingClientRect();
+      const target = brandTitle.getBoundingClientRect();
       if (!to.width || !to.height) return;
       geometry = {
         x: from.left + from.width / 2 - (to.left + to.width / 2),
         y: from.top + from.height / 2 - (to.top + to.height / 2),
         width: from.width,
         height: from.height,
-        compact: world.clientWidth <= 700
+        viewportWidth: frame.width,
+        viewportHeight: frame.height,
+        compact: world.clientWidth <= 700,
+        dockX: target.left + target.width / 2 - (frame.left + frame.width / 2),
+        dockY: target.top + target.height / 2 - (frame.top + frame.height / 2),
+        dockScale: target.width / mast.offsetWidth
       };
     }
 
@@ -47,33 +57,50 @@
 
     function paint(force = false) {
       if (!engine || !geometry) return;
-      const next = engine.acts[0].p;
-      if (next === progress && !force) return;
-      progress = next;
+      const raw = engine.acts[0].p;
+      if (raw === progress && !force) return;
+      progress = raw;
+      const next = Math.min(1, raw / assemblyEnd);
       const goingLive = next >= readyAt;
       const move = (name, value) => stage.style.setProperty(name, value.toFixed(4));
-      move("--intro-out", ease(range(next, .12, .51)));
-      move("--year-out", ease(range(next, .08, .34)));
-      move("--depth-shift", next);
-      move("--guide-one", Math.min(ease(range(next, .04, .22)), 1 - ease(range(next, .43, .6))));
-      move("--guide-two", Math.min(ease(range(next, .15, .32)), 1 - ease(range(next, .53, .69))));
-      move("--guide-three", Math.min(ease(range(next, .27, .45)), 1 - ease(range(next, .63, .81))));
-      move("--controls-in", ease(range(next, .76, .95)));
-      const folder = ease(range(next, .81, .97));
+      const dock = ease(range(next, 0, .15));
+      const depart = ease(range(next, .47, .60));
+      const arrival = ease(range(next, .72, .95));
+      const reveal = (start, end, exitStart, exitEnd) =>
+        Math.min(ease(range(next, start, end)), 1 - ease(range(next, exitStart, exitEnd)));
+      stage.style.setProperty("--mast-x", `${geometry.dockX * dock}px`);
+      stage.style.setProperty("--mast-y", `${geometry.dockY * dock}px`);
+      move("--mast-scale", 1 + (geometry.dockScale - 1) * dock);
+      move("--mast-opacity", 1 - ease(range(next, .147, .19)));
+      const headerIn = ease(range(next, .12, .21));
+      topbar.style.setProperty("--mast-header-in", headerIn.toFixed(4));
+      topbar.style.setProperty("--mast-brand-in", ease(range(next, .147, .19)).toFixed(4));
+      topbar.inert = next < .12;
+      move("--intro-title", reveal(.14, .25, .47, .59));
+      move("--intro-lead", reveal(.20, .31, .48, .60));
+      move("--intro-action", reveal(.24, .36, .49, .61));
+      move("--departure", depart);
+      move("--depth-shift", arrival);
+      move("--depth-opacity", reveal(.13, .33, .49, .61) + arrival);
+      move("--cover-ring", reveal(.18, .33, .47, .59));
+      move("--guide-one", reveal(.25, .34, .47, .57));
+      move("--guide-two", reveal(.28, .37, .48, .59));
+      move("--guide-three", reveal(.32, .41, .49, .60));
+      move("--orientation-in", reveal(.605, .655, .73, .85));
+      move("--controls-in", ease(range(next, .865, .96)));
+      const folder = ease(range(next, .87, .96));
       move("--folder-in", folder);
       move("--folder-pop", Math.sin(Math.PI * folder) * .21);
-      move("--ring-in", ease(range(next, .36, .81)));
-      // The heading is introduced ahead of the tools, while the last photos settle.
-      move("--title-in", ease(range(next, .65, .89)));
-      intro.inert = next > .48;
+      move("--ring-in", arrival);
+      intro.inert = next < .28 || next > .52;
       if (ready !== goingLive) {
         setReady(goingLive);
         measure();
       }
-      sphere.entrance(Math.min(next / readyAt, 1), geometry);
+      sphere.entrance(next, geometry, ease(range(raw, .86, 1)));
       if (focusAfterScroll && goingLive) {
         focusAfterScroll = false;
-        heading.focus({ preventScroll: true });
+        root.querySelector("#exhibit-filter-toggle").focus({ preventScroll: true });
       }
     }
 
@@ -92,7 +119,9 @@
       const staticView = settings.matches || !window.ScrollCraft;
       world.classList.toggle("exhibit-static", staticView);
       root.classList.toggle("exhibit-flow", !staticView);
+      topbar.classList.toggle("exhibit-mast-moving", !staticView);
       if (staticView) {
+        topbar.inert = false;
         world.style.removeProperty("height");
         intro.inert = false;
         setReady(true);
@@ -101,7 +130,7 @@
       }
 
       setReady(false);
-      world.dataset.scSpan = world.clientWidth <= 700 ? "2.22" : "2.55";
+      world.dataset.scSpan = world.clientWidth <= 700 ? "4.4" : "4.9";
       engine = window.ScrollCraft.mount(root);
       measure();
       paint(true);
@@ -121,25 +150,25 @@
     settings.addEventListener("change", initialize, { signal: events.signal });
     root.addEventListener("focusin", event => {
       // Reaching the end of the intro by Tab should also offer the live controls.
-      if (!engine || progress >= readyAt || !closeAct.contains(event.target)) return;
+      if (!engine || progress >= readyAt * assemblyEnd || !closeAct.contains(event.target)) return;
       if (!event.target.matches(":focus-visible")) return;
       event.target.blur();
       jump(true);
     }, { signal: events.signal });
 
-    function jump(instant = false) {
+    function jump(instant = false, focus = true) {
       if (!engine) {
-        heading.focus({ preventScroll: true });
-        heading.scrollIntoView({ block: "start", behavior: "instant" });
+        if (focus) root.querySelector("#exhibit-filter-toggle").focus({ preventScroll: true });
+        root.querySelector(".exhibition").scrollIntoView({ block: "start", behavior: "instant" });
         return;
       }
       const act = engine.acts[0];
-      focusAfterScroll = true;
+      focusAfterScroll = focus;
       // Keep the live surface pinned after direct navigation.
-      window.scrollTo({ top: act.top + (act.height - innerHeight) * .998, behavior: instant ? "instant" : "smooth" });
-      if (ready) {
+      window.scrollTo({ top: act.top + (act.height - innerHeight) * assemblyEnd, behavior: instant ? "instant" : "smooth" });
+      if (ready && focus) {
         focusAfterScroll = false;
-        heading.focus({ preventScroll: true });
+        root.querySelector("#exhibit-filter-toggle").focus({ preventScroll: true });
       }
     }
 
@@ -152,6 +181,8 @@
         resize.disconnect();
         engine?.destroy();
         root.classList.remove("exhibit-flow");
+        topbar.classList.remove("exhibit-mast-moving");
+        topbar.inert = false;
       }
     };
   }

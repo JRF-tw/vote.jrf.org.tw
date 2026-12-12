@@ -8,6 +8,10 @@
     ["27", [.25, .29, 1.03]]
   ]);
   const clamp = value => Math.min(1, Math.max(0, value));
+  const ease = (value, start, end) => {
+    const t = clamp((value - start) / (end - start));
+    return t * t * (3 - 2 * t);
+  };
 
   function mount(surface, initialAngles = { pitch: -.12, yaw: .24 }) {
     const photos = [...surface.querySelectorAll(".sphere-position")];
@@ -24,7 +28,9 @@
     const listen = (target, type, fn, options) =>
       target.addEventListener(type, fn, { ...options, signal: events.signal });
     let { pitch, yaw } = initialAngles;
-    let formation = 1, opening;
+    let formation = 1, exit = 0, opening;
+    let fullRadius = 0, topicFit = 0, ringSize = 0, surfaceHeight = 0;
+    let topicCount = 0, topicKey = "", freeAngles;
     let targetPitch = pitch, targetYaw = yaw, radius = 0, frame = 0, drag, suppressClick = false;
 
     function draw() {
@@ -32,6 +38,15 @@
       const easing = motion.matches ? 1 : .22;
       pitch += (targetPitch - pitch) * easing;
       yaw += (targetYaw - yaw) * easing;
+      const desiredRadius = topicCount
+        ? topicFit * Math.min(1, .49 + Math.sqrt(topicCount) * .13)
+        : fullRadius;
+      radius += (desiredRadius - radius) * easing;
+      const ringZoom = fullRadius ? radius / fullRadius : 1;
+      ring.style.setProperty("--topic-zoom", ringZoom.toFixed(4));
+      // The widest orbit has a semiaxis of 59% of the ring diameter.
+      const lift = Math.max(0, ringSize * ringZoom * .60 - surfaceHeight / 2 + 24) * exit;
+      surface.style.setProperty("--sphere-lift", `${-lift}px`);
       const cosX = Math.cos(pitch), sinX = Math.sin(pitch);
       const cosY = Math.cos(yaw), sinY = Math.sin(yaw);
       points.forEach(([x, y, z], index) => {
@@ -43,37 +58,49 @@
         const photo = photos[index];
         let sceneX = side * radius * projection;
         let sceneY = height * radius * projection;
-        let scale = .92 * projection, opacity = .60 + (depth + 1) * .20;
+        const foreground = clamp((depth + .48) / 1.48);
+        let scale = .52 + foreground * foreground * 1.13;
+        let opacity = .50 + (depth + 1) * .25;
+        let turn = side * 8;
         let roll = 0;
         let order = Math.round((depth + 1) * 100 + 1);
-        if (formation < 1 && opening) {
+        if (formation < .96 && opening) {
           const cover = openingPhotos.get(photo.dataset.event);
           const stagger = ((index * 11) % 19) / 19;
-          const start = cover ? stagger * .13 : .11 + stagger * .46;
-          const t = clamp((formation - start) / (.91 + stagger * .09 - start));
-          const ease = t * t * (3 - 2 * t);
           const direction = index % 2 ? 1 : -1;
-          const originX = cover ? opening.x + cover[0] * opening.width
-            : opening.x * .4 + direction * radius * (opening.compact ? 1.25 : 1.85);
-          const originY = cover ? opening.y + cover[1] * opening.height : (stagger - .46) * radius * 2.5;
-          const arc = Math.sin(Math.PI * ease);
-          sceneX = originX + (sceneX - originX) * ease + arc * direction * radius * .15;
-          sceneY = originY + (sceneY - originY) * ease - arc * radius * (cover ? .26 : .42);
-          const originScale = cover ? cover[2] * (opening.compact ? .77 : 1.08) : .52;
-          scale = originScale + (scale - originScale) * ease + arc * .12;
-          opacity = cover ? 1 - (1 - opacity) * ease : opacity * clamp(t * 2.2);
-          roll = direction * ((cover ? 4 : 42) * (1 - ease) + 18 * arc);
-          if (cover) order += Math.round((1 - ease) * 210);
+          const fromX = direction * (opening.viewportWidth * .66 + stagger * 68);
+          const fromY = (stagger - .5) * opening.viewportHeight * 1.35;
+          if (formation < .70) {
+            // Only the opening photographs enter here. They depart in separate directions.
+            const arrive = ease(formation, .14 + stagger * .14, .26 + stagger * .13);
+            const depart = ease(formation, .46 + stagger * .03, .57 + stagger * .035);
+            const centerX = opening.x + (cover?.[0] || 0) * opening.width;
+            const centerY = opening.y + (cover?.[1] || 0) * opening.height;
+            sceneX = centerX + (1 - arrive) * direction * opening.width * .23 + depart * fromX;
+            sceneY = centerY + (1 - arrive) * opening.height * .30 + depart * fromY;
+            scale = (cover?.[2] || 1) * (opening.compact ? .79 : 1) * (.82 + arrive * .18 + depart * .1);
+            opacity = cover ? arrive * (1 - depart) : 0;
+            turn = 0;
+            order += 210;
+          } else {
+            const t = ease(formation, .72 + stagger * .11, .91 + stagger * .045);
+            const arc = Math.sin(Math.PI * t);
+            sceneX = fromX + (sceneX - fromX) * t;
+            sceneY = fromY + (sceneY - fromY) * t - arc * radius * .23;
+            scale = scale * (.60 + .40 * t);
+            opacity *= clamp(t * 1.6);
+            roll = direction * (1 - t) * 52;
+          }
         }
         photo.style.transform = `translate3d(${sceneX}px,${sceneY}px,0) translate(-50%,-50%) rotate(${roll}deg) scale(${scale})`;
         photo.style.zIndex = String(order);
         photo.style.setProperty("--depth", opacity.toFixed(2));
-        photo.style.setProperty("--photo-turn", `${side * 8}deg`);
+        photo.style.setProperty("--photo-turn", `${turn}deg`);
         const tipSide = side < -.35 ? "left" : side > .35 ? "right" : "middle";
         if (photo.dataset.tipSide !== tipSide) photo.dataset.tipSide = tipSide;
       });
       ring.style.setProperty("--bearing", `${-22 + Math.sin(yaw) * 24}deg`);
-      if (Math.abs(targetPitch - pitch) + Math.abs(targetYaw - yaw) > .001) schedule();
+      if (Math.abs(targetPitch - pitch) + Math.abs(targetYaw - yaw) > .001 || Math.abs(desiredRadius - radius) > .1) schedule();
     }
 
     function schedule() {
@@ -86,9 +113,37 @@
       schedule();
     }
 
+    function focusTopic(codes) {
+      const key = codes.join(",");
+      if (key === topicKey) return;
+      topicKey = key;
+      topicCount = codes.length;
+      if (topicCount) {
+        freeAngles ||= { pitch: targetPitch, yaw: targetYaw };
+        const index = photos.findIndex(photo => photo.dataset.event === codes[0]);
+        if (index !== -1) {
+          const [x, y, z] = points[index];
+          const nearest = (angle, current) => current + Math.atan2(Math.sin(angle - current), Math.cos(angle - current));
+          targetYaw = nearest(Math.atan2(-x, z), yaw);
+          targetPitch = nearest(Math.atan2(y, Math.hypot(x, z)), pitch);
+        }
+      } else if (freeAngles) {
+        ({ pitch: targetPitch, yaw: targetYaw } = freeAngles);
+        freeAngles = undefined;
+      }
+      schedule();
+    }
+
     const resize = new ResizeObserver(() => {
       const { width, height } = surface.getBoundingClientRect();
-      radius = Math.min(width * .35, height * .39);
+      if (!width || !height) return;
+      surfaceHeight = height;
+      ringSize = ring.offsetWidth;
+      fullRadius = Math.min(width * .70, height * .78);
+      // Leave room for the enlarged foreground tile and its neighbors.
+      const tile = photos[0]?.offsetWidth || 0;
+      topicFit = Math.max(32, Math.min(width / 2 - tile * .76, height / 2 - tile * .48) * .90);
+      if (!radius) radius = fullRadius;
       schedule();
     });
     resize.observe(surface);
@@ -99,6 +154,7 @@
       const x = event.clientX - bounds.left - bounds.width / 2;
       const y = event.clientY - bounds.top - bounds.height / 2;
       // Nearby margins still scroll the page, even while the stage is fixed.
+      if (Math.abs(x) > bounds.width * .46 || Math.abs(y) > bounds.height * .46) return;
       if (Math.hypot(x, y) > radius * 1.28 + 24) return;
       if (world && !world.classList.contains("exhibit-static") &&
         world.getBoundingClientRect().bottom < innerHeight - 2) return;
@@ -149,12 +205,14 @@
     listen(surface, "dragstart", event => event.preventDefault());
 
     return {
-      entrance(progress, geometry) {
+      focusTopic,
+      entrance(progress, geometry, exitProgress = 0) {
         formation = progress;
         opening = geometry;
+        exit = exitProgress;
         schedule();
       },
-      angles: () => ({ pitch: targetPitch, yaw: targetYaw }),
+      angles: () => freeAngles || { pitch: targetPitch, yaw: targetYaw },
       destroy() { events.abort(); resize.disconnect(); cancelAnimationFrame(frame); }
     };
   }

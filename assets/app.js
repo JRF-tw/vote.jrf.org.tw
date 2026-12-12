@@ -132,8 +132,8 @@
     if (PAGE === "home" && location.hash === "#exhibition") requestAnimationFrame(() => exhibit?.jump(true));
   }
 
-  function jumpToExhibition() {
-    exhibit?.jump();
+  function jumpToExhibition(focus) {
+    exhibit?.jump(false, focus);
   }
   // 所有 data-go 連結都由這裡接手
   document.addEventListener("click", ev => {
@@ -145,7 +145,7 @@
     if (ev.target.closest("[data-exhibit-jump]")) {
       ev.preventDefault();
       if (PAGE !== "home") go("home");
-      jumpToExhibition();
+      jumpToExhibition(ev.detail === 0);
       return;
     }
     const toggle = ev.target.closest("[data-toggle-tags]");
@@ -177,7 +177,7 @@
       <header class="topbar"><div class="wrap">
         <a class="brand" href="#" data-go="home" aria-label="回首頁">
           <img class="brand-logo" src="${esc(C.logo || "images/JRF-Logo.png")}" alt="民間司法改革基金會">
-          <span>年度司法大事記<small>民間司法改革基金會</small></span>
+          <span class="brand-wordmark"><span class="brand-title">${YEAR} 司法大事記</span><small>民間司法改革基金會</small></span>
         </a>
         <nav class="nav" aria-label="主要選單">${NAV.map(([k, t]) => k === "review" ? `<a href="#exhibition" data-exhibit-jump>探索事件</a>` : `<a href="#${k}" data-go="${k}">${t}</a>`).join("")}</nav>
         <button type="button" class="theme-toggle" data-theme-toggle aria-label="切換至深色模式" aria-pressed="false" title="切換至深色模式">
