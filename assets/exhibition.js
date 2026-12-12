@@ -1,0 +1,216 @@
+(function () {
+  "use strict";
+
+  const thumb = event => event.image?.replace(/(images\/\d+\/)(\d+)(\.png)$/i, "$1thumbs/$2.jpg");
+  const folderIcon = '<svg viewBox="0 0 48 42" fill="none" aria-hidden="true"><path class="folder-back" d="M3 12V5h16l6 6h20v7H3Z"/><path class="folder-front" d="M3 15h42v23H3z"/><path d="M8 23h14" stroke="currentColor" stroke-width="2"/></svg>';
+  const arrow = '<span aria-hidden="true">↗</span>';
+
+  function markup({ events, tags, year, announce, max, esc, firstKey, monthLabel }) {
+    const months = new Map();
+    for (const event of events) {
+      const month = monthLabel(firstKey(event));
+      if (!months.has(month)) months.set(month, []);
+      months.get(month).push(event);
+    }
+    return `
+      <div class="exhibit-journey" data-sc-act="pin" data-sc-span="2.55">
+        <div class="exhibit-stage" data-sc-stage>
+          <div class="exhibit-depth" aria-hidden="true"></div>
+      <section class="exhibit-hero" aria-labelledby="exhibit-title">
+        <div class="wrap">
+          <div class="exhibit-hero-grid">
+            <div class="exhibit-intro">
+              <p class="exhibit-year">${year} 司法大事記</p>
+              <h1 id="exhibit-title"><span><b>回顧完，</b></span><span><b>圈出你心中的</b></span><span><b>年度大事</b></span></h1>
+              <p class="exhibit-lead">看完今年發生的事，哪幾件讓你印象最深、<br class="exhibit-desktop">覺得影響最大？</p>
+              <a class="exhibit-action" href="#exhibition" data-exhibit-jump>探索事件 ${arrow}</a>
+            </div>
+            <div class="exhibit-cover" aria-hidden="true"><div class="cover-reticle"></div></div>
+          </div>
+          <ol class="exhibit-guide">
+            <li><b>回顧</b><span>瀏覽今年的司法大事，想知道更多就點開完整版。</span></li>
+            <li><b>圈選</b><span>把覺得重要的事件加入資料夾，送出前選定 ${max} 件。</span></li>
+            <li><b>留下你的清單</b><span>得到專屬圖卡和關注類型，大家的選擇會在 ${announce} 一起公布。</span></li>
+          </ol>
+        </div>
+      </section>
+      <section class="exhibition" id="exhibition" aria-labelledby="exhibition-title">
+        <div class="wrap">
+          <div class="exhibit-heading">
+            <div><h2 id="exhibition-title" tabindex="-1">探索司法大事</h2>
+            <p class="exhibit-hint">用滾輪或拖曳轉動照片球，點照片讀完整事件。</p>
+            <p class="exhibit-hint exhibit-touch">在球內拖曳轉動，球外可上下滑動。點照片讀事件。</p></div>
+            <div class="exhibit-view" role="group" aria-label="瀏覽方式">
+              <button type="button" data-view="sphere" aria-controls="exhibit-sphere" aria-pressed="true">照片球</button>
+              <button type="button" data-view="months" aria-controls="exhibit-months" aria-pressed="false">依月份瀏覽</button>
+            </div>
+          </div>
+          <div class="exhibit-gallery">
+            <div class="exhibit-filter">
+              <button type="button" id="exhibit-filter-toggle" aria-expanded="false" aria-controls="exhibit-tags"><span>全部</span><span aria-hidden="true">⌄</span></button>
+              <div id="exhibit-tags" hidden>
+                ${["全部", ...tags].map(tag => `<button type="button" data-topic="${esc(tag)}" aria-pressed="${tag === "全部"}"><span>${esc(tag)}</span></button>`).join("")}
+              </div>
+            </div>
+            <p class="exhibit-matches" role="status">${events.length} 件事件</p>
+            <div class="sphere-area" id="exhibit-sphere" role="group" tabindex="0" aria-label="照片球，按方向鍵或拖曳旋轉">
+              <div class="sphere-rings" aria-hidden="true"></div>
+              ${events.map(event => `<div class="sphere-position" data-event="${esc(event.code)}"><button type="button" class="sphere-photo" data-open="${esc(event.code)}" aria-label="${esc(event.title)}">
+                <img src="${esc(thumb(event))}" alt="" width="420" height="280" decoding="async">
+                <span class="sphere-picked" aria-hidden="true">✓</span>
+                <span class="sphere-title" aria-hidden="true">${esc(event.title)}</span>
+              </button></div>`).join("")}
+            </div>
+            <div class="exhibit-months" id="exhibit-months" hidden>
+              ${[...months].map(([month, entries]) => `<section class="exhibit-month"><h3>${esc(month)}</h3><ul>${entries.map(event =>
+                `<li data-event="${esc(event.code)}"><button type="button" data-open="${esc(event.code)}">${esc(event.title)}<span aria-hidden="true">↗</span></button></li>`).join("")}</ul></section>`).join("")}
+            </div>
+            <button type="button" class="exhibit-folder" data-exhibit-folder aria-haspopup="dialog">
+              ${folderIcon}<span>我的重大新聞</span><strong>0</strong>
+            </button>
+          </div>
+          <span class="exhibit-sr" data-exhibit-selection role="status"></span>
+        </div>
+      </section>
+        </div>
+      </div>
+      <section class="exhibit-result" id="exhibit-result" data-sc-act="flow" hidden></section>
+      <section class="exhibit-more" aria-labelledby="exhibit-more-title" data-sc-act="flow">
+        <div class="wrap">
+          <h2 id="exhibit-more-title" data-exhibit-reveal>了解更多</h2>
+          <div class="exhibit-links">
+            <a href="#polls" data-exhibit-reading="polls" aria-haspopup="dialog"><span aria-hidden="true">🔎</span><div><h3>司法民調</h3><p>這一年，民眾怎麼看司法？各單位的調查一次看懂。</p></div>${arrow}</a>
+            <a href="#about" data-exhibit-reading="about" aria-haspopup="dialog"><span aria-hidden="true">💬</span><div><h3>關於這個網站</h3><p>為什麼要回顧一年的司法大事？事件是怎麼整理的？</p></div>${arrow}</a>
+          </div>
+          <a class="exhibit-annual" href="#result" data-go="result">查看年度票選結果 ${arrow}</a>
+        </div>
+      </section>`;
+  }
+
+  function mount(root, { events, tagsOf }, previous = {}) {
+    const gallery = root.querySelector(".exhibit-gallery");
+    const area = root.querySelector("#exhibit-sphere");
+    const months = root.querySelector("#exhibit-months");
+    const folder = root.querySelector("[data-exhibit-folder]");
+    const tagToggle = root.querySelector("#exhibit-filter-toggle");
+    const tagsPanel = root.querySelector("#exhibit-tags");
+    const tags = [...tagsPanel.querySelectorAll("[data-topic]")];
+    const matchCount = root.querySelector(".exhibit-matches");
+    const views = [...root.querySelectorAll("[data-view]")];
+    const matches = new Map(events.map(event => [event.code, tagsOf(event)]));
+    const tiles = [...gallery.querySelectorAll("[data-event]")];
+    const monthLists = [...months.querySelectorAll(".exhibit-month")];
+    const picked = [...gallery.querySelectorAll("[data-open]")];
+    const sphere = window.JRF_PHOTO_SPHERE.mount(area, previous.angles);
+    let ready = true;
+    const listeners = new AbortController();
+    const listen = (target, type, handler) => target.addEventListener(type, handler, { signal: listeners.signal });
+    let activeTag = previous.tag || "全部", view = previous.view || "sphere", pickCount;
+    const motion = matchMedia("(prefers-reduced-motion: reduce)");
+
+    function setTag(tag) {
+      activeTag = tag;
+      const isMatch = code => tag === "全部" || matches.get(code).includes(tag);
+      tagToggle.firstElementChild.textContent = tag;
+      tags.forEach(button => button.setAttribute("aria-pressed", String(button.dataset.topic === tag)));
+      tiles.forEach(tile => {
+        const visible = isMatch(tile.dataset.event);
+        if (tile.classList.contains("sphere-position")) {
+          tile.classList.toggle("filtered", !visible);
+          tile.inert = !visible;
+        } else {
+          tile.hidden = !visible;
+        }
+      });
+      monthLists.forEach(list => { list.hidden = !list.querySelector("li:not([hidden])"); });
+      matchCount.textContent = `${events.filter(event => isMatch(event.code)).length} 件事件`;
+    }
+
+    function setView(nextView) {
+      view = nextView;
+      area.hidden = ready && view !== "sphere";
+      months.hidden = !ready || view !== "months";
+      views.forEach(button => button.setAttribute("aria-pressed", String(button.dataset.view === view)));
+    }
+
+    function setTagsOpen(open) {
+      tagsPanel.hidden = !open;
+      tagToggle.setAttribute("aria-expanded", String(open));
+    }
+
+    listen(tagToggle, "click", () => setTagsOpen(tagsPanel.hidden));
+    listen(root.querySelector(".exhibit-filter"), "keydown", event => {
+      if (event.key !== "Escape" || tagsPanel.hidden) return;
+      event.stopPropagation();
+      setTagsOpen(false);
+      tagToggle.focus();
+    });
+    listen(root, "click", event => {
+      const topic = event.target.closest("[data-topic]");
+      if (topic) {
+        setTag(topic.dataset.topic);
+        setTagsOpen(false);
+        tagToggle.focus();
+        return;
+      }
+      const viewButton = event.target.closest("[data-view]");
+      if (viewButton) setView(viewButton.dataset.view);
+      if (!event.target.closest(".exhibit-filter")) setTagsOpen(false);
+      if (gallery.contains(event.target) && !event.target.closest("button, .exhibit-months, .exhibit-filter")) setTag("全部");
+    });
+
+    const journey = window.JRF_EXHIBIT_JOURNEY.mount(root, sphere, value => {
+      ready = value;
+      setView(view);
+    });
+    setTag(activeTag);
+    setView(view);
+
+    return {
+      snapshot: () => ({ tag: activeTag, view, angles: sphere.angles() }),
+      jump: journey.jump,
+      refreshLayout: journey.refresh,
+      refresh(picks, sent) {
+        if (pickCount !== undefined && picks.length !== pickCount) {
+          const status = root.querySelector("[data-exhibit-selection]");
+          status.textContent = `資料夾已有 ${picks.length} 件事件`;
+        }
+        pickCount = picks.length;
+        folder.querySelector("strong").textContent = picks.length;
+        folder.setAttribute("aria-label", `我的重大新聞，${picks.length} 件`);
+        if (sent) folder.querySelector("span").textContent = "我的年度清單";
+        picked.forEach(button => {
+          const saved = picks.includes(button.dataset.open);
+          button.classList.toggle("is-saved", saved);
+          if (saved) button.setAttribute("aria-description", "已收藏");
+          else button.removeAttribute("aria-description");
+        });
+      },
+      file(event, source) {
+        const bounds = folder.getBoundingClientRect();
+        if (!motion.matches && source && bounds.top < innerHeight && bounds.bottom > 0 && thumb(event)) {
+          const image = new Image();
+          image.src = thumb(event);
+          image.alt = "";
+          image.className = "exhibit-flying";
+          image.style.left = `${source.left + source.width / 2}px`;
+          image.style.top = `${source.top + source.height / 2}px`;
+          document.body.append(image);
+          const x = bounds.left + bounds.width / 2 - (source.left + source.width / 2);
+          const y = bounds.top + bounds.height / 2 - (source.top + source.height / 2);
+          image.animate([
+            { transform: "translate(-50%, -50%) rotate(-8deg) scale(1)", opacity: 1 },
+            { transform: `translate(calc(-50% + ${x * .58}px),calc(-50% + ${y * .45 - 60}px)) rotate(8deg) scale(.78)`, opacity: 1 },
+            { transform: `translate(calc(-50% + ${x}px),calc(-50% + ${y}px)) rotate(19deg) scale(.12)`, opacity: 0 }
+          ], { duration: 520, easing: "cubic-bezier(.25,.6,.3,1)" }).finished.then(() => {
+            image.remove();
+            if (folder.isConnected) folder.animate([{scale: 1}, {scale: 1.09}, {scale: 1}], 250);
+          }, () => image.remove());
+        }
+      },
+      destroy() { listeners.abort(); journey.destroy(); sphere.destroy(); }
+    };
+  }
+
+  window.JRF_EXHIBITION = { markup, mount, thumb };
+})();

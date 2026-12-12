@@ -55,11 +55,11 @@ test('toggle updates theme, accessible label, browser color and persisted prefer
   assert.equal(app.attributes['aria-pressed'], 'true');
   assert.equal(app.attributes['aria-label'], '切換至淺色模式');
   assert.equal(app.text.textContent, '淺色模式');
-  assert.equal(app.meta.content, '#111827');
+  assert.equal(app.meta.content, '#11202a');
   assert.deepEqual(app.writes.at(-1), ['jrf-color-theme', 'dark']);
   app.click();
   assert.equal(app.root.dataset.theme, 'light');
-  assert.equal(app.meta.content, '#EEF2F0');
+  assert.equal(app.meta.content, '#fcfcfa');
   assert.deepEqual(app.writes.at(-1), ['jrf-color-theme', 'light']);
 });
 

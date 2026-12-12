@@ -37,7 +37,7 @@
   };
   const KEY = `jrf-review-${YEAR}-${C.ballotVersion || "launch-1"}`;
   let st = store.get(KEY) || { picks: [], sent: false, at: 0 };
-  st.picks = (st.picks || []).filter(c => byCode[c]);   // 事件代碼若被改動，丟掉瀏覽器裡已不存在的舊代碼，避免頁面壞掉
+  st.picks = [...new Set((st.picks || []).filter(c => Object.hasOwn(byCode, c)))];   // 事件代碼若被改動，丟掉瀏覽器裡已不存在的舊代碼，避免頁面壞掉
   const save = () => store.set(KEY, st);
   const fmtDate = t => { const d = new Date(t); return `${d.getFullYear()}/${d.getMonth() + 1}/${d.getDate()}`; };
 
@@ -100,9 +100,18 @@
 
   /* ---------- 分頁切換 ---------- */
   let PAGE = "home", PARAMS = {};
+  let exhibit, exhibitState;
   const NAV = [["review", `票選${YEAR}年司法大事`], ["result", "年度票選結果"], ["polls", "司法民調觀測站"], ["about", "關於"]];
   const pageFromHash = () => (location.hash.slice(1) || "home").split("?")[0];
   function go(page, params, fromHistory) {
+    if (exhibit) {
+      exhibitState = exhibit.snapshot();
+      exhibit.destroy();
+      exhibit = null;
+    }
+    if (!fromHistory && PAGE === "home") {
+      history.replaceState?.({ page: "home", scroll: window.scrollY }, "");
+    }
     if (eventImageObserver) eventImageObserver.disconnect();
     PAGE = Object.hasOwn(PAGES, page) ? page : "home";
     if (!fromHistory) { try { history.pushState({ page: PAGE, params: params || {} }, "", PAGE === "home" ? location.pathname + location.search : "#" + PAGE); } catch (e) { } }
@@ -117,13 +126,38 @@
     const cur = $(".nav [aria-current]"), nav = $(".nav");
     if (cur) nav.scrollLeft += cur.getBoundingClientRect().left - nav.getBoundingClientRect().left - (nav.clientWidth - cur.offsetWidth) / 2;
     $("#tray").classList.add("hide");
+    $("#tray").inert = true;
     PAGES[PAGE]();
-    window.scrollTo(0, 0);
+    window.scrollTo(0, fromHistory && PAGE === "home" ? history.state?.scroll || 0 : 0);
+    if (PAGE === "home" && location.hash === "#exhibition") requestAnimationFrame(() => exhibit?.jump(true));
+  }
+
+  function jumpToExhibition() {
+    exhibit?.jump();
   }
   // 所有 data-go 連結都由這裡接手
   document.addEventListener("click", ev => {
+    if (ev.target.closest(".site-skip")) {
+      ev.preventDefault();
+      $("#main").focus();
+      return;
+    }
+    if (ev.target.closest("[data-exhibit-jump]")) {
+      ev.preventDefault();
+      if (PAGE !== "home") go("home");
+      jumpToExhibition();
+      return;
+    }
     const toggle = ev.target.closest("[data-toggle-tags]");
     if (toggle) { toggleTagList(toggle.dataset.toggleTags); return; }
+    if (ev.metaKey || ev.ctrlKey || ev.shiftKey || ev.altKey) return;
+    const reading = ev.target.closest("[data-exhibit-reading]");
+    if (reading && PAGE === "home") {
+      ev.preventDefault();
+      const content = reading.dataset.exhibitReading === "polls" ? pollsMarkup(true) : aboutMarkup(true);
+      openDialog(`<div class="exhibit-reading">${content}</div>`);
+      return;
+    }
     const g = ev.target.closest("[data-go]");
     if (!g) return;
     ev.preventDefault();
@@ -139,21 +173,22 @@
       <svg width="0" height="0" style="position:absolute" aria-hidden="true">
         <symbol id="bu" viewBox="0 0 100 100"><circle cx="50" cy="50" r="42" fill="none" stroke="currentColor" stroke-width="7"/><path d="M50 8 V92 M50 42 L88.9 65.7" fill="none" stroke="currentColor" stroke-width="8"/></symbol>
       </svg>
+      <a class="site-skip" href="#main">跳到主要內容</a>
       <header class="topbar"><div class="wrap">
         <a class="brand" href="#" data-go="home" aria-label="回首頁">
           <img class="brand-logo" src="${esc(C.logo || "images/JRF-Logo.png")}" alt="民間司法改革基金會">
           <span>年度司法大事記<small>民間司法改革基金會</small></span>
         </a>
-        <nav class="nav" aria-label="主要選單">${NAV.map(([k, t]) => `<a href="#${k}" data-go="${k}">${t}</a>`).join("")}</nav>
+        <nav class="nav" aria-label="主要選單">${NAV.map(([k, t]) => k === "review" ? `<a href="#exhibition" data-exhibit-jump>探索事件</a>` : `<a href="#${k}" data-go="${k}">${t}</a>`).join("")}</nav>
         <button type="button" class="theme-toggle" data-theme-toggle aria-label="切換至深色模式" aria-pressed="false" title="切換至深色模式">
           <svg class="theme-icon-dark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M20.5 14A9 9 0 0 1 10 3.5 9 9 0 1 0 20.5 14Z"/></svg>
           <svg class="theme-icon-light" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg>
           <span class="theme-toggle-label">深色模式</span>
         </button>
       </div></header>
-      <main id="main"></main>`);
+      <main id="main" tabindex="-1"></main>`);
     document.body.insertAdjacentHTML("beforeend", `
-      <div class="tray hide" id="tray" role="region" aria-label="我的年度大事">
+      <div class="tray hide" id="tray" inert role="region" aria-label="我的年度大事">
         <div class="wrap">
           <div class="tray-slots" id="traySlots"></div>
           <div class="tray-text" id="trayText"></div>
@@ -162,18 +197,28 @@
       </div>
       <footer><div class="wrap">
         <div>© 財團法人民間司法改革基金會<br>台北市大同區民生西路290號4樓｜(02)2523-1178</div>
-        <div><a href="https://www.jrf.org.tw/" target="_blank" rel="noopener">司改會官網</a>　<a href="#" data-go="about">隱私與免責聲明</a></div>
+        <div><a href="https://www.jrf.org.tw/" target="_blank" rel="noopener">司改會官網</a>　<a href="#" data-go="about" data-exhibit-reading="about">隱私與免責聲明</a></div>
       </div></footer>
-      <dialog id="dlg"><button class="dlg-close" id="dlgClose" aria-label="關閉">×</button><div class="dlg-inner" id="dlgInner"></div></dialog>
+      <dialog id="dlg" aria-labelledby="dlgTitle"><button class="dlg-close" id="dlgClose" aria-label="關閉">×</button><div class="dlg-inner" id="dlgInner"></div></dialog>
       <div class="toast" id="toast" role="status" aria-live="polite"></div>`);
     $("#dlgClose").onclick = () => $("#dlg").close();
     $("#dlg").addEventListener("click", e => { if (e.target === $("#dlg")) $("#dlg").close(); });
     $("#submitBtn").onclick = confirmList;
     // 圈選與詳情（任何頁面都適用）
     document.addEventListener("click", ev => {
+      if (ev.target.closest("[data-exhibit-folder]")) return openFolder();
+      const r = ev.target.closest("[data-folder-remove]");
+      if (r) {
+        const buttons = [...document.querySelectorAll("[data-folder-remove]")];
+        const next = buttons[buttons.indexOf(r) + 1] || buttons[buttons.indexOf(r) - 1];
+        togglePick(r.dataset.folderRemove);
+        openFolder();
+        $("#dlgInner").querySelector(next ? `[data-folder-remove="${next.dataset.folderRemove}"]` : "#folderSubmit")?.focus();
+        return;
+      }
       const u = ev.target.closest("[data-unpick]"); if (u) return togglePick(u.dataset.unpick);
       const p = ev.target.closest("[data-pick]"); if (p) return togglePick(p.dataset.pick);
-      const o = ev.target.closest("[data-open]"); if (o) return openDetail(o.dataset.open, o.dataset.year);
+      const o = ev.target.closest("[data-open]"); if (o) return openDetail(o.dataset.open, o.dataset.year, o);
       const f = ev.target.closest("[data-f]"); if (f) toggleFilter(f.dataset.f, f.closest("[data-event-code]")?.dataset.eventCode);
     });
   }
@@ -181,7 +226,13 @@
   function openDialog(html) {
     $("#dlgInner").innerHTML = html;
     const dialog = $("#dlg");
-    dialog.showModal();
+    const title = $("#dlgInner").querySelector?.("h2");
+    if (title) {
+      title.id = "dlgTitle";
+      title.tabIndex = -1;
+    }
+    if (!dialog.open) dialog.showModal();
+    title?.focus({ preventScroll: true });
     dialog.scrollTop = 0;
     document.querySelectorAll("#dlgInner .d-pic img.pic").forEach(async img => {
       // 圖源先隱藏；包含快取圖片也等解碼完成，才在排版後顯示。
@@ -215,10 +266,13 @@
   };
   const mediaStyle = m => { const c = MEDIA[m] || ["#ECEEF2", "#4A5168"]; return `background:${c[0]};color:${c[1]}`; };
 
-  function openDetail(code, year) {
+  function openDetail(code, year, trigger) {
     const D = year ? DATA[year] : YD;
-    const e = D.events.find(x => x.code === code);
-    const canPick = D === YD && !st.sent && !CLOSED;
+    const e = D?.events.find(x => x.code === code);
+    if (!e) return;
+    const fromFolder = trigger?.hasAttribute("data-folder-item");
+    const origin = trigger?.getBoundingClientRect();
+    const canPick = D === YD && !st.sent && !CLOSED && !sending;
     const on = st.picks.includes(code);
     openDialog(`
       <div class="d-meta"><span class="ev-code">${e.code}</span>${tagsHTML(e)}<span>${dateOf(e)}</span></div>
@@ -233,66 +287,57 @@
           <span class="h">${esc(n.title)}</span><span class="media" style="${mediaStyle(n.media)}">${esc(n.media)}</span>
         </${n.url ? "a" : "div"}></li>`).join("")}</ol>
       <div class="dlg-actions" style="margin-top:24px">
-        ${canPick ? `<button class="btn ${on ? "btn-ghost" : "btn-primary"}" id="dlgPick">${on ? "取消圈選" : "圈選"}</button>` : ""}
-        <button class="btn btn-ghost" id="dlgBack">關閉</button>
+        ${canPick ? `<button class="btn ${on ? "btn-ghost" : "btn-primary"}" id="dlgPick">${exhibit ? (on ? "移出資料夾" : "加入資料夾") : (on ? "取消圈選" : "圈選")}</button>` : ""}
+        <button class="btn btn-ghost" id="dlgBack">${fromFolder ? "返回資料夾" : "關閉"}</button>
       </div>`);
-    $("#dlgBack").onclick = () => $("#dlg").close();
-    const pb = $("#dlgPick"); if (pb) pb.onclick = () => { $("#dlg").close(); togglePick(code); };
+    $("#dlgBack").onclick = fromFolder ? openFolder : () => $("#dlg").close();
+    const pb = $("#dlgPick");
+    if (pb) pb.onclick = () => {
+      togglePick(code);
+      if (fromFolder) openFolder();
+      else $("#dlg").close();
+      if (exhibit && !on && st.picks.includes(code)) exhibit.file(e, origin);
+    };
   }
 
   /* ===================== 首頁 ===================== */
   function pageHome() {
-    const figures = [
-      ["6.7 倍", "2025年法院使用323件，較2024年的48件增加至6.7倍。", "3"],
-      ["2 / 71", "新北地院書記官缺71人僅2人報到。", "13"],
-      ["14 年", "2026年5月，高院裁定開始再審，10月1日改判無罪，11月2日無罪確定，歷時14年的冤案終獲平反。", "27"],
-      ["20 歲", "刑法三讀修正　兒少性侵案被害人20歲前不計追訴期", "17"]
-    ];
-    main(`
-      <section class="hero"><div class="wrap">
-        <div>
-          <h1>${YEAR}，<br>發生了哪些司法大事？</h1>
-          <p class="lead">我們整理了今年 ${EV.length} 件重要的司法事件，邀你一起閱讀事件摘要、完整回顧與新聞時間軸，圈選心中的年度司法大事。</p>
-          <button class="btn btn-primary" data-go="review">開始回顧</button>
-        </div>
-        <div class="ballot" aria-hidden="true">
-          <div class="ballot-head">${YEAR} 司法大事記</div>
-          ${["1", "8", "11", "27"].map(code => {
-            const e = byCode[code];
-            return `<div class="ballot-row"><span>${monthLabel(firstKey(e))}</span><span>${esc(e.title)}</span><span class="slot"></span></div>`;
-          }).join("")}
-        </div>
-      </div></section>
+    const gallery = window.JRF_EXHIBITION;
+    if (!gallery) return;
+    main(gallery.markup({
+      events: EV, tags: rankedTags, year: YEAR, announce: C.announce, max: C.maxPicks,
+      esc, firstKey, monthLabel
+    }));
+    exhibit = gallery.mount($("#main"), { events: EV, tagsOf }, exhibitState);
+    exhibit.refresh(st.picks, st.sent);
+    if (st.sent) pageResult(true);
+  }
 
-      <section><div class="wrap">
-        <h2 class="sec-title">今年的幾個數字</h2>
-        <p class="sec-sub">點一下，看看數字背後的事件。</p>
-        <div class="figures">${figures.map(f => `<button class="fig" data-open="${f[2]}"><b>${f[0]}</b><span>${f[1]}</span><small>看這件事</small></button>`).join("")}</div>
-      </div></section>
-
-      <section><div class="wrap">
-        <h2 class="sec-title">依主題回顧</h2>
-        <p class="sec-sub">依事件標籤探索今年的司法大事；同一事件可以有多個標籤。</p>
-        <div class="topics tag-options${expandedTagLists.has("homeTopics") ? " expanded" : ""}" id="homeTopics">${rankedTags.map(t => `<button class="topic ${tagClass(t)}" data-go="review" data-tag="${t}"><b>${t}</b><span>${tagCounts[t]} 件事件</span></button>`).join("")}</div>
-        ${tagToggleHTML("homeTopics")}
-      </div></section>
-
-      <section><div class="wrap">
-        <h2 class="sec-title">回顧完，圈出你心中的年度大事</h2>
-        <p class="sec-sub">看完今年發生的事，哪幾件讓你印象最深、覺得影響最大？</p>
-        <ol class="how">
-          <li><b>回顧</b><span>依月份讀完今年的司法大事，想知道更多就點開完整版</span></li>
-          <li><b>圈選</b><span>在你覺得最重要的事件旁蓋章，最多 ${C.maxPicks} 件</span></li>
-          <li><b>留下你的清單</b><span>得到專屬圖卡和關注類型，大家的選擇會在 ${C.announce} 一起公布</span></li>
-        </ol>
-      </div></section>
-
-      <section><div class="wrap">
-        <div class="doors">
-          <button class="door" data-go="polls" style="text-align:left"><div class="ico">🔎</div><h3>司法民調</h3><p>這一年，民眾怎麼看司法？各單位的調查一次看懂。</p></button>
-          <button class="door" data-go="about" style="text-align:left"><div class="ico">💬</div><h3>關於這個網站</h3><p>為什麼要回顧一年的司法大事？事件是怎麼整理的？</p></button>
-        </div>
-      </div></section>`);
+  function openFolder() {
+    const count = st.picks.length;
+    const canEdit = !st.sent && !CLOSED && !sending;
+    const summary = st.sent ? "這是你已送出的年度清單。" : CLOSED ? "本年度圈選已截止。" :
+      count < C.maxPicks ? `還差 ${C.maxPicks - count} 件。請選到 ${C.maxPicks} 件再送出。` :
+      count > C.maxPicks ? `請移除 ${count - C.maxPicks} 件，再送出你的清單。` :
+      `已選滿 ${C.maxPicks} 件，可以送出你的清單。`;
+    openDialog(`
+      <h2>我的重大新聞</h2>
+      <p class="folder-summary" role="status">${summary}</p>
+      ${count ? `<ul class="folder-items">${st.picks.map(code => {
+        const event = byCode[code], thumb = window.JRF_EXHIBITION.thumb(event);
+        return `<li><button class="folder-item" type="button" data-open="${esc(code)}" data-folder-item>
+          ${thumb ? `<img src="${esc(thumb)}" alt="" width="72" height="48">` : ""}<span>${esc(event.title)}</span></button>
+          ${canEdit ? `<button class="folder-remove" type="button" data-folder-remove="${esc(code)}" aria-label="移除 ${esc(event.title)}">移除</button>` : ""}</li>`;
+      }).join("")}</ul>` : `<p>讀到覺得重要的事件時，點「加入資料夾」就會出現在這裡。</p>`}
+      <div class="dlg-actions">
+        ${canEdit ? `<button type="button" class="btn btn-primary" id="folderSubmit" ${count !== C.maxPicks ? "disabled" : ""}>送出我的清單</button>` : ""}
+        <button type="button" class="btn btn-ghost" id="folderClose">${st.sent ? "查看我的結果" : "回到展覽"}</button>
+      </div>`);
+    if (canEdit) $("#folderSubmit").onclick = confirmList;
+    $("#folderClose").onclick = () => {
+      $("#dlg").close();
+      if (st.sent) scrollToResult();
+    };
   }
 
   /* ===================== 大事記 ===================== */
@@ -384,10 +429,10 @@
   }
 
   function togglePick(code) {
-    if (st.sent || CLOSED) return;
+    if (st.sent || CLOSED || sending) return;
     if (st.picks.includes(code)) st.picks = st.picks.filter(p => p !== code);
     else {
-      if (st.picks.length >= trayLayout().capacity) return toast("圈選清單的兩列已滿，請先取消部分事件再新增");
+      if (PAGE === "review" && st.picks.length >= trayLayout().capacity) return toast("圈選清單的兩列已滿，請先取消部分事件再新增");
       st.picks.push(code);
     }
     save();
@@ -400,6 +445,7 @@
       button.querySelector(".pick-label").textContent = on ? "已圈" : "圈選";
     });
     renderTray();
+    exhibit?.refresh(st.picks, st.sent);
   }
 
   function trayLayout(count = st.picks.length) {
@@ -435,39 +481,35 @@
     $("#trayText").innerHTML = n === 0
       ? `<b>我的年度大事</b><br>讀到覺得重要的事件，就在右邊蓋章`
       : over
-        ? `<b class="warn">已圈 ${number(n)} 件</b><br>最多只能送出 ${number(max)} 件，請再取消 ${number(n - max)} 件`
-        : `<b>已圈 ${number(n)} 件</b><br>${n < max ? `還可以再圈 ${number(max - n)} 件，也可以先完成清單` : "圈滿了！完成你的年度大事清單吧"}`;
+        ? `<b class="warn">已圈 ${number(n)} 件</b><br>送出需要剛好 ${number(max)} 件，請再取消 ${number(n - max)} 件`
+        : `<b>已圈 ${number(n)} 件</b><br>${n < max ? `還可以再圈 ${number(max - n)} 件才能送出` : "圈滿了！完成你的年度大事清單吧"}`;
     $("#tray").classList.toggle("over", over);
-    $("#submitBtn").disabled = n === 0;
+    $("#submitBtn").disabled = n !== max;
     $("#tray").classList.toggle("hide", st.sent || CLOSED);
+    $("#tray").inert = st.sent || CLOSED;
   }
 
   function confirmList() {
-    if (!st.picks.length) return;
-    if (st.picks.length > C.maxPicks) {
-      const extra = st.picks.length - C.maxPicks;
-      openDialog(`
-        <h2>最多只能圈 ${C.maxPicks} 件喔</h2>
-        <p>你目前圈了 <b>${st.picks.length}</b> 件，請先取消 <b>${extra}</b> 件再送出。</p>
-        <p class="draft-note">在頁面最下方的清單點一下事件編號，就能取消圈選。</p>
-        <div class="dlg-actions"><button class="btn btn-primary" id="dlgBack">好，我去調整</button></div>`);
-      $("#dlgBack").onclick = () => $("#dlg").close();
-      const t = $("#tray"); t.classList.remove("shake"); void t.offsetWidth; t.classList.add("shake");
-      return;
-    }
+    if (st.sent || sending || st.picks.length !== C.maxPicks) return;
     openDialog(`
       <h2>這是你心中的 ${YEAR} 司法大事</h2>
       <ul class="mylist">${st.picks.map(c => `<li>${STAMP()}<span>${esc(byCode[c].title)}<small>${dateOf(byCode[c])}</small></span></li>`).join("")}</ul>
       <label class="email-field" for="voterEmail">Email</label>
-      <input class="email-input" id="voterEmail" type="text" inputmode="email" autocomplete="email" placeholder="請填寫您的 Email" aria-required="true" aria-describedby="emailHint">
+      <input class="email-input" id="voterEmail" type="text" inputmode="email" autocomplete="email" placeholder="請填寫您的 Email" aria-required="true" aria-describedby="emailHint emailError">
       <p class="email-hint" id="emailHint">請留下 Email，供司改會核對投票資料。</p>
+      <p class="email-error" id="emailError" aria-live="polite"></p>
       <p class="draft-note">送出後無法修改。你的選擇會在 ${C.announce} 和司改會的評選一起公布。</p>
       <div class="dlg-actions">
         <button class="btn btn-primary" id="doSend" disabled>送出我的清單</button>
         <button class="btn btn-ghost" id="dlgBack">再看看</button>
       </div>`);
-    $("#dlgBack").onclick = () => $("#dlg").close();
-    $("#voterEmail").oninput = () => { $("#doSend").disabled = sending || !$("#voterEmail").value.trim(); };
+    $("#dlgBack").onclick = () => exhibit ? openFolder() : $("#dlg").close();
+    $("#voterEmail").oninput = () => {
+      const input = $("#voterEmail");
+      $("#doSend").disabled = sending || !input.value.trim();
+      input.removeAttribute?.("aria-invalid");
+      if ($("#emailError")) $("#emailError").textContent = "";
+    };
     $("#doSend").onclick = sendList;
     $("#voterEmail").focus();
   }
@@ -479,6 +521,7 @@
     if (sending || st.sent) return;
     const input = $("#voterEmail");
     const email = input.value.trim();
+    if (st.picks.length !== C.maxPicks) return;
     if (!email) {
       $("#doSend").disabled = true;
       input.focus();
@@ -486,12 +529,17 @@
     }
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
       input.focus();
-      return toast("請填寫正確的 Email 格式，例如 name@example.com");
+      input.setAttribute?.("aria-invalid", "true");
+      const message = "請填寫正確的 Email 格式，例如 name@example.com";
+      const error = $("#emailError");
+      if (error) error.textContent = message;
+      return toast(message);
     }
-    if (!st.picks.length || st.picks.length > C.maxPicks) return;
     if (YD.status === "closed" || Date.now() > DEADLINE) return toast("圈選已截止，謝謝你的關注");
     if (!F.action || !F.picksEntry || !F.emailEntry) return toast("送出功能尚未設定完成，請稍後再試");
     const btn = $("#doSend");
+    const error = $("#emailError");
+    if (error) error.textContent = "";
     sending = true;
     input.disabled = true;
     btn.disabled = true;
@@ -503,9 +551,19 @@
       // Google 不提供跨來源回應；實際入表結果需由管理者在回覆試算表確認。
       await fetch(F.action, { method: "POST", mode: "no-cors", credentials: "omit", body });
       st.sent = true; st.at = Date.now(); save();
-      $("#dlg").close(); go("result"); toast("謝謝你一起回顧這一年！");
+      $("#dlg").close();
+      if (exhibit) {
+        exhibit.refresh(st.picks, st.sent);
+        pageResult(true);
+        scrollToResult();
+      } else {
+        go("result");
+      }
+      toast("謝謝你一起回顧這一年！");
     } catch (e) {
-      toast("送出失敗，請確認網路連線後再試一次");
+      const message = "送出失敗，請確認網路連線後再試一次";
+      if (error) error.textContent = message;
+      toast(message);
     } finally {
       sending = false;
       input.disabled = false;
@@ -515,23 +573,36 @@
   }
 
   /* ===================== 年度票選結果 ===================== */
-  function pageResult() {
-    if (PUBLISHED) {
-      main(`<div class="wrap page-head"><h1 class="page-title">${YEAR} 年度十大司法事件</h1>
+  function scrollToResult() {
+    const heading = $("#exhibit-result .page-title");
+    heading?.focus({ preventScroll: true });
+    heading?.scrollIntoView({ block: "start", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth" });
+  }
+
+  function pageResult(inline = false) {
+    const result = inline ? $("#exhibit-result") : $("#main");
+    const render = html => {
+      result.innerHTML = html;
+      if (inline) result.hidden = false;
+    };
+    if (PUBLISHED && !inline) {
+      render(`<div class="wrap page-head"><h1 class="page-title">${YEAR} 年度十大司法事件</h1>
         <p class="page-sub">共 ${YD.final.voters.toLocaleString()} 人留下了自己的年度清單。</p></div>
         <section style="padding-top:24px"><div class="wrap">${resultsBlock(YD, YD.final.votes, YD.jrfTop, st.picks)}</div></section>`);
       animateBars($("#main"));
       return;
     }
     const p = st.sent ? personaOf(st.picks) : null;
-    const head = `<div class="wrap page-head"><h1 class="page-title">${st.sent ? `我心中的 ${YEAR} 司法大事` : `${YEAR} 年度票選結果`}</h1>
+    const heading = inline ? "h2" : "h1";
+    const head = `<div class="wrap page-head"><${heading} class="page-title" tabindex="-1">${st.sent ? `我心中的 ${YEAR} 司法大事` : `${YEAR} 年度票選結果`}</${heading}>
       <p class="page-sub">${st.sent ? "謝謝你一起回顧這一年。這是你圈出的年度大事清單。" : `大家心中的年度大事，會在 ${C.announce} 和司改會評選一起公布。`}</p></div>`;
     const announce = `<div class="announce"><div class="big">⏳</div>
         <h3>年度票選結果將在 ${C.announce} 公布</h3>
         <p>屆時會並列「大家心中的年度大事」與「司改會評選」，看看我們關心的地方有哪些相同、哪些不同。</p>
-        ${st.sent ? "" : `<button class="btn btn-primary" data-go="review">先去回顧今年大事</button>`}</div>`;
-    if (!p) { main(head + `<section style="padding-top:24px"><div class="wrap">${announce}</div></section>`); return; }
-    main(head + `<section style="padding-top:24px"><div class="wrap">
+        ${st.sent ? "" : `<a class="btn btn-primary" href="#exhibition" data-exhibit-jump>先去回顧今年大事</a>`}</div>`;
+    if (!p) { render(head + `<section style="padding-top:24px"><div class="wrap">${announce}</div></section>`); return; }
+    render(head + `<section style="padding-top:24px"><div class="wrap">
+      <div class="result-feature">
       <div class="persona">
         <div class="emoji" aria-hidden="true">${p.emoji}</div>
         <div>
@@ -546,10 +617,34 @@
           </div>
         </div>
       </div>
+      ${inline ? `<div class="result-card" id="resultCard" aria-busy="true">
+        <p role="status">製作圖卡中…</p>
+        <img alt="我的年度大事圖卡預覽" width="1080" height="1920" hidden>
+      </div>` : ""}
+      </div>
       <ul class="mylist">${st.picks.map(c => `<li>${STAMP()}<span><button class="more" style="text-decoration:none" data-open="${c}">${esc(byCode[c].title)}</button><small>${esc(tagsText(byCode[c]))}｜${dateOf(byCode[c])}</small></span></li>`).join("")}</ul>
       ${announce}</div></section>`);
     $("#cardBtn").onclick = () => openShareCard(p);
     $("#shareBtn").onclick = shareText;
+    if (inline) {
+      exhibit?.refreshLayout();
+      showResultCard(p, $("#resultCard"));
+    }
+  }
+
+  async function showResultCard(persona, wrapper) {
+    const href = (await getCardArtifact(persona))?.url;
+    if (!wrapper.isConnected) return;
+    wrapper.setAttribute("aria-busy", "false");
+    const status = wrapper.querySelector("p");
+    if (!href) {
+      status.textContent = "圖卡暫時無法預覽，可用「製作我的年度大事圖卡」再試一次。";
+      return;
+    }
+    const image = wrapper.querySelector("img");
+    image.src = href;
+    image.hidden = false;
+    status.hidden = true;
   }
 
   function rankingHTML(events, votes, mine, year) {
@@ -613,13 +708,13 @@
     ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r);
     ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
   }
-  async function drawCard(p) {
+  function drawCard(p) {
     const W = 1080, H = 1920, cv = document.createElement("canvas"); cv.width = W; cv.height = H;
     const x = cv.getContext("2d");
-    const HAND = '"LXGW WenKai TC","Kaiti TC",serif', BODY = '"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif';
+    const styles = getComputedStyle(document.documentElement);
+    const HAND = styles.getPropertyValue("--font-hand").trim();
+    const BODY = styles.getPropertyValue("--font-body").trim();
     const url = (C.siteUrl || "").replace(/^https?:\/\//, "") || "民間司改會官網";
-    const all = st.picks.map(c => byCode[c].title).join("") + p.name + `民間司改會${YEAR}年度司法大事記我心中的司法大事關注類型一起回顧今年月` + url;
-    try { await Promise.all([document.fonts.load(`700 96px "LXGW WenKai TC"`, all), document.fonts.load(`500 40px "Noto Sans TC"`, all)]); } catch (e) { }
     x.fillStyle = "#1B2559"; x.fillRect(0, 0, W, H);
     x.fillStyle = "#FFCB47"; x.font = `700 42px ${HAND}`; x.fillText(`民間司改會｜${YEAR} 年度司法大事記`, 80, 150);
     x.fillStyle = "#FFFFFF"; x.font = `700 92px ${HAND}`; x.fillText(`我心中的 ${YEAR}`, 80, 270); x.fillText("司法大事", 80, 375);
@@ -648,27 +743,48 @@
     drawStamp(x, 950, H - 140, 64);
     return cv;
   }
+  let cardArtifact;
+  function getCardArtifact(persona) {
+    if (!cardArtifact) {
+      cardArtifact = new Promise(resolve => drawCard(persona).toBlob(resolve, "image/png"))
+        .then(blob => {
+          if (!blob) throw new Error("無法製作圖卡");
+          return { blob, url: URL.createObjectURL(blob) };
+        })
+        .catch(() => {
+          cardArtifact = null;
+          return null;
+        });
+    }
+    return cardArtifact;
+  }
+
   async function openShareCard(p) {
-    openDialog(`<h2>我的年度大事圖卡</h2><p style="color:var(--muted)">製作中…</p>`);
-    const cv = await drawCard(p);
-    const blob = await new Promise(r => cv.toBlob(r, "image/png"));
-    const file = new File([blob], `jrf-${YEAR}-my-list.png`, { type: "image/png" });
-    const href = URL.createObjectURL(blob);
+    openDialog(`<h2>我的年度大事圖卡</h2><p id="cardLoading" role="status">製作中…</p>`);
+    const loading = $("#cardLoading");
+    const artifact = await getCardArtifact(p);
+    if (!loading.isConnected || !$("#dlg").open) return;
+    if (!artifact) {
+      loading.textContent = "無法建立圖卡，請關閉後再試一次。";
+      return;
+    }
+    const file = new File([artifact.blob], `jrf-${YEAR}-my-list.png`, { type: "image/png" });
     const canShare = navigator.canShare && navigator.canShare({ files: [file] });
-    $("#dlgInner").innerHTML = `<h2>我的年度大事圖卡</h2>
-      <img class="share-preview" src="${href}" alt="我的年度大事圖卡預覽">
+    openDialog(`<h2>我的年度大事圖卡</h2>
+      <img class="share-preview" src="${artifact.url}" alt="我的年度大事圖卡預覽">
       <div class="dlg-actions" style="justify-content:center">
         ${canShare ? `<button class="btn btn-primary" id="shareFile">分享到社群</button>` : ""}
-        <a class="btn ${canShare ? "btn-ghost" : "btn-primary"}" href="${href}" download="${file.name}">下載圖片</a>
+        <a class="btn ${canShare ? "btn-ghost" : "btn-primary"}" href="${artifact.url}" download="${file.name}">下載圖片</a>
       </div>
-      <p class="draft-note" style="margin-top:16px">圖片尺寸 1080×1920，適合 Instagram 與 Facebook 限時動態。</p>`;
+      <p class="draft-note" style="margin-top:16px">圖片尺寸 1080×1920，適合 Instagram 與 Facebook 限時動態。</p>`);
     const sb = $("#shareFile");
     if (sb) sb.onclick = async () => { try { await navigator.share({ files: [file], text: `我心中的 ${YEAR} 司法大事` }); } catch (e) { } };
   }
 
   /* ===================== 司法民調 ===================== */
-  function pagePolls() {
-    main(`<div class="wrap page-head"><h1 class="page-title">司法民調觀測站</h1>
+  function pollsMarkup(embedded = false) {
+    const titleTag = embedded ? "h2" : "h1";
+    return `<div class="wrap page-head"><${titleTag} class="page-title">司法民調觀測站</${titleTag}>
         <div class="polls-intro">
           <p>司法是否受到人民信任，長期以來一直是臺灣社會關注的議題。媒體報導與公共討論經常引用各種民意調查，呈現民眾對法官、法院及司法制度的不同評價。然而，不同調查的提問方式、調查對象與時間範圍各有差異，單看某一年度的數字，未必能充分理解民意的長期變化。</p>
           <p>為了更完整地呈現臺灣民眾對司法的觀感，民間司法改革基金會整理不同機構公布的歷年調查結果，將相關數據與變化趨勢集中呈現，並保留原始資料來源，希望提供社會大眾一個更容易查詢、理解及檢視司法民意的參考平台。</p>
@@ -691,8 +807,10 @@
             <p>刑事審判公正性、治安與警政、犯罪防制及死刑議題。</p>${window.JRF_CCU_PAGE.preview()}<span class="poll-directory-bottom"><span class="poll-directory-count">節錄 6 組指標</span><span class="poll-directory-link">查看調查結果</span></span>
           </a>
         </div>
-      </div></section>`);
+      </div></section>`;
   }
+
+  function pagePolls() { main(pollsMarkup()); }
 
   function pageCcuSurvey() {
     main(window.JRF_CCU_PAGE.render());
@@ -710,8 +828,9 @@
   }
 
   /* ===================== 關於 ===================== */
-  function pageAbout() {
-    main(`<div class="wrap page-head"><h1 class="page-title">關於年度司法大事記</h1></div>
+  function aboutMarkup(embedded = false) {
+    const titleTag = embedded ? "h2" : "h1";
+    return `<div class="wrap page-head"><${titleTag} class="page-title">關於年度司法大事記</${titleTag}></div>
       <section style="padding-top:24px"><div class="wrap about">
         <div>
           <div class="card"><h2>為什麼要回顧一年的司法大事？</h2>
@@ -719,7 +838,7 @@
             <p>事件由民間司改會依當年度新聞整理。回顧之後，你也可以圈出心中最重要的幾件。大家的選擇會在 ${C.announce} 與司改會評選一起公布，看看彼此關心的地方。</p></div>
           <div class="card" style="margin-top:18px"><h2>參與方式與隱私</h2>
             <ol class="rules">
-              <li>每人最多圈 ${C.maxPicks} 件，送出後無法修改。</li>
+              <li>每人選定 ${C.maxPicks} 件後可送出，送出後無法修改。</li>
               <li>在網站填寫 Email 後即可送出，不需要登入 Google 帳號；同一個瀏覽器送出後無法再次投票。</li>
               <li>電子郵件只用來核對投票資料，不公開、不另作他用，只有負責統計的司改會同仁看得到，結果公布後刪除。想查詢或刪除自己的資料，請透過司改會官網與我們聯絡。</li>
               <li>圈選到 ${fmtDate(DEADLINE)} 截止，結果在 ${C.announce} 公布。</li>
@@ -737,8 +856,10 @@
         <div class="support"><h3>一起讓司法更值得信賴</h3>
           <p>民間司改會三十年來監督司法、救援冤案、推動修法，靠的是每一位支持者。</p>
           <a class="btn" href="https://www.jrf.org.tw/" target="_blank" rel="noopener">支持司改會</a></div>
-      </div></section>`);
+      </div></section>`;
   }
+
+  function pageAbout() { main(aboutMarkup()); }
 
   const PAGES = { home: pageHome, review: pageReview, result: pageResult, polls: pagePolls, "ccu-survey": pageCcuSurvey, "judicial-yuan-survey": pageJudicialYuanSurvey, "tadels-survey": pageTadelsSurvey, about: pageAbout };
   renderChrome();
