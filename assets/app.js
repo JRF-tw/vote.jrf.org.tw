@@ -766,13 +766,10 @@
 
     ctx.fillStyle = ctx.strokeStyle = "#fff";
     ctx.lineJoin = "round";
-    ctx.lineWidth = 1.5;
     ctx.font = `900 51px ${font}`;
-    ctx.strokeText("我心中的", 45, 97);
     ctx.fillText("我心中的", 45, 97);
-    ctx.strokeText("司改大事", 198, 162);
     ctx.fillText("司改大事", 198, 162);
-    ctx.font = `700 55px ${font}`;
+    ctx.font = `900 55px ${font}`;
     ctx.fillText(String(YEAR), 45, 163, 137);
     ctx.drawImage(art, 0, 0, 263, 80, 244, 122, 263, 80);
 
@@ -785,8 +782,6 @@
     ctx.font = `900 26px ${font}`;
     ctx.fillText("我的司法關注類型", 74, 426);
     ctx.font = `900 87px ${font}`;
-    ctx.lineWidth = 3;
-    ctx.strokeText(persona.name, 64, 532, 658);
     ctx.fillText(persona.name, 64, 532, 658);
     ctx.drawImage(art, 0, 82, 299, 52, 339, 518, 299, 52);
 
@@ -860,7 +855,7 @@
       const art = new Image();
       art.src = "images/result-card-art.png";
       const styles = getComputedStyle(document.documentElement);
-      const font = styles.getPropertyValue("--font-body").trim();
+      const font = `"Noto Sans JP", ${styles.getPropertyValue("--font-body").trim()}`;
       const palette = {
         stamp: styles.getPropertyValue("--vote-stamp-red").trim(),
         foreground: styles.getPropertyValue("--accent-pink-foreground").trim()
@@ -868,7 +863,7 @@
       const title = "我心中的司改大事我的司法關注類型民間司改會年度司改大事記一起回顧今年的司法大事" + persona.name;
       const events = st.picks.map(code => byCode[code].title).join("");
       const fonts = document.fonts ? Promise.all([
-        document.fonts.load(`900 26px ${font}`, title + "月"),
+        document.fonts.load(`900 26px ${font}`, title + YEAR + "月"),
         document.fonts.load(`700 17px ${font}`, title + "0123456789"),
         document.fonts.load(`500 23px ${font}`, events)
       ]).catch(() => {}) : Promise.resolve();
