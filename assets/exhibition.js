@@ -103,8 +103,9 @@
           <div class="exhibit-links">
             <a href="#polls" data-exhibit-reading="polls" aria-haspopup="dialog"><span aria-hidden="true">🔎</span><div><h3>司法民調</h3><p>這一年，民眾怎麼看司法？各單位的調查一次看懂。</p></div>${arrow}</a>
             <a href="#about" data-exhibit-reading="about" aria-haspopup="dialog"><span aria-hidden="true">💬</span><div><h3>關於這個網站</h3><p>為什麼要回顧一年的司法大事？事件是怎麼整理的？</p></div>${arrow}</a>
+            <a href="#donate" data-exhibit-reading="donate" aria-haspopup="dialog"><span aria-hidden="true">⭐</span><div><h3>捐款支持</h3><p>請支持司改會以堅定的精神及實際的行動，持續監督、推動司法改革。</p></div>${arrow}</a>
+            <a href="#result" data-go="result"><span aria-hidden="true">🗳️</span><div><h3>查看年度票選結果</h3><p>票選結果將於 ${announce} 公布。</p></div>${arrow}</a>
           </div>
-          <a class="exhibit-annual" href="#result" data-go="result">查看年度票選結果 ${arrow}</a>
         </div>
       </section>`;
   }

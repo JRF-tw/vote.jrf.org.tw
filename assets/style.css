@@ -5,7 +5,8 @@
   --bg:#EEF2F0; --surface:#FFFFFF; --surface-2:#F6F8F7;
   --ink:#1B2559; --muted:#59627F; --line:#D3DAE2;
   --accent-pink:#EAA8A4; --accent-lime:#B8FF70;
-  --stamp:var(--accent-pink); --stamp-ink:#181c1e; --vote-stamp:#9B1F24;
+  --stamp:var(--accent-pink); --stamp-ink:#181c1e;
+  --vote-stamp-red:#9B1F24; --vote-stamp:var(--vote-stamp-red);
   --accent-pink-foreground:color-mix(in srgb,var(--accent-pink) 28%,var(--stamp-ink));
   --stamp-foreground:var(--accent-pink-foreground);
   --stamp-soft:color-mix(in srgb,var(--stamp) 25%,var(--surface));
@@ -230,15 +231,17 @@ section{padding:28px 0 56px}
 .split-legend b{font-family:var(--font-body);font-size:24px}
 
 /* ===== 關於 ===== */
-.about{display:grid;grid-template-columns:1.2fr .8fr;gap:28px;align-items:start}
 .card{background:var(--surface);border-radius:20px;padding:26px;border:1px solid var(--line)}
 .card p{margin:0 0 12px}
 .card h2{font-family:var(--font-body);font-size:28px;margin:0 0 10px}
-.support{background:var(--mint);color:#fff;border-radius:20px;padding:26px}
-.support h3{font-family:var(--font-body);font-size:28px;margin:0 0 8px}
-.support .btn{background:#fff;color:#16594C;margin-top:8px}
 .rules{margin:0;padding-left:1.2em}
 .rules li{margin:0 0 8px}
+
+/* ===== 捐款支持 ===== */
+.donate-content{padding-top:16px}
+.donate-content .card p:last-child{margin-bottom:0}
+.donate-action{display:flex;justify-content:center;margin-top:24px}
+:root .donate-action .btn{border-radius:999px}
 
 /* ===== 頁尾 ===== */
 footer{border-top:1px solid var(--line);padding:30px 0 24px;color:var(--muted);font-size:14px}
@@ -268,7 +271,6 @@ dialog .draft-note{font-size:14px;color:var(--muted);border-left:3px solid var(-
 
 /* ===== RWD ===== */
 @media (max-width:900px){
-  .about{grid-template-columns:1fr}
   .month{grid-template-columns:1fr;gap:12px}
   .month::before{display:none}
   .month-label{position:static;text-align:left;display:flex;align-items:baseline;gap:8px}

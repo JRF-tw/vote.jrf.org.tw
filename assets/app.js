@@ -104,7 +104,8 @@
   /* ---------- 分頁切換 ---------- */
   let PAGE = "home", PARAMS = {};
   let exhibit, exhibitState;
-  const NAV = [["review", `票選${YEAR}年司法大事`], ["result", "年度票選結果"], ["polls", "司法民調觀測站"], ["about", "關於"]];
+  const NAV = [["review", `票選${YEAR}年司法大事`], ["result", "年度票選結果"], ["polls", "司法民調觀測站"], ["about", "關於"], ["donate", "捐款支持"]];
+  const READING = { polls: pollsMarkup, about: aboutMarkup, donate: donateMarkup };
   const pageFromHash = () => (location.hash.slice(1) || "home").split("?")[0];
   function go(page, params, fromHistory) {
     if (exhibit) {
@@ -155,9 +156,9 @@
     if (toggle) { toggleTagList(toggle.dataset.toggleTags); return; }
     if (ev.metaKey || ev.ctrlKey || ev.shiftKey || ev.altKey) return;
     const reading = ev.target.closest("[data-exhibit-reading]");
-    if (reading && PAGE === "home") {
+    if (reading && PAGE === "home" && Object.hasOwn(READING, reading.dataset.exhibitReading)) {
       ev.preventDefault();
-      const content = reading.dataset.exhibitReading === "polls" ? pollsMarkup(true) : aboutMarkup(true);
+      const content = READING[reading.dataset.exhibitReading](true);
       openDialog(`<div class="exhibit-reading">${content}</div>`);
       return;
     }
@@ -606,6 +607,24 @@
     heading?.scrollIntoView({ block: "start", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth" });
   }
 
+  function resultsAnnouncement(allowReview = false) {
+    return `<div class="announce"><div class="big" aria-hidden="true">⏳</div>
+      <h3>年度票選結果將在 ${C.announce} 公布</h3>
+      <p>屆時會並列「大家心中的年度大事」與「司改會評選」，看看我們關心的地方有哪些相同、哪些不同。</p>
+      ${allowReview ? '<a class="btn btn-primary" href="#exhibition" data-exhibit-jump>先去回顧今年大事</a>' : ""}</div>`;
+  }
+
+  function annualResultsMarkup() {
+    if (PUBLISHED) {
+      return `<div class="wrap page-head"><h1 class="page-title">${YEAR} 年度十大司法事件</h1>
+        <p class="page-sub">共 ${YD.final.voters.toLocaleString()} 人留下了自己的年度清單。</p></div>
+        <section class="result-content"><div class="wrap">${resultsBlock(YD, YD.final.votes, YD.jrfTop, st.picks)}</div></section>`;
+    }
+    return `<div class="wrap page-head"><h1 class="page-title">${YEAR} 年度票選結果</h1>
+      <p class="page-sub">大家心中的年度大事，會在 ${C.announce} 和司改會評選一起公布。</p></div>
+      <section class="result-content"><div class="wrap">${resultsAnnouncement(true)}</div></section>`;
+  }
+
   function pageResult(inline = false) {
     const result = inline ? $("#exhibit-result") : $("#main");
     const render = html => {
@@ -613,22 +632,16 @@
       if (inline) result.hidden = false;
     };
     if (PUBLISHED && !inline) {
-      render(`<div class="wrap page-head"><h1 class="page-title">${YEAR} 年度十大司法事件</h1>
-        <p class="page-sub">共 ${YD.final.voters.toLocaleString()} 人留下了自己的年度清單。</p></div>
-        <section style="padding-top:24px"><div class="wrap">${resultsBlock(YD, YD.final.votes, YD.jrfTop, st.picks)}</div></section>`);
+      render(annualResultsMarkup());
       animateBars($("#main"));
       return;
     }
     const p = st.sent ? personaOf(st.picks) : null;
     const heading = inline ? "h2" : "h1";
-    const head = `<div class="wrap page-head"><${heading} class="page-title" tabindex="-1">${st.sent ? `我心中的 ${YEAR} 司法大事` : `${YEAR} 年度票選結果`}</${heading}>
-      <p class="page-sub">${st.sent ? "謝謝你一起回顧這一年。這是你圈出的年度大事清單。" : `大家心中的年度大事，會在 ${C.announce} 和司改會評選一起公布。`}</p></div>`;
-    const announce = `<div class="announce"><div class="big">⏳</div>
-        <h3>年度票選結果將在 ${C.announce} 公布</h3>
-        <p>屆時會並列「大家心中的年度大事」與「司改會評選」，看看我們關心的地方有哪些相同、哪些不同。</p>
-        ${st.sent ? "" : `<a class="btn btn-primary" href="#exhibition" data-exhibit-jump>先去回顧今年大事</a>`}</div>`;
-    if (!p) { render(head + `<section style="padding-top:24px"><div class="wrap">${announce}</div></section>`); return; }
-    render(head + `<section style="padding-top:24px"><div class="wrap">
+    if (!p) { render(annualResultsMarkup()); return; }
+    render(`<div class="wrap page-head"><${heading} class="page-title" tabindex="-1">我心中的 ${YEAR} 司法大事</${heading}>
+      <p class="page-sub">謝謝你一起回顧這一年。這是你圈出的年度大事清單。</p></div>
+      <section class="result-content"><div class="wrap">
       <div class="result-feature">
       <div class="persona">
         <div class="emoji" aria-hidden="true">${p.emoji}</div>
@@ -645,25 +658,22 @@
           <div id="cardStatus" role="status"></div>
         </div>
       </div>
-      ${inline ? `<div class="result-card" id="resultCard" aria-busy="true">
+      <div class="result-card" id="resultCard" aria-busy="true">
         <p role="status">製作圖卡中…</p>
         <img alt="我的年度大事圖卡預覽" width="1080" height="1920" hidden>
-      </div>` : ""}
+      </div>
       </div>
       <ul class="mylist">${st.picks.map(c => `<li>${STAMP()}<span><button class="more" style="text-decoration:none" data-open="${c}">${esc(byCode[c].title)}</button><small>${esc(tagsText(byCode[c]))}｜${dateOf(byCode[c])}</small></span></li>`).join("")}</ul>
-      ${announce}</div></section>`);
+      ${resultsAnnouncement()}</div></section>`);
     $("#cardBtn").onclick = event => downloadCard(p, event.currentTarget, $("#cardStatus"));
     $("#shareBtn").onclick = shareText;
-    if (inline) {
-      exhibit?.refreshLayout();
-      showResultCard(p, $("#resultCard"));
-    }
+    if (inline) exhibit?.refreshLayout();
+    showResultCard(p, $("#resultCard"));
   }
 
   async function showResultCard(persona, wrapper) {
-    const theme = document.documentElement.dataset.theme;
     const href = await getCardUrl(persona);
-    if (!wrapper.isConnected || document.documentElement.dataset.theme !== theme) return;
+    if (!wrapper.isConnected) return;
     wrapper.setAttribute("aria-busy", "false");
     const status = wrapper.querySelector("p");
     if (!href) {
@@ -844,16 +854,15 @@
     return canvas;
   }
 
-  const cardUrls = new Map();
+  let cardUrl;
   function getCardUrl(persona) {
-    const theme = document.documentElement.dataset.theme;
-    if (!cardUrls.has(theme)) {
+    if (!cardUrl) {
       const art = new Image();
       art.src = "images/result-card-art.png";
       const styles = getComputedStyle(document.documentElement);
       const font = styles.getPropertyValue("--font-body").trim();
       const palette = {
-        stamp: styles.getPropertyValue("--vote-stamp").trim(),
+        stamp: styles.getPropertyValue("--vote-stamp-red").trim(),
         foreground: styles.getPropertyValue("--accent-pink-foreground").trim()
       };
       const title = "我心中的司改大事我的司法關注類型民間司改會年度司改大事記一起回顧今年的司法大事" + persona.name;
@@ -863,19 +872,18 @@
         document.fonts.load(`700 17px ${font}`, title + "0123456789"),
         document.fonts.load(`500 23px ${font}`, events)
       ]).catch(() => {}) : Promise.resolve();
-      const cardUrl = Promise.all([art.decode(), fonts])
+      cardUrl = Promise.all([art.decode(), fonts])
         .then(() => new Promise(resolve => drawCard(persona, art, palette, font).toBlob(resolve, "image/png")))
         .then(blob => {
           if (!blob) throw new Error("無法製作圖卡");
           return URL.createObjectURL(blob);
         })
         .catch(() => {
-          cardUrls.delete(theme);
+          cardUrl = null;
           return null;
         });
-      cardUrls.set(theme, cardUrl);
     }
-    return cardUrls.get(theme);
+    return cardUrl;
   }
 
   async function downloadCard(persona, button, status) {
@@ -947,8 +955,7 @@
   function aboutMarkup(embedded = false) {
     const titleTag = embedded ? "h2" : "h1";
     return `<div class="wrap page-head"><${titleTag} class="page-title">關於年度司法大事記</${titleTag}></div>
-      <section style="padding-top:24px"><div class="wrap about">
-        <div>
+      <section style="padding-top:24px"><div class="wrap">
           <div class="card"><h2>為什麼要回顧一年的司法大事？</h2>
             <p>司法離每個人的生活都很近，但新聞一則接一則，很容易看過就忘。每到年底，我們把這一年重要的司法事件整理成大事記，邀請大家一起回頭看看：哪些事情影響了我們的權利，哪些改革還在路上。</p>
             <p>事件由民間司改會依當年度新聞整理。回顧之後，你也可以圈出心中最重要的幾件。大家的選擇會在 ${C.announce} 與司改會評選一起公布，看看彼此關心的地方。</p></div>
@@ -968,22 +975,29 @@
               <li>年度票選結果是參與者自願圈選的統計，不是抽樣民調。</li>
               <li>內容如有錯誤，歡迎透過司改會官網與我們聯絡。</li>
             </ol></div>
-        </div>
-        <div class="support"><h3>一起讓司法更值得信賴</h3>
-          <p>民間司改會三十年來監督司法、救援冤案、推動修法，靠的是每一位支持者。</p>
-          <a class="btn" href="https://www.jrf.org.tw/" target="_blank" rel="noopener">支持司改會</a></div>
       </div></section>`;
   }
 
   function pageAbout() { main(aboutMarkup()); }
 
-  const PAGES = { home: pageHome, review: pageReview, result: pageResult, polls: pagePolls, "ccu-survey": pageCcuSurvey, "judicial-yuan-survey": pageJudicialYuanSurvey, "tadels-survey": pageTadelsSurvey, about: pageAbout };
+  function donateMarkup(embedded = false) {
+    const titleTag = embedded ? "h2" : "h1";
+    return `<div class="wrap page-head donate-head"><${titleTag} class="page-title">邀請您與我們一起建立更值得人民信賴的司法</${titleTag}></div>
+      <section class="donate-content"><div class="wrap">
+        <div class="card">
+          <p><strong>穩定的定期定額捐款對我們是莫大的支持！</strong></p>
+          <p>民間司改會沒有接受任何政府補助，一直以來無懼權勢、勇敢監督，並同時傾聽多元的聲音。</p>
+          <p>我們深信改革的力量必須來自民間，請支持我們以堅定的精神及實際的行動，持續監督、推動司法改革。</p>
+        </div>
+        <div class="donate-action"><a class="btn btn-primary" href="https://www.jrf.org.tw/donate">支持司改會</a></div>
+      </div></section>`;
+  }
+
+  function pageDonate() { main(donateMarkup()); }
+
+  const PAGES = { home: pageHome, review: pageReview, result: pageResult, polls: pagePolls, "ccu-survey": pageCcuSurvey, "judicial-yuan-survey": pageJudicialYuanSurvey, "tadels-survey": pageTadelsSurvey, about: pageAbout, donate: pageDonate };
   renderChrome();
   window.addEventListener("popstate", e => { const s = e.state || {}; go(s.page || pageFromHash(), s.params || {}, true); });
   window.addEventListener("resize", renderTray);
-  new MutationObserver(() => {
-    const card = $("#resultCard");
-    if (card) showResultCard(personaOf(st.picks), card);
-  }).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
   go(pageFromHash(), {}, true);
 })();
