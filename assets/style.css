@@ -1,5 +1,5 @@
 /* =========================================================
-   年度司法大事記｜共用樣式
+   年度司法大事紀｜共用樣式
    ========================================================= */
 :root{
   --bg:#EEF2F0; --surface:#FFFFFF; --surface-2:#F6F8F7;
@@ -84,7 +84,7 @@ section{padding:28px 0 56px}
 /* ===== 「卜」圈選章 ===== */
 .stamp-svg{color:var(--vote-stamp)}
 
-/* ===== 大事記（時間軸） ===== */
+/* ===== 大事紀（時間軸） ===== */
 .notice{background:var(--sun);color:#1B2559;border-radius:14px;padding:14px 18px;margin:0 0 20px}
 .notice a{font-weight:700}
 .filters{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 30px}

@@ -29,9 +29,9 @@ changes only grammar and world will fail it.
 | Build | Grammar | Nav treatment | Hero device | Act-sequence shape | Close pattern | Signature move | World | Port |
 |---|---|---|---|---|---|---|---|---|
 
-| 2026 司法大事記 | 互動展覽 | 頁首索引、展內主題與月份 | 裁切字排與真實照片分層進場 | 入場、組球探索、閱讀、收藏、個人結果 | 司法關注類型、圖卡與延伸閱讀 | 新聞縮圖從展區飛入個人資料夾 | Swiss Modern 與夜間展廳 | 8764 |
+| 2026 司法大事紀 | 互動展覽 | 頁首索引、展內主題與月份 | 裁切字排與真實照片分層進場 | 入場、組球探索、閱讀、收藏、個人結果 | 司法關注類型、圖卡與延伸閱讀 | 新聞縮圖從展區飛入個人資料夾 | Swiss Modern 與夜間展廳 | 8764 |
 
-| 2026 司法大事記・連續展場 | 單舞台互動介面 | 浮置入口與展內閱讀 | 同一組照片從封面跨入球面 | 沿途揭示參與方式，組球後接手互動 | 同一底色的個人結果與展內導覽 | 照片逐張隨捲動落入球面，反向捲動可還原 | Swiss Modern 與夜間展廳 | 8764 |
+| 2026 司法大事紀・連續展場 | 單舞台互動介面 | 浮置入口與展內閱讀 | 同一組照片從封面跨入球面 | 沿途揭示參與方式，組球後接手互動 | 同一底色的個人結果與展內導覽 | 照片逐張隨捲動落入球面，反向捲動可還原 | Swiss Modern 與夜間展廳 | 8764 |
 
 ---
 
@@ -42,7 +42,7 @@ reusing: a grammar, a nav treatment, a close pattern, a signature move, an
 act-count-and-length band. The shared columns are what the next build inherits
 as a constraint, so writing them down is the whole point.
 
-- 2026 司法大事記使用球面探索、主題淡出及照片入夾作為連續操作。這是登錄的第一個網站。
+- 2026 司法大事紀使用球面探索、主題淡出及照片入夾作為連續操作。這是登錄的第一個網站。
 - 連續展場版以同一批相片跨越開場與球面，進場與球體操作共享同一個座標空間。
 
 ---

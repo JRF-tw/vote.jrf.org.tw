@@ -1,5 +1,5 @@
 /* =========================================================
-   年度司法大事記｜主程式
+   年度司法大事紀｜主程式
    分頁用按鈕切換（不改網址），在任何預覽環境都能運作
    ========================================================= */
 (function () {
@@ -122,7 +122,7 @@
     PARAMS = params || {};
     document.body.dataset.page = PAGE;
     const navName = PAGE === "judicial-yuan-survey" ? "一般民眾對司法認知調查" : PAGE === "ccu-survey" ? "臺灣民眾對司法與犯罪防制滿意度調查" : PAGE === "tadels-survey" ? "臺灣法律與社會變遷調查" : (NAV.find(n => n[0] === PAGE) || [])[1];
-    document.title = (navName ? navName + "｜" : "") + `${YEAR} 年度司法大事記｜民間司改會`;
+    document.title = (navName ? navName + "｜" : "") + `${YEAR} 年度司法大事紀｜民間司改會`;
     if ($("#dlg").open) $("#dlg").close();
     document.querySelectorAll(".nav [data-go]").forEach(a => a.toggleAttribute("aria-current", a.dataset.go === (["ccu-survey", "judicial-yuan-survey"].includes(PAGE) ? "polls" : PAGE === "tadels-survey" ? "polls" : PAGE)));
     document.querySelectorAll(".nav [aria-current]").forEach(a => a.setAttribute("aria-current", "page"));
@@ -181,7 +181,7 @@
       <header class="topbar"><div class="wrap">
         <a class="brand" href="#" data-go="home" aria-label="回首頁">
           <img class="brand-logo" src="${esc(C.logo || "images/JRF-Logo.png")}" alt="民間司法改革基金會">
-          <span class="brand-wordmark"><span class="brand-title">${YEAR} 司法大事記</span><small>民間司法改革基金會</small></span>
+          <span class="brand-wordmark"><span class="brand-title">${YEAR} 司法大事紀</span><small>民間司法改革基金會</small></span>
         </a>
         <nav class="nav" aria-label="主要選單">${NAV.filter(([k]) => k !== "review").map(([k, t]) => `<a href="#${k}" data-go="${k}">${t}</a>`).join("")}</nav>
         <button type="button" class="theme-toggle" data-theme-toggle aria-label="切換至深色模式" aria-pressed="false" title="切換至深色模式">
@@ -368,7 +368,7 @@
     };
   }
 
-  /* ===================== 大事記 ===================== */
+  /* ===================== 大事紀 ===================== */
   let filter = "全部";
   function toggleFilter(tag, eventCode) {
     if (tag !== "全部" && !TAGS.includes(tag)) return;
@@ -718,7 +718,7 @@
     const text = `我心中的 ${YEAR} 司法大事：\n${st.picks.map(c => "・" + byCode[c].title).join("\n")}\n一起來回顧今年的司法大事吧！`;
     const url = C.siteUrl || location.href.split("#")[0];
     try {
-      if (navigator.share) { await navigator.share({ title: `${YEAR} 年度司法大事記`, text, url }); return; }
+      if (navigator.share) { await navigator.share({ title: `${YEAR} 年度司法大事紀`, text, url }); return; }
       await navigator.clipboard.writeText(text + "\n" + url); toast("已複製分享文字，貼到社群就能分享");
     } catch (e) { }
   }
@@ -776,7 +776,7 @@
     ctx.textAlign = "right";
     ctx.font = `700 17px ${font}`;
     ctx.fillText("民間司改會", 746, 59);
-    ctx.fillText(`${YEAR} 年度司改大事記`, 746, 88);
+    ctx.fillText(`${YEAR} 年度司改大事紀`, 746, 88);
     ctx.textAlign = "left";
 
     ctx.font = `900 26px ${font}`;
@@ -860,7 +860,7 @@
         stamp: styles.getPropertyValue("--vote-stamp-red").trim(),
         foreground: styles.getPropertyValue("--accent-pink-foreground").trim()
       };
-      const title = "我心中的司改大事我的司法關注類型民間司改會年度司改大事記一起回顧今年的司法大事" + persona.name;
+      const title = "我心中的司改大事我的司法關注類型民間司改會年度司改大事紀一起回顧今年的司法大事" + persona.name;
       const events = st.picks.map(code => byCode[code].title).join("");
       const fonts = document.fonts ? Promise.all([
         document.fonts.load(`900 26px ${font}`, title + YEAR + "月"),
@@ -949,10 +949,10 @@
   /* ===================== 關於 ===================== */
   function aboutMarkup(embedded = false) {
     const titleTag = embedded ? "h2" : "h1";
-    return `<div class="wrap page-head"><${titleTag} class="page-title">關於年度司法大事記</${titleTag}></div>
+    return `<div class="wrap page-head"><${titleTag} class="page-title">關於年度司法大事紀</${titleTag}></div>
       <section style="padding-top:24px"><div class="wrap">
           <div class="card"><h2>為什麼要回顧一年的司法大事？</h2>
-            <p>司法離每個人的生活都很近，但新聞一則接一則，很容易看過就忘。每到年底，我們把這一年重要的司法事件整理成大事記，邀請大家一起回頭看看：哪些事情影響了我們的權利，哪些改革還在路上。</p>
+            <p>司法離每個人的生活都很近，但新聞一則接一則，很容易看過就忘。每到年底，我們把這一年重要的司法事件整理成大事紀，邀請大家一起回頭看看：哪些事情影響了我們的權利，哪些改革還在路上。</p>
             <p>事件由民間司改會依當年度新聞整理。回顧之後，你也可以圈出心中最重要的幾件。大家的選擇會在 ${C.announce} 與司改會評選一起公布，看看彼此關心的地方。</p></div>
           <div class="card" style="margin-top:18px"><h2>參與方式與隱私</h2>
             <ol class="rules">
@@ -964,7 +964,7 @@
           <div class="card" style="margin-top:18px"><h2>免責聲明</h2>
             <ol class="rules">
               <li>事件內容依公開的新聞報導、判決與官方資料整理，反映整理當時的資訊，不是法律意見。</li>
-              <li>尚未判決確定的案件，被告依法推定無罪；列入大事記不代表司改會認定任何人有罪。</li>
+              <li>尚未判決確定的案件，被告依法推定無罪；列入大事紀不代表司改會認定任何人有罪。</li>
               <li>事件圖片引用自各媒體報導，版權屬原媒體，出處標示於圖片下方；權利人如不同意使用，請與我們聯絡，我們會立即撤下。</li>
               <li>新聞連結的內容由各媒體負責。</li>
               <li>年度票選結果是參與者自願圈選的統計，不是抽樣民調。</li>
