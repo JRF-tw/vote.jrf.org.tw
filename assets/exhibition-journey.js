@@ -17,7 +17,7 @@
     const topbar = document.querySelector(".topbar");
     const brandTitle = topbar.querySelector(".brand-title");
     const area = root.querySelector(".sphere-area");
-    const controls = [...root.querySelectorAll(".exhibit-view, .exhibit-filter, .sphere-area, .exhibit-months, .exhibit-folder")];
+    const controls = [...root.querySelectorAll(".exhibit-view, .exhibit-filter, .sphere-area, .exhibit-months, .exhibit-topics, .exhibit-folder")];
     const settings = matchMedia("(prefers-reduced-motion: reduce)");
     const events = new AbortController();
     const closeAct = root.querySelector(".exhibit-more");

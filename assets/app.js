@@ -330,7 +330,7 @@
     if (!gallery) return;
     main(gallery.markup({
       events: EV, tags: rankedTags, year: YEAR, announce: C.announce, max: C.maxPicks,
-      esc, firstKey, monthLabel
+      esc, firstKey, monthLabel, tagClass, tagsOf
     }));
     exhibit = gallery.mount($("#main"), {
       events: EV, tagsOf,

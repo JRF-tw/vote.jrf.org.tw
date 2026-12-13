@@ -5,13 +5,14 @@
   const folderIcon = '<svg viewBox="0 0 48 42" fill="none" aria-hidden="true"><path class="folder-back" d="M3 12V5h16l6 6h20v7H3Z"/><path class="folder-front" d="M3 15h42v23H3z"/><path d="M8 23h14" stroke="currentColor" stroke-width="2"/></svg>';
   const arrow = '<span aria-hidden="true">↗</span>';
 
-  function markup({ events, tags, year, announce, max, esc, firstKey, monthLabel }) {
+  function markup({ events, tags, year, announce, max, esc, firstKey, monthLabel, tagClass = () => "", tagsOf = e => e.tags || [] }) {
     const months = new Map();
     for (const event of events) {
       const month = monthLabel(firstKey(event));
       if (!months.has(month)) months.set(month, []);
       months.get(month).push(event);
     }
+    const topicEntries = new Map(tags.map(tag => [tag, events.filter(event => tagsOf(event).includes(tag))]));
     return `
       <div class="exhibit-journey" data-sc-act="pin" data-sc-span="4.15">
         <div class="exhibit-stage" data-sc-stage>
@@ -42,6 +43,7 @@
             <div class="exhibit-view" role="group" aria-label="瀏覽方式">
               <button type="button" data-view="sphere" aria-controls="exhibit-sphere" aria-pressed="true">照片球</button>
               <button type="button" data-view="months" aria-controls="exhibit-months" aria-pressed="false">依月份瀏覽</button>
+              <button type="button" data-view="topics" aria-controls="exhibit-topics" aria-pressed="false">依主題瀏覽</button>
             </div>
           </div>
           <div class="exhibit-gallery">
@@ -63,6 +65,22 @@
             <div class="exhibit-months" id="exhibit-months" hidden>
               ${[...months].map(([month, entries]) => `<section class="exhibit-month"><h3>${esc(month)}</h3><ul>${entries.map(event =>
                 `<li data-event="${esc(event.code)}"><button type="button" data-open="${esc(event.code)}">${esc(event.title)}<span aria-hidden="true">↗</span></button></li>`).join("")}</ul></section>`).join("")}
+            </div>
+            <div class="exhibit-topics" id="exhibit-topics" hidden>
+              <div class="exhibit-topic-wall" data-topic-wall>
+                <div class="exhibit-topics-head"><h3>依主題回顧</h3><p>依事件標籤探索今年的司法大事；同一事件可以有多個標籤。</p></div>
+                <div class="exhibit-topic-cards">
+                  ${tags.map(tag => `<button type="button" class="exhibit-topic-card ${esc(tagClass(tag))}" data-topic-card="${esc(tag)}" aria-pressed="false"><span class="exhibit-topic-name">${esc(tag)}</span><span class="exhibit-topic-count">${topicEntries.get(tag).length} 件事件</span></button>`).join("")}
+                </div>
+              </div>
+              <div class="exhibit-topic-news" data-topic-news hidden>
+                <div class="exhibit-topic-news-head">
+                  <button type="button" class="exhibit-topic-back" data-topic-back>← 返回主題列表</button>
+                  <h4 tabindex="-1" data-topic-news-title></h4>
+                </div>
+                ${tags.map(tag => `<section class="exhibit-topic-news-section" data-topic-section="${esc(tag)}" hidden><div class="exhibit-topic-news-grid">${topicEntries.get(tag).map(event =>
+                  `<button type="button" class="exhibit-topic-news-item" data-open="${esc(event.code)}" aria-label="${esc(event.title)}"><span class="exhibit-topic-news-thumb"><img src="${esc(thumb(event))}" alt="" width="420" height="280" decoding="async" loading="lazy"><span class="sphere-picked" aria-hidden="true">✓</span></span><span class="exhibit-topic-news-meta"><span class="exhibit-topic-news-date">${esc(monthLabel(firstKey(event)))}</span><span class="exhibit-topic-news-title">${esc(event.title)}</span><span class="exhibit-topic-news-summary">${esc(event.summary || "")}</span></span></button>`).join("")}</div></section>`).join("")}
+              </div>
             </div>
             <button type="button" class="exhibit-folder" data-exhibit-folder aria-haspopup="dialog">
               ${folderIcon}<span>我的重大新聞</span><strong>0</strong>
@@ -90,6 +108,12 @@
     const gallery = root.querySelector(".exhibit-gallery");
     const area = root.querySelector("#exhibit-sphere");
     const months = root.querySelector("#exhibit-months");
+    const topicsPanel = root.querySelector("#exhibit-topics");
+    const topicWall = root.querySelector("[data-topic-wall]");
+    const topicNews = root.querySelector("[data-topic-news]");
+    const topicNewsTitle = root.querySelector("[data-topic-news-title]");
+    const topicCards = [...root.querySelectorAll("[data-topic-card]")];
+    const topicSections = [...root.querySelectorAll("[data-topic-section]")];
     const folder = root.querySelector("[data-exhibit-folder]");
     const tagToggle = root.querySelector("#exhibit-filter-toggle");
     const tagsPanel = root.querySelector("#exhibit-tags");
@@ -107,6 +131,7 @@
     const allTopics = "全部";
     const filter = tagToggle.closest(".exhibit-filter");
     let lockedTag = previous.tag || allTopics, previewTag, view = "sphere", pickCount, returnCode = null;
+    let prevView = "sphere", topicLevel = "wall", selectedTopic = null;
     const motion = matchMedia("(prefers-reduced-motion: reduce)");
 
     function applyTag() {
@@ -117,6 +142,7 @@
         button.setAttribute("aria-pressed", String(button.dataset.topic === lockedTag));
         button.toggleAttribute("data-preview", button.dataset.topic === previewTag);
       });
+      topicCards.forEach(card => card.setAttribute("aria-pressed", String(card.dataset.topicCard === lockedTag)));
       tiles.forEach(tile => {
         const visible = isMatch(tile.dataset.event);
         if (tile.classList.contains("sphere-position")) {
@@ -133,10 +159,44 @@
     }
 
     function setView(nextView) {
+      if (nextView !== "topics") prevView = nextView;
       view = nextView;
       area.hidden = ready && view !== "sphere";
       months.hidden = !ready || view !== "months";
+      topicsPanel.hidden = !ready || view !== "topics";
       views.forEach(button => button.setAttribute("aria-pressed", String(button.dataset.view === view)));
+    }
+
+    function showTopicsWall(focusCard = false) {
+      topicLevel = "wall";
+      topicWall.hidden = false;
+      topicNews.hidden = true;
+      topicsPanel.scrollTop = 0;
+      if (focusCard) topicCards.find(card => card.dataset.topicCard === selectedTopic)?.focus({ preventScroll: true });
+    }
+
+    /* 主題牆點選：篩選切換為該標籤，進入該主題的新聞牆 */
+    function selectTopic(tag) {
+      if (!tag || !tags.some(button => button.dataset.topic === tag)) return;
+      lockedTag = tag;
+      previewTag = undefined;
+      returnCode = null;
+      selectedTopic = tag;
+      topicLevel = "news";
+      setTagsOpen(false);
+      applyTag();
+      topicWall.hidden = true;
+      topicNews.hidden = false;
+      topicSections.forEach(section => { section.hidden = section.dataset.topicSection !== tag; });
+      topicNewsTitle.textContent = `${tag}｜${events.filter(event => matches.get(event.code).includes(tag)).length} 件事件`;
+      topicsPanel.scrollTop = 0;
+      topicNewsTitle.focus({ preventScroll: true });
+    }
+
+    /* 主題檢視的空白處退回：新聞牆 → 主題牆 → 前一檢視 */
+    function backFromTopics() {
+      if (topicLevel === "news") showTopicsWall();
+      else setView(prevView);
     }
 
     function setTagsOpen(open) {
@@ -217,8 +277,22 @@
         return;
       }
       const viewButton = event.target.closest("[data-view]");
-      if (viewButton) setView(viewButton.dataset.view);
-      if (gallery.contains(event.target) && !event.target.closest("button, .exhibit-months, .exhibit-filter")) {
+      if (viewButton) {
+        setView(viewButton.dataset.view);
+        if (viewButton.dataset.view === "topics") showTopicsWall();
+      }
+      const topicCard = event.target.closest("[data-topic-card]");
+      if (topicCard) {
+        selectTopic(topicCard.dataset.topicCard);
+        return;
+      }
+      if (event.target.closest("[data-topic-back]")) {
+        showTopicsWall(true);
+        return;
+      }
+      if (view === "topics" && gallery.contains(event.target) && !event.target.closest("button, .exhibit-filter")) {
+        backFromTopics();
+      } else if (gallery.contains(event.target) && !event.target.closest("button, .exhibit-months, .exhibit-filter")) {
         if (returnCode && lockedTag !== allTopics && onReturnToDetail) {
           const code = returnCode;
           returnCode = null;

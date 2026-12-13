@@ -245,6 +245,55 @@ body[data-page="home"] footer { border-top: 1px solid var(--line); }
 .exhibit-month li button:hover { text-decoration: underline; text-underline-offset: 4px; }
 .exhibit-month li button.is-saved span { font-size: 0; }
 .exhibit-month li button.is-saved span::before { content: "✓"; color: var(--ex-accent); font-size: 16px; }
+.exhibit-topics { padding: 24px clamp(16px, 4vw, 40px) 32px; }
+.exhibit-topics-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px 20px; margin-bottom: 18px; }
+.exhibit-topics-head h3 { margin: 0; font-size: clamp(26px, 3vw, 42px); letter-spacing: -.04em; }
+.exhibit-topics-head p { margin: 0; color: var(--muted); }
+.exhibit-topic-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 14px; }
+.exhibit-topic-card {
+  display: flex; flex-direction: column; justify-content: space-between; gap: 18px;
+  min-height: 132px; padding: 18px; border: 0; border-radius: 22px; cursor: pointer;
+  text-align: left; font: inherit;
+  transition: transform .18s ease, filter .18s ease;
+}
+/* 色票與設計參考截圖一致：藍／黑／灰／lime／粉 */
+.exhibit-topic-card.t-tone-0 { background: #75A0F6; color: #fff; }
+.exhibit-topic-card.t-tone-1 { background: #2A2A2A; color: #fff; }
+.exhibit-topic-card.t-tone-2 { background: #E4E5DE; color: #2A2A2A; }
+.exhibit-topic-card.t-tone-3 { background: #B8FF70; color: #2A2A2A; }
+.exhibit-topic-card.t-tone-4 { background: #EAA8A4; color: #fff; }
+.exhibit-topic-card:hover { transform: translateY(-3px); filter: brightness(1.08); }
+.exhibit-topic-card[aria-pressed="true"] { outline: 3px solid var(--ex-accent); outline-offset: 2px; }
+.exhibit-topic-name { font-size: 20px; font-weight: 800; line-height: 1.3; overflow-wrap: anywhere; }
+.exhibit-topic-count { font-size: 13px; opacity: .85; }
+.exhibit-topic-news-head { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin-bottom: 16px; }
+.exhibit-topic-back {
+  min-height: 44px; border: 1px solid var(--line); border-radius: 999px; padding: 6px 14px;
+  background: var(--surface); color: var(--ink); font-weight: 700; cursor: pointer;
+}
+.exhibit-topic-back:hover { border-color: var(--ex-accent); }
+.exhibit-topic-news-head h4 { margin: 0; font-size: clamp(20px, 2.4vw, 30px); }
+.exhibit-topic-news-head h4:focus { outline: none; }
+.exhibit-topic-news-grid { display: grid; grid-template-columns: 1fr; gap: 22px; }
+.exhibit-topic-news-item {
+  display: flex; align-items: flex-start; gap: clamp(14px, 2.5vw, 24px);
+  width: 100%; padding: 0; border: 0; background: transparent; color: var(--ink);
+  text-align: left; cursor: pointer; font: inherit;
+}
+.exhibit-topic-news-thumb { display: block; flex: none; width: clamp(132px, 26%, 224px); aspect-ratio: 3 / 2; position: relative; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+.exhibit-topic-news-thumb img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.exhibit-topic-news-item.is-saved .sphere-picked { display: grid; }
+.exhibit-topic-news-meta { display: grid; gap: 4px; min-width: 0; padding-top: 2px; }
+.exhibit-topic-news-date { font-size: 14px; font-weight: 700; color: var(--ex-accent); }
+.exhibit-topic-news-title {
+  font-size: clamp(19px, 2.2vw, 25px); font-weight: 700; line-height: 1.45;
+  display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden;
+}
+.exhibit-topic-news-summary {
+  font-size: clamp(15px, 1.5vw, 17.5px); line-height: 1.6; color: var(--muted);
+  display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden;
+}
+.exhibit-topic-news-item:hover .exhibit-topic-news-title { text-decoration: underline; text-underline-offset: 3px; }
 .folder-summary, .email-error { color: var(--ex-accent); }
 .email-error:empty { display: none; }
 .folder-items li { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 8px 0; border-top: 1px solid var(--line); }
@@ -323,6 +372,9 @@ body[data-page="home"] dialog[open] { animation: exhibit-dialog .25s ease-out bo
   .sphere-title { width: 138px; }
   .exhibit-folder { margin-right: 8px; bottom: 9px; }
   .exhibit-months { padding-inline: 12px; }
+  .exhibit-topic-news-thumb { width: 118px; }
+  .exhibit-topic-news-title { font-size: 19px; }
+  .exhibit-topic-news-summary { font-size: 15px; -webkit-line-clamp: 2; }
   .exhibit-month { grid-template-columns: 55px 1fr; }
   .exhibit-links { grid-template-columns: 1fr; gap: 4px; }
   .exhibit-result .result-feature { grid-template-columns: minmax(0, 1fr); }
