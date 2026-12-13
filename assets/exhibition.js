@@ -121,8 +121,8 @@
     const matchCount = root.querySelector(".exhibit-matches");
     const views = [...root.querySelectorAll("[data-view]")];
     const matches = new Map(events.map(event => [event.code, tagsOf(event)]));
-    const tiles = [...gallery.querySelectorAll("[data-event]")];
-    const monthLists = [...months.querySelectorAll(".exhibit-month")];
+    /* 主題篩選只作用於照片球；依月份瀏覽一律顯示全部新聞 */
+    const tiles = [...gallery.querySelectorAll(".sphere-position[data-event]")];
     const picked = [...gallery.querySelectorAll("[data-open]")];
     const sphere = window.JRF_PHOTO_SPHERE.mount(area, previous.angles);
     let ready = true;
@@ -145,14 +145,9 @@
       topicCards.forEach(card => card.setAttribute("aria-pressed", String(card.dataset.topicCard === lockedTag)));
       tiles.forEach(tile => {
         const visible = isMatch(tile.dataset.event);
-        if (tile.classList.contains("sphere-position")) {
-          tile.classList.toggle("filtered", !visible);
-          tile.inert = !visible;
-        } else {
-          tile.hidden = !visible;
-        }
+        tile.classList.toggle("filtered", !visible);
+        tile.inert = !visible;
       });
-      monthLists.forEach(list => { list.hidden = !list.querySelector("li:not([hidden])"); });
       const matching = events.filter(event => isMatch(event.code)).map(event => event.code);
       matchCount.textContent = `${matching.length} 件事件`;
       sphere.focusTopic(ready && tag !== allTopics ? matching : []);
