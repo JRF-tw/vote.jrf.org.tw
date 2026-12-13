@@ -130,7 +130,8 @@
     const listen = (target, type, handler) => target.addEventListener(type, handler, { signal: listeners.signal });
     const allTopics = "全部";
     const filter = tagToggle.closest(".exhibit-filter");
-    let lockedTag = previous.tag || allTopics, previewTag, view = "sphere", pickCount, returnCode = null;
+    /* 每次進入照片球一律篩選為全部（詳情頁主題標籤進入的指定標籤狀態除外） */
+    let lockedTag = allTopics, previewTag, view = "sphere", pickCount, returnCode = null;
     let topicLevel = "wall", selectedTopic = null;
     const motion = matchMedia("(prefers-reduced-motion: reduce)");
 
@@ -272,6 +273,12 @@
       }
       const viewButton = event.target.closest("[data-view]");
       if (viewButton) {
+        if (viewButton.dataset.view === "sphere") {
+          lockedTag = allTopics;
+          previewTag = undefined;
+          returnCode = null;
+          applyTag();
+        }
         setView(viewButton.dataset.view);
         if (viewButton.dataset.view === "topics") showTopicsWall();
       }
