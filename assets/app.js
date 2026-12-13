@@ -639,9 +639,10 @@
           <div class="persona-topics">${p.topics.map(t => `<span>${esc(t.topic)}</span>`).join("")}</div>
           <p class="persona-note">依圈選事件的主題歸納，僅供趣味參考。</p>
           <div class="acts">
-            <button class="btn btn-primary btn-small" id="cardBtn">製作我的年度大事圖卡</button>
+            <button class="btn btn-primary btn-small" id="cardBtn">下載圖片</button>
             <button class="btn btn-ghost btn-small" id="shareBtn">分享文字</button>
           </div>
+          <div id="cardStatus" role="status"></div>
         </div>
       </div>
       ${inline ? `<div class="result-card" id="resultCard" aria-busy="true">
@@ -651,7 +652,7 @@
       </div>
       <ul class="mylist">${st.picks.map(c => `<li>${STAMP()}<span><button class="more" style="text-decoration:none" data-open="${c}">${esc(byCode[c].title)}</button><small>${esc(tagsText(byCode[c]))}｜${dateOf(byCode[c])}</small></span></li>`).join("")}</ul>
       ${announce}</div></section>`);
-    $("#cardBtn").onclick = () => openShareCard(p);
+    $("#cardBtn").onclick = event => downloadCard(p, event.currentTarget, $("#cardStatus"));
     $("#shareBtn").onclick = shareText;
     if (inline) {
       exhibit?.refreshLayout();
@@ -660,12 +661,12 @@
   }
 
   async function showResultCard(persona, wrapper) {
-    const href = (await getCardArtifact(persona))?.url;
+    const href = await getCardUrl(persona);
     if (!wrapper.isConnected) return;
     wrapper.setAttribute("aria-busy", "false");
     const status = wrapper.querySelector("p");
     if (!href) {
-      status.textContent = "圖卡暫時無法預覽，可用「製作我的年度大事圖卡」再試一次。";
+      status.textContent = "圖卡暫時無法預覽，可用「下載圖片」再試一次。";
       return;
     }
     const image = wrapper.querySelector("img");
@@ -711,101 +712,167 @@
   }
 
   /* ---------- 分享圖卡 ---------- */
-  function wrapText(ctx, s, maxW, maxLines) {
-    const lines = []; let cur = "";
-    for (const ch of s) { if (ctx.measureText(cur + ch).width > maxW && cur) { lines.push(cur); cur = ch; } else cur += ch; }
-    if (cur) lines.push(cur);
-    if (lines.length > maxLines) {
-      const kept = lines.slice(0, maxLines); let last = kept[maxLines - 1];
-      while (ctx.measureText(last + "…").width > maxW) last = last.slice(0, -1);
-      kept[maxLines - 1] = last + "…"; return kept;
+  function wrapCardTitle(ctx, title, width) {
+    const phrases = title.split(/　+/);
+    if (phrases.length <= 3 && phrases.every(phrase => ctx.measureText(phrase).width <= width)) return phrases;
+
+    const lines = [];
+    let line = "";
+    for (const word of title.replace(/　+/g, " ").match(/[\x21-\x7e]+|./gu) || []) {
+      if (line && ctx.measureText(line + word).width > width) {
+        lines.push(line.trimEnd());
+        line = word.trimStart();
+      } else {
+        line += word;
+      }
     }
+    if (line) lines.push(line.trimEnd());
     return lines;
   }
-  function drawStamp(ctx, cx, cy, r) {
-    ctx.save(); ctx.translate(cx, cy); ctx.rotate(-0.14); ctx.strokeStyle = "#D62839"; ctx.lineCap = "round";
-    ctx.lineWidth = r * 0.15; ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.stroke();
-    ctx.lineWidth = r * 0.19; ctx.lineCap = "butt";
-    ctx.beginPath(); ctx.moveTo(0, -r); ctx.lineTo(0, r); ctx.stroke();
-    const ang = 22 * Math.PI / 180;
-    ctx.beginPath(); ctx.moveTo(0, -r * 0.19); ctx.lineTo(r * Math.cos(ang), r * Math.sin(ang)); ctx.stroke();
-    ctx.restore();
-  }
-  function roundRect(ctx, x, y, w, h, r) {
-    ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r);
-    ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
-  }
-  function drawCard(p) {
-    const W = 1080, H = 1920, cv = document.createElement("canvas"); cv.width = W; cv.height = H;
-    const x = cv.getContext("2d");
-    const styles = getComputedStyle(document.documentElement);
-    const HAND = styles.getPropertyValue("--font-hand").trim();
-    const BODY = styles.getPropertyValue("--font-body").trim();
-    const url = (C.siteUrl || "").replace(/^https?:\/\//, "") || "民間司改會官網";
-    x.fillStyle = "#1B2559"; x.fillRect(0, 0, W, H);
-    x.fillStyle = "#FFCB47"; x.font = `700 42px ${HAND}`; x.fillText(`民間司改會｜${YEAR} 年度司法大事記`, 80, 150);
-    x.fillStyle = "#FFFFFF"; x.font = `700 92px ${HAND}`; x.fillText(`我心中的 ${YEAR}`, 80, 270); x.fillText("司法大事", 80, 375);
-    x.font = `500 36px ${BODY}`;
-    const rows = st.picks.map(c => ({ m: monthLabel(firstKey(byCode[c])), lines: wrapText(x, byCode[c].title, 640, 3) }));
-    const rowH = rows.map(r => r.lines.length * 48 + 32);
-    const paperY = 440, paperH = 40 + rowH.reduce((a, b) => a + b, 0) + 20;
-    x.fillStyle = "#FFFFFF"; roundRect(x, 60, paperY, 960, paperH, 18); x.fill();
-    let y = paperY + 30;
-    rows.forEach((r, i) => {
-      x.fillStyle = "#D62839"; x.font = `700 40px ${HAND}`; x.fillText(r.m, 104, y + 54);
-      x.fillStyle = "#1B2559"; x.font = `500 36px ${BODY}`;
-      r.lines.forEach((ln, j) => x.fillText(ln, 220, y + 54 + j * 48));
-      drawStamp(x, 940, y + rowH[i] / 2, 42);
-      y += rowH[i];
-      if (i < rows.length - 1) { x.strokeStyle = "#D3DAE2"; x.lineWidth = 2; x.beginPath(); x.moveTo(100, y); x.lineTo(980, y); x.stroke(); }
+
+  function drawCard(persona, art) {
+    // 使用參考圖的座標配置，放大輸出為 1080 × 1920。
+    const canvas = document.createElement("canvas");
+    canvas.width = 1080;
+    canvas.height = 1920;
+    const ctx = canvas.getContext("2d");
+    ctx.scale(canvas.width / 786, canvas.height / 1398);
+
+    const sans = getComputedStyle(document.documentElement).getPropertyValue("--font-body").trim();
+    const serif = 'Georgia, "Times New Roman", serif';
+    const gradient = ctx.createLinearGradient(0, 0, 0, 1298);
+    gradient.addColorStop(0, "#7b9bef");
+    gradient.addColorStop(0.47, "#8caaf6");
+    gradient.addColorStop(1, "#c8d5f7");
+    ctx.fillStyle = gradient;
+    ctx.fillRect(0, 0, 786, 1298);
+
+    ctx.fillStyle = ctx.strokeStyle = "#fff";
+    ctx.lineJoin = "round";
+    ctx.lineWidth = 1.5;
+    ctx.font = `900 51px ${sans}`;
+    ctx.strokeText("我心中的", 45, 97);
+    ctx.fillText("我心中的", 45, 97);
+    ctx.strokeText("司改大事", 198, 162);
+    ctx.fillText("司改大事", 198, 162);
+    ctx.font = `700 55px ${serif}`;
+    ctx.fillText(String(YEAR), 45, 163, 137);
+    ctx.drawImage(art, 0, 0, 263, 80, 244, 122, 263, 80);
+
+    ctx.textAlign = "right";
+    ctx.font = `700 17px ${sans}`;
+    ctx.fillText("民間司改會", 746, 59);
+    ctx.fillText(`${YEAR} 年度司改大事記`, 746, 88);
+    ctx.textAlign = "left";
+
+    ctx.font = `900 26px ${sans}`;
+    ctx.fillText("我的司法關注類型", 74, 426);
+    ctx.font = `900 87px ${sans}`;
+    ctx.lineWidth = 3;
+    ctx.strokeText(persona.name, 64, 532, 658);
+    ctx.fillText(persona.name, 64, 532, 658);
+    ctx.drawImage(art, 0, 82, 299, 52, 339, 518, 299, 52);
+
+    ctx.fillStyle = "#fdfdfd";
+    ctx.beginPath();
+    ctx.roundRect(46, 599, 690, 640, 56);
+    ctx.fill();
+
+    const listTop = 607;
+    const rowHeight = 624 / st.picks.length;
+    ctx.textBaseline = "middle";
+    st.picks.forEach((code, i) => {
+      const event = byCode[code];
+      const middle = listTop + (i + 0.5) * rowHeight;
+      const date = ymd(firstKey(event));
+      ctx.fillStyle = "#e0a6a1";
+      if (date.y !== YEAR) {
+        ctx.font = `700 16px ${sans}`;
+        ctx.fillText(`${date.y} 年`, 112, middle - 28);
+      }
+      ctx.font = `700 39px ${serif}`;
+      const month = String(date.m);
+      ctx.fillText(month, 112, middle);
+      const monthWidth = ctx.measureText(month).width;
+      ctx.font = `900 29px ${sans}`;
+      ctx.fillText("月", 112 + monthWidth + 8, middle);
+
+      ctx.fillStyle = "#363636";
+      ctx.font = `500 23px ${sans}`;
+      const lines = wrapCardTitle(ctx, event.title, 340);
+      const lineHeight = Math.min(36, (rowHeight - 16) / lines.length);
+      lines.forEach((line, index) => {
+        ctx.fillText(line, 247, middle + (index - (lines.length - 1) / 2) * lineHeight, 340);
+      });
+
+      ctx.save();
+      ctx.translate(645, middle);
+      ctx.rotate([0, -0.26, -0.06, -0.1, 0.08][i % 5]);
+      ctx.drawImage(art, 306, 0, 73, 73, -36.5, -36.5, 73, 73);
+      ctx.restore();
+      if (i < st.picks.length - 1) {
+        ctx.drawImage(art, 0, 155, 590, 13, 98, listTop + (i + 1) * rowHeight - 6.5, 590, 13);
+      }
     });
-    const py = Math.min(paperY + paperH + 80, H - 420);
-    x.fillStyle = "#FFCB47"; x.beginPath(); x.arc(170, py + 90, 90, 0, Math.PI * 2); x.fill();
-    x.font = `96px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif`; x.textAlign = "center"; x.textBaseline = "middle";
-    x.fillText(p.emoji, 170, py + 96); x.textAlign = "left"; x.textBaseline = "alphabetic";
-    x.fillStyle = "rgba(255,255,255,.7)"; x.font = `500 36px ${BODY}`; x.fillText("我的司法關注類型", 300, py + 60);
-    x.fillStyle = "#FFFFFF"; x.font = `700 88px ${HAND}`; x.fillText(p.name, 300, py + 160, W - 380);
-    x.fillStyle = "#FFCB47"; x.font = `700 52px ${HAND}`; x.fillText("一起回顧今年的司法大事", 80, H - 150);
-    x.fillStyle = "rgba(255,255,255,.8)"; x.font = `500 36px ${BODY}`; x.fillText(url, 80, H - 90);
-    drawStamp(x, 950, H - 140, 64);
-    return cv;
+
+    ctx.fillStyle = "#282828";
+    ctx.fillRect(0, 1298, 786, 100);
+    ctx.fillStyle = ctx.strokeStyle = "#fff";
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.arc(480, 1339, 18, 0, Math.PI * 2);
+    ctx.moveTo(470, 1339);
+    ctx.lineTo(487, 1339);
+    ctx.moveTo(482, 1334);
+    ctx.lineTo(487, 1339);
+    ctx.lineTo(482, 1344);
+    ctx.stroke();
+
+    ctx.textBaseline = "alphabetic";
+    ctx.textAlign = "right";
+    ctx.font = `900 20px ${sans}`;
+    ctx.fillText("一起回顧今年的司法大事", 743, 1348);
+    ctx.font = `700 13px ${serif}`;
+    ctx.fillText((C.siteUrl || "").replace(/^https?:\/\//, "") || "民間司改會官網", 743, 1369);
+    return canvas;
   }
-  let cardArtifact;
-  function getCardArtifact(persona) {
-    if (!cardArtifact) {
-      cardArtifact = new Promise(resolve => drawCard(persona).toBlob(resolve, "image/png"))
+
+  let cardUrl;
+  function getCardUrl(persona) {
+    if (!cardUrl) {
+      const art = new Image();
+      art.src = "images/result-card-art.png";
+      cardUrl = art.decode()
+        .then(() => new Promise(resolve => drawCard(persona, art).toBlob(resolve, "image/png")))
         .then(blob => {
           if (!blob) throw new Error("無法製作圖卡");
-          return { blob, url: URL.createObjectURL(blob) };
+          return URL.createObjectURL(blob);
         })
         .catch(() => {
-          cardArtifact = null;
+          cardUrl = null;
           return null;
         });
     }
-    return cardArtifact;
+    return cardUrl;
   }
 
-  async function openShareCard(p) {
-    openDialog(`<h2>我的年度大事圖卡</h2><p id="cardLoading" role="status">製作中…</p>`);
-    const loading = $("#cardLoading");
-    const artifact = await getCardArtifact(p);
-    if (!loading.isConnected || !$("#dlg").open) return;
-    if (!artifact) {
-      loading.textContent = "無法建立圖卡，請關閉後再試一次。";
+  async function downloadCard(persona, button, status) {
+    button.disabled = true;
+    status.textContent = "";
+    const href = await getCardUrl(persona);
+    button.disabled = false;
+    if (!button.isConnected) return;
+    if (!href) {
+      status.textContent = "無法製作圖卡，請再試一次。";
       return;
     }
-    const file = new File([artifact.blob], `jrf-${YEAR}-my-list.png`, { type: "image/png" });
-    const canShare = navigator.canShare && navigator.canShare({ files: [file] });
-    openDialog(`<h2>我的年度大事圖卡</h2>
-      <img class="share-preview" src="${artifact.url}" alt="我的年度大事圖卡預覽">
-      <div class="dlg-actions" style="justify-content:center">
-        ${canShare ? `<button class="btn btn-primary" id="shareFile">分享到社群</button>` : ""}
-        <a class="btn ${canShare ? "btn-ghost" : "btn-primary"}" href="${artifact.url}" download="${file.name}">下載圖片</a>
-      </div>
-      <p class="draft-note" style="margin-top:16px">圖片尺寸 1080×1920，適合 Instagram 與 Facebook 限時動態。</p>`);
-    const sb = $("#shareFile");
-    if (sb) sb.onclick = async () => { try { await navigator.share({ files: [file], text: `我心中的 ${YEAR} 司法大事` }); } catch (e) { } };
+    const link = document.createElement("a");
+    link.href = href;
+    link.download = `jrf-${YEAR}-my-list.png`;
+    link.hidden = true;
+    document.body.append(link);
+    link.click();
+    link.remove();
   }
 
   /* ===================== 司法民調 ===================== */
