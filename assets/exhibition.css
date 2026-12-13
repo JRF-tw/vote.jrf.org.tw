@@ -407,7 +407,7 @@ body[data-page="home"] dialog[open] { animation: exhibit-dialog .25s ease-out bo
   .result-feature .persona { grid-template-columns: minmax(0, 1fr); padding-inline: 16px; text-align: left; }
   .result-feature .persona .emoji { margin: 0; }
   .result-feature .persona :is(.persona-topics, .acts) { justify-content: start; }
-  .result-card img { width: min(62%, 200px); }
+  .result-card img { width: 100%; }
 }
 @media (prefers-reduced-motion: reduce) {
   .exhibit-hero *, .exhibition *, .exhibit-result *, .exhibit-more *, body[data-page="home"] dialog[open] {
