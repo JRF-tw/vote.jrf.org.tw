@@ -16,6 +16,9 @@
   --ex-focus: #9b2c20;
   --ex-gutter: clamp(20px, 6vw, 104px);
   --ex-max: 1510px;
+  --ex-guide-blue: #75a0f6;
+  --ex-guide-pink: #eaa8a4;
+  --ex-guide-charcoal: #2a2a2a;
 }
 :root[data-theme="dark"] {
   --bg: #11202a;
@@ -100,12 +103,27 @@ body[data-page="home"] footer { border-top: 1px solid var(--line); }
   border: 1px solid var(--ex-accent); border-radius: 50%; opacity: .52;
 }
 .exhibit-guide {
-  margin: 0; padding: 20px 0 clamp(28px, 4vw, 48px); border-top: 1px solid var(--ink);
-  list-style: none; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr));
-  position: relative; gap: clamp(12px, 4vw, 48px);
+  --step-size: clamp(44px, min(9vw, 11svh), 88px);
+  max-width: 740px; margin: clamp(14px, 3svh, 32px) 0 0; padding: 0;
+  list-style: none; display: grid; gap: clamp(10px, 3.2svh, 32px);
+  text-align: left;
 }
-.exhibit-guide li { display: grid; gap: 4px; }
-.exhibit-guide li span { color: var(--muted); font-size: 14px; }
+.exhibit-guide li {
+  display: grid; grid-template-columns: var(--step-size) minmax(0, 1fr);
+  align-items: start; gap: clamp(12px, 4vw, 40px);
+}
+.exhibit-guide-number {
+  display: grid; place-items: center; aspect-ratio: 1; border-radius: 50%;
+  background: var(--ex-guide-blue); color: #fff;
+  font-size: clamp(20px, min(4vw, 4.5svh), 36px); font-weight: 700; line-height: 1;
+}
+.exhibit-guide li:nth-child(2) .exhibit-guide-number { background: var(--ex-guide-pink); }
+.exhibit-guide li:nth-child(3) .exhibit-guide-number { background: var(--ex-guide-charcoal); }
+.exhibit-guide b { display: block; font-size: clamp(18px, min(3.3vw, 4.4svh), 34px); line-height: 1.25; }
+.exhibit-guide p {
+  margin: clamp(4px, 1svh, 10px) 0 0; font-size: clamp(14px, min(2.1vw, 2.8svh), 21px);
+  line-height: 1.5;
+}
 
 .exhibition {
   padding: clamp(48px, 7vw, 104px) 0;
@@ -117,6 +135,14 @@ body[data-page="home"] footer { border-top: 1px solid var(--line); }
   margin: 0; font-size: clamp(29px, 3.85vw, 62px); letter-spacing: -.055em; line-height: 1.24;
 }
 .exhibit-heading h2, .exhibit-result .page-title { scroll-margin-top: 16px; }
+.exhibit-heading h2 { padding-bottom: .25em; }
+.exhibit-title-underline { position: relative; display: inline-block; }
+.exhibit-title-underline::after {
+  content: ""; position: absolute; inset: auto -.12em -.36em -.08em;
+  aspect-ratio: 488 / 80; background: #B8FF70;
+  mask: url("../images/exhibit-guide-underline.png") center / contain no-repeat;
+  pointer-events: none;
+}
 .exhibit-hint { margin: 8px 0 0; font-size: 15px; color: var(--muted); }
 .exhibit-view { display: flex; flex: none; gap: 6px; }
 .exhibit-view button, #exhibit-filter-toggle {
@@ -357,10 +383,6 @@ body[data-page="home"] dialog[open] { animation: exhibit-dialog .25s ease-out bo
   .exhibit-hero-grid { grid-template-columns: minmax(0, 1fr); padding: 32px 0 16px; gap: 14px; }
   .exhibit-lead { margin: 14px 0 16px; }
   .exhibit-cover { width: min(93%, 390px); justify-self: end; aspect-ratio: 1.4; }
-  .exhibit-guide { gap: 8px; padding: 12px 0 28px; }
-  .exhibit-guide li { align-content: start; }
-  .exhibit-guide b { font-size: 13px; }
-  .exhibit-guide li span { font-size: 12px; }
   .exhibit-heading { display: grid; gap: 12px; margin-bottom: 16px; }
   .exhibit-filter { left: 8px; top: 8px; }
   .exhibit-matches { top: 17px; right: 8px; }

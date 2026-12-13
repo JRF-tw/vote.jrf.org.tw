@@ -38,12 +38,12 @@
       <section class="exhibition" id="exhibition" aria-labelledby="exhibition-title">
         <div class="wrap">
           <div class="exhibit-heading">
-            <div class="exhibit-orientation"><h2 id="exhibition-title">探索司法大事</h2>
+            <div class="exhibit-orientation"><h2 id="exhibition-title">探索<span class="exhibit-title-underline">司法大事</span></h2>
             <p class="exhibit-hint">用滾輪或拖曳轉動照片球，點照片讀完整事件。</p>
-            <ol class="exhibit-guide">
-              <li><b>回顧</b><span>瀏覽今年的司法大事，想知道更多就點開完整版。</span></li>
-              <li><b>圈選</b><span>把覺得重要的事件加入資料夾，送出前選定 ${max} 件。</span></li>
-              <li><b>留下你的清單</b><span>得到專屬圖卡和關注類型，大家的選擇會在 ${announce} 一起公布。</span></li>
+            <ol class="exhibit-guide" role="list">
+              <li><span class="exhibit-guide-number" aria-hidden="true">1</span><div><b>回顧</b><p>瀏覽今年的司法大事，想知道更多就點開完整版。</p></div></li>
+              <li><span class="exhibit-guide-number" aria-hidden="true">2</span><div><b>圈選</b><p>把覺得重要的事件加入資料夾，送出前選定 ${max} 件。</p></div></li>
+              <li><span class="exhibit-guide-number" aria-hidden="true">3</span><div><b>儲存、分享結果</b><p>儲存專屬圖卡並分享到限時動態，大家的選擇會在 ${announce} 一起公布。</p></div></li>
             </ol></div>
             <div class="exhibit-view" role="group" aria-label="瀏覽方式">
               <button type="button" data-view="sphere" aria-controls="exhibit-sphere" aria-pressed="true">照片球</button>
