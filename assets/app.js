@@ -50,9 +50,12 @@
   const tagCounts = Object.fromEntries(TAGS.map(tag => [tag, EV.filter(e => tagsOf(e).includes(tag)).length]));
   const rankedTags = [...TAGS].sort((a, b) => tagCounts[b] - tagCounts[a]);
   const tagClass = tag => `t-tone-${Math.max(0, TOPICS.groupOf(tag))}`;
-  const tagsHTML = (e, interactive = false) => tagsOf(e).map(t => interactive
-    ? `<button type="button" class="tag tag-filter ${tagClass(t)}" data-f="${esc(t)}" aria-pressed="${filter === t}" aria-label="${filter === t ? "取消篩選" : "篩選"}：${esc(t)}">${esc(t)}</button>`
-    : `<span class="tag ${tagClass(t)}">${esc(t)}</span>`).join("");
+  const tagsHTML = (e, interactive = false) => tagsOf(e).map(t => {
+    if (interactive === "detail") return `<button type="button" class="tag tag-filter ${tagClass(t)}" data-detail-tag="${esc(t)}" data-detail-code="${esc(e.code)}" aria-pressed="${exhibit?.snapshot().tag === t}" aria-label="依主題「${esc(t)}」瀏覽照片球">${esc(t)}</button>`;
+    return interactive
+      ? `<button type="button" class="tag tag-filter ${tagClass(t)}" data-f="${esc(t)}" aria-pressed="${filter === t}" aria-label="${filter === t ? "取消篩選" : "篩選"}：${esc(t)}">${esc(t)}</button>`
+      : `<span class="tag ${tagClass(t)}">${esc(t)}</span>`;
+  }).join("");
   const tagsText = e => tagsOf(e).join("／");
   const personaOf = codes => TOPICS.personaOf(codes.map(c => byCode[c]).filter(Boolean));
   let eventImageObserver;
@@ -202,7 +205,17 @@
       <dialog id="dlg" aria-labelledby="dlgTitle"><button class="dlg-close" id="dlgClose" aria-label="關閉">×</button><div class="dlg-inner" id="dlgInner"></div></dialog>
       <div class="toast" id="toast" role="status" aria-live="polite"></div>`);
     $("#dlgClose").onclick = () => $("#dlg").close();
-    $("#dlg").addEventListener("click", e => { if (e.target === $("#dlg")) $("#dlg").close(); });
+    $("#dlg").addEventListener("click", e => {
+      if (e.target !== $("#dlg")) return;
+      resetTopicOnClose = detailBackToAll;
+      $("#dlg").close();
+    });
+    $("#dlg").addEventListener("close", () => {
+      detailBackToAll = false;
+      if (!resetTopicOnClose) return;
+      resetTopicOnClose = false;
+      exhibit?.enterTopic("全部", null);
+    });
     $("#submitBtn").onclick = confirmList;
     // 圈選與詳情（任何頁面都適用）
     document.addEventListener("click", ev => {
@@ -214,6 +227,13 @@
         togglePick(r.dataset.folderRemove);
         openFolder();
         $("#dlgInner").querySelector(next ? `[data-folder-remove="${next.dataset.folderRemove}"]` : "#folderSubmit")?.focus();
+        return;
+      }
+      const dt = ev.target.closest("[data-detail-tag]");
+      if (dt) {
+        const tag = dt.dataset.detailTag, code = dt.dataset.detailCode;
+        $("#dlg").close();
+        exhibit?.enterTopic(tag, code);
         return;
       }
       const u = ev.target.closest("[data-unpick]"); if (u) return togglePick(u.dataset.unpick);
@@ -266,16 +286,20 @@
   };
   const mediaStyle = m => { const c = MEDIA[m] || ["#ECEEF2", "#4A5168"]; return `background:${c[0]};color:${c[1]}`; };
 
-  function openDetail(code, year, trigger) {
+  /* 從主題照片球空白處退回的新聞頁：再次點詳情外背景時退回全部新聞 */
+  let detailBackToAll = false, resetTopicOnClose = false;
+  function openDetail(code, year, trigger, opts = {}) {
     const D = year ? DATA[year] : YD;
     const e = D?.events.find(x => x.code === code);
     if (!e) return;
+    detailBackToAll = !!opts.backToAll;
+    if (!detailBackToAll) exhibit?.clearReturn();
     const fromFolder = trigger?.hasAttribute("data-folder-item");
     const origin = trigger?.getBoundingClientRect();
     const canPick = D === YD && !st.sent && !CLOSED && !sending;
     const on = st.picks.includes(code);
     openDialog(`
-      <div class="d-meta"><span class="ev-code">${e.code}</span>${tagsHTML(e)}<span>${dateOf(e)}</span></div>
+      <div class="d-meta">${tagsHTML(e, PAGE === "home" && exhibit ? "detail" : false)}<span>${dateOf(e)}</span></div>
       <h2 class="d-title">${esc(e.title)}</h2>
       ${hasPic(e) ? `<div class="d-pic">${picHTML(e, true)}${picCredit(e)}</div>` : ""}
       <h3 class="d-sec">事件回顧</h3>
@@ -308,7 +332,10 @@
       events: EV, tags: rankedTags, year: YEAR, announce: C.announce, max: C.maxPicks,
       esc, firstKey, monthLabel
     }));
-    exhibit = gallery.mount($("#main"), { events: EV, tagsOf }, exhibitState);
+    exhibit = gallery.mount($("#main"), {
+      events: EV, tagsOf,
+      onReturnToDetail: code => openDetail(code, undefined, undefined, { backToAll: true })
+    }, exhibitState);
     exhibit.refresh(st.picks, st.sent);
     if (st.sent) pageResult(true);
   }

@@ -86,7 +86,7 @@
       </section>`;
   }
 
-  function mount(root, { events, tagsOf }, previous = {}) {
+  function mount(root, { events, tagsOf, onReturnToDetail }, previous = {}) {
     const gallery = root.querySelector(".exhibit-gallery");
     const area = root.querySelector("#exhibit-sphere");
     const months = root.querySelector("#exhibit-months");
@@ -106,7 +106,7 @@
     const listen = (target, type, handler) => target.addEventListener(type, handler, { signal: listeners.signal });
     const allTopics = "全部";
     const filter = tagToggle.closest(".exhibit-filter");
-    let lockedTag = previous.tag || allTopics, previewTag, view = "sphere", pickCount;
+    let lockedTag = previous.tag || allTopics, previewTag, view = "sphere", pickCount, returnCode = null;
     const motion = matchMedia("(prefers-reduced-motion: reduce)");
 
     function applyTag() {
@@ -153,8 +153,21 @@
     function resetFilter() {
       lockedTag = allTopics;
       previewTag = undefined;
+      returnCode = null;
       applyTag();
       setTagsOpen(false);
+    }
+
+    /* 詳情頁主題標籤：切換左上角篩選到該標籤並進入照片球，記住要退回的新聞 */
+    function enterTopic(tag, code) {
+      if (tag !== allTopics && !tags.some(button => button.dataset.topic === tag)) return;
+      lockedTag = tag;
+      previewTag = undefined;
+      returnCode = code || null;
+      setView("sphere");
+      setTagsOpen(false);
+      applyTag();
+      tagToggle.focus({ preventScroll: true });
     }
 
     function closeTags() {
@@ -196,6 +209,7 @@
         } else {
           lockedTag = topic.dataset.topic;
           previewTag = undefined;
+          returnCode = null;
           applyTag();
           setTagsOpen(false);
           tagToggle.focus({ preventScroll: true });
@@ -205,7 +219,13 @@
       const viewButton = event.target.closest("[data-view]");
       if (viewButton) setView(viewButton.dataset.view);
       if (gallery.contains(event.target) && !event.target.closest("button, .exhibit-months, .exhibit-filter")) {
-        resetFilter();
+        if (returnCode && lockedTag !== allTopics && onReturnToDetail) {
+          const code = returnCode;
+          returnCode = null;
+          onReturnToDetail(code);
+        } else {
+          resetFilter();
+        }
       } else if (!filter.contains(event.target)) {
         closeTags();
       }
@@ -228,6 +248,8 @@
 
     return {
       snapshot: () => ({ tag: lockedTag, angles: sphere.angles() }),
+      enterTopic,
+      clearReturn: () => { returnCode = null; },
       jump: journey.jump,
       refreshLayout: journey.refresh,
       refresh(picks, sent) {
