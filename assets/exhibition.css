@@ -262,6 +262,10 @@ body[data-page="home"] footer { border-top: 1px solid var(--line); }
 .exhibit-topic-card.t-tone-2 { background: #E4E5DE; color: #2A2A2A; }
 .exhibit-topic-card.t-tone-3 { background: #B8FF70; color: #2A2A2A; }
 .exhibit-topic-card.t-tone-4 { background: #EAA8A4; color: #fff; }
+/* 深色模式：兩組改為深灰橄欖與深灰紫，文字一律白色 */
+:root[data-theme="dark"] .exhibit-topic-card { color: #fff; }
+:root[data-theme="dark"] .exhibit-topic-card.t-tone-2 { background: #827c84; }
+:root[data-theme="dark"] .exhibit-topic-card.t-tone-3 { background: #7a785e; }
 .exhibit-topic-card:hover { transform: translateY(-3px); filter: brightness(1.08); }
 .exhibit-topic-card[aria-pressed="true"] { outline: 3px solid var(--ex-accent); outline-offset: 2px; }
 .exhibit-topic-name { font-size: 20px; font-weight: 800; line-height: 1.3; overflow-wrap: anywhere; }
