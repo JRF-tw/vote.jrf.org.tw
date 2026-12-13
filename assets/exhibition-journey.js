@@ -45,7 +45,7 @@
       world.classList.toggle("exhibit-live", value);
       const focusLost = !value && controls.some(control => control.contains(document.activeElement));
       controls.forEach(control => { control.inert = !value; });
-      if (focusLost) document.querySelector(".topbar [data-exhibit-jump]")?.focus({ preventScroll: true });
+      if (focusLost) topbar.querySelector(".brand")?.focus({ preventScroll: true });
       changeReady(value);
     }
 

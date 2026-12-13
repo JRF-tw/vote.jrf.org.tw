@@ -54,12 +54,8 @@ body[data-page="home"] .topbar .wrap::after {
   content: ""; position: absolute; bottom: -1px; left: 0;
   width: 48px; height: 3px; background: var(--ex-accent);
 }
-body[data-page="home"] .nav a { display: flex; align-items: center; min-height: 44px; border-radius: 3px; }
 body[data-page="home"] .theme-toggle { background: transparent; border-radius: 3px; }
 body[data-page="home"] .brand-logo { width: 36px; height: 36px; }
-:root[data-theme="dark"] body[data-page="home"] .brand-logo {
-  background: #f1f6f4; border-radius: 50%; padding: 2px;
-}
 body[data-page="home"] .btn { border-radius: 4px; box-shadow: none; min-height: 44px; }
 body[data-page="home"] .btn-primary { background: var(--ex-accent); color: var(--ex-accent-ink); }
 body[data-page="home"] .btn-ghost { border: 1px solid var(--line); }
@@ -85,7 +81,7 @@ body[data-page="home"] footer { border-top: 1px solid var(--line); }
 .exhibit-lead { max-width: 33em; margin: 22px 0 24px; color: var(--muted); font-size: clamp(16px, 1.4vw, 22px); }
 .exhibit-action {
   display: inline-flex; justify-content: space-between; align-items: center; gap: 24px;
-  background: var(--ex-accent); color: var(--ex-accent-ink); padding: 11px 16px;
+  background: #EAA8A4; color: #181c1e; padding: 11px 16px;
   min-height: 48px; border-radius: 3px; font-weight: 700; text-decoration: none;
   transition: translate .2s ease, filter .2s ease;
 }
@@ -349,17 +345,14 @@ body[data-page="home"] dialog[open] { animation: exhibit-dialog .25s ease-out bo
 
 @media (max-width: 850px) {
   .exhibit-desktop { display: none; }
-  body[data-page="home"] .nav a:not([data-exhibit-jump], [data-go="result"]) { display: none; }
   .exhibit-hero-grid { gap: 16px; }
 }
 @media (max-width: 640px) {
   body[data-page="home"] :is(.topbar, #main, footer) .wrap { padding-inline: 0; }
   body[data-page="home"] .topbar .wrap { height: 62px; gap: 6px; }
-  body[data-page="home"] .nav { padding-right: 0; mask-image: none; }
   body[data-page="home"] .brand { font-size: 13px; gap: 6px; }
   body[data-page="home"] .brand small { font-size: 10px; }
   body[data-page="home"] .brand-logo { width: 33px; height: 33px; }
-  body[data-page="home"] .nav a { font-size: 12px; padding-inline: 5px; }
   .exhibit-hero .wrap { min-height: calc(100svh - 62px); }
   .exhibit-hero-grid { grid-template-columns: minmax(0, 1fr); padding: 32px 0 16px; gap: 14px; }
   .exhibit-lead { margin: 14px 0 16px; }

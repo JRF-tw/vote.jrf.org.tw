@@ -656,7 +656,6 @@ body[data-page="judicial-yuan-survey"] .survey-tooltip,.judicial-yuan-entry .sur
 .judicial-tooltip-distribution dd{text-align:right;font-variant-numeric:tabular-nums}
 
 /* 深色模式：沿用原有層次與圖表序列色，不反轉新聞照片或品牌圖像。 */
-:root[data-theme="dark"] .brand-logo{background:#fff;border-radius:5px;padding:3px}
 :root[data-theme="dark"] .btn-dark,:root[data-theme="dark"] .ev-code{background:#30466A;color:var(--ink);border-color:var(--line)}
 :root[data-theme="dark"] .btn-dark:hover{background:#3B5279}
 :root[data-theme="dark"] .chip[aria-pressed="true"]{background:var(--surface-2);border-color:var(--sun);color:var(--ink)}

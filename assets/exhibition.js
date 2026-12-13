@@ -27,7 +27,7 @@
         <div class="wrap">
           <div class="exhibit-hero-grid">
             <div class="exhibit-intro">
-              <h2 class="exhibit-callout" id="exhibit-callout"><span>回顧完，</span><span>圈出你心中的</span><span>年度大事</span></h2>
+              <h2 class="exhibit-callout" id="exhibit-callout"><span>開始回顧，</span><span>圈出你心中的</span><span class="exhibit-callout-ring">年度大事</span></h2>
               <p class="exhibit-lead">看完今年發生的事，哪幾件讓你印象最深、<br class="exhibit-desktop">覺得影響最大？</p>
               <a class="exhibit-action" href="#exhibition" data-exhibit-jump>探索事件 ${arrow}</a>
             </div>
