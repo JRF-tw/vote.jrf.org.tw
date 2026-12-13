@@ -20,7 +20,7 @@
           <section class="exhibit-curtain" aria-labelledby="exhibit-title">
             <div class="wrap">
               <h1 id="exhibit-title">年度司法 <span>大事紀</span></h1>
-              <p><span>${year}</span> 發生哪些司法大事？馬上選出你心中的年度司法新聞！</p>
+              <p><span>${year}</span> 發生哪些司法大事？<br>馬上選出你心中的年度司法新聞！</p>
             </div>
           </section>
       <section class="exhibit-hero" aria-labelledby="exhibit-callout">

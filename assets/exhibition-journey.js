@@ -61,16 +61,18 @@
       const arrival = ease(range(next, .72, .95));
       const reveal = (start, end, exitStart, exitEnd) =>
         Math.min(ease(range(next, start, end)), 1 - ease(range(next, exitStart, exitEnd)));
-      move("--curtain-lift", range(next, 0, .18));
+      move("--curtain-lift", ease(range(next, 0, .115)));
+      move("--curtain-opacity", 1 - ease(range(next, .018, .103)));
+      move("--stage-reveal", ease(range(next, .035, .155)));
       const headerIn = ease(range(next, .16, .24));
       topbar.style.setProperty("--exhibit-header-in", headerIn.toFixed(4));
       topbar.inert = next < .18;
-      move("--intro-title", reveal(.02, .17, .47, .59));
-      move("--intro-lead", reveal(.11, .28, .48, .60));
+      move("--intro-title", reveal(.071, .165, .47, .59));
+      move("--intro-lead", reveal(.105, .255, .48, .60));
       move("--intro-action", reveal(.24, .36, .49, .61));
       move("--departure", depart);
       move("--depth-shift", arrival);
-      move("--depth-opacity", reveal(.13, .33, .49, .61) + arrival);
+      move("--depth-opacity", reveal(.07, .31, .49, .61) + arrival);
       move("--cover-ring", reveal(.18, .33, .47, .59));
       move("--guide-one", reveal(.625, .675, .735, .835));
       move("--guide-two", reveal(.655, .705, .745, .845));

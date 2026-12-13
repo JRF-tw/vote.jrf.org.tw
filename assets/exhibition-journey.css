@@ -26,7 +26,10 @@ body[data-page="home"] .topbar .brand-title { display: block; }
 .exhibit-journey { position: relative; overflow: visible; }
 .exhibit-stage {
   --journey-gutter: max(var(--ex-gutter), calc((100% - var(--ex-max)) / 2));
+  --curtain-bg: #181818;
   --curtain-lift: 0;
+  --curtain-opacity: 1;
+  --stage-reveal: 0;
   --intro-title: 0;
   --intro-lead: 0;
   --intro-action: 0;
@@ -44,6 +47,9 @@ body[data-page="home"] .topbar .brand-title { display: block; }
   --guide-three: 0;
   isolation: isolate;
   background: var(--bg);
+}
+.exhibit-flow .exhibit-stage {
+  background: color-mix(in oklab, var(--curtain-bg), var(--bg) calc(var(--stage-reveal) * 100%));
 }
 .exhibit-depth {
   position: absolute; inset: 0; pointer-events: none; z-index: -1; overflow: clip; opacity: var(--depth-opacity);
@@ -76,7 +82,7 @@ body[data-page="home"] .topbar .brand-title { display: block; }
 .exhibit-curtain {
   display: grid; align-items: center;
   min-height: 100svh; padding-block: 24px;
-  background: #181818; color: #fff;
+  background: var(--curtain-bg); color: #fff;
 }
 .exhibit-curtain .wrap { margin-inline: auto; }
 .exhibit-curtain h1 {
@@ -90,12 +96,11 @@ body[data-page="home"] .topbar .brand-title { display: block; }
 .exhibit-curtain h1 span::after {
   content: ""; position: absolute; inset: -.15em auto auto calc(100% + .11em);
   width: .52em; height: 1.14em; transform: rotate(-7deg);
-  /* Show only the white strokes at the right edge of the original title art. */
-  background: url("../images/exhibit-opening-title.png") right center / auto 100% no-repeat;
+  background: url("../images/exhibit-opening-strokes.png") right center / contain no-repeat;
   pointer-events: none;
 }
 @media (prefers-reduced-motion: no-preference) {
-  .exhibit-curtain h1 span::after { animation: exhibit-strokes-blink 1.5s ease-in-out infinite; }
+  .exhibit-curtain h1 span::after { animation: exhibit-strokes-blink 1.2s ease-in-out infinite; }
 }
 @keyframes exhibit-strokes-blink {
   0%, 60%, 100% { opacity: 1; }
@@ -108,16 +113,10 @@ body[data-page="home"] .topbar .brand-title { display: block; }
 }
 .exhibit-curtain p span { font-size: 1.24em; }
 .exhibit-flow .exhibit-curtain {
-  --curtain-feather: min(calc(100% * var(--curtain-lift)), 24%, 240px);
   position: absolute; inset: 0; z-index: 6;
-  min-height: 0;
-  transform: translate3d(0, calc(-100% * var(--curtain-lift)), 0);
-  mask-image: linear-gradient(
-    to bottom,
-    #000 calc(100% - var(--curtain-feather)),
-    rgb(0 0 0 / .5) calc(100% - var(--curtain-feather) * .5),
-    transparent 100%
-  );
+  min-height: 0; background: transparent; pointer-events: none;
+  opacity: var(--curtain-opacity);
+  transform: translate3d(0, calc(-62% * var(--curtain-lift)), 0);
 }
 .exhibit-flow .exhibit-intro { position: relative; z-index: 4; }
 .exhibit-callout {
@@ -137,7 +136,7 @@ body[data-page="home"] .topbar .brand-title { display: block; }
 }
 .exhibit-flow .exhibit-callout {
   opacity: var(--intro-title);
-  transform: translateY(calc(-45px * var(--departure)));
+  transform: translateY(calc(14px * (1 - var(--intro-title)) - 45px * var(--departure)));
 }
 .exhibit-flow .exhibit-lead {
   opacity: var(--intro-lead);
