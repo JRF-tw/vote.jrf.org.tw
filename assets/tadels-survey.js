@@ -1,7 +1,11 @@
 /* TaDELS 與司法院共用圖卡、資料分布及互動；保留各年度原始人數與疑義。 */
-(function () {
-  'use strict';
-  const D = () => window.JRF_TADELS_SURVEY;
+import { surveyData } from "../data/tadels-survey.js";
+import * as surveyCharts from "./survey-charts.js";
+
+const title = "臺灣法律與社會變遷調查";
+const subtitle = "臺灣法實證研究資料庫｜2009–2024年";
+
+export function createPage(charts = surveyCharts) {
   const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const fileIcon = format => `<svg class="tadels-file-icon" data-format="${esc(format)}" viewBox="0 0 24 28" width="24" height="28" aria-hidden="true" focusable="false"><path d="M4 1h10l6 6v19H4zM14 1v7h6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><text x="12" y="20" text-anchor="middle" fill="currentColor" font-size="7" font-weight="700">${esc(format)}</text></svg>`;
   const reportLink = (year,url,format,label = '調查結果報告書') => `<a href="${esc(url)}" target="_blank" rel="noopener" aria-label="${year}年${esc(label)}（${esc(format)}檔案，另開分頁）" title="${esc(format)}檔案"><span>${esc(label)}</span>${fileIcon(format)}<span class="tadels-link-arrow" aria-hidden="true">↗</span></a>`;
@@ -10,7 +14,7 @@
     return counts.every(n => typeof n === 'number') && row.sampleSize > 0
       ? counts.reduce((sum,n) => sum + n,0) / row.sampleSize * 100 : null;
   };
-  const chartRows = id => D().rows.filter(row => row.seriesId === id).sort((a,b) => a.year - b.year)
+  const chartRows = id => surveyData.rows.filter(row => row.seriesId === id).sort((a,b) => a.year - b.year)
     .map(row => ({...row,value:percentage(row) === null ? null : Number(percentage(row).toFixed(1))}));
   function valueLabel(row) {
     if (['courtSatisfaction','grandJustices'].includes(row.seriesId)) return '滿意';
@@ -26,7 +30,7 @@
     const [id,title,,color] = series;
     const rows = chartRows(id), valid = rows.filter(row => row.value !== null);
     const latest = valid[valid.length - 1], previous = valid[valid.length - 2];
-    return window.JRF_SURVEY_CHARTS.card(rows,'value',esc(title),color,{
+    return charts.card(rows,'value',esc(title),color,{
       min:0,max:100,ticks:[0,25,50,75,100],interactive:true,
       className:'tadels-card',seriesId:id,questionText:esc(titleOf(latest)),
       descriptionId:'tadels-' + id + '-values',
@@ -60,7 +64,7 @@
   }
   function render() {
     return `<div class="wrap page-head"><a href="#polls" data-go="polls">← 司法民調觀測站</a>
-      <h1 class="page-title ccu-title">臺灣法律與社會變遷調查</h1><p class="page-sub">臺灣法實證研究資料庫｜2009–2024年</p></div>
+      <h1 class="page-title ccu-title">${title}</h1><p class="page-sub">${subtitle}</p></div>
       <section class="ccu-section"><div class="wrap"><div class="card">
       <h2>關於這項調查</h2>
       <p>「臺灣法律與社會變遷調查」是臺灣法實證研究資料庫推動的長期調查研究，透過不同期次的民意調查，了解民眾對法律制度、司法機關、法律專業人員及法律公平性的認知與評價，觀察法律與社會互動的變化。各年度主題與調查方式不同，並非逐年辦理相同問卷。</p>
@@ -82,7 +86,7 @@
       <ul class="tadels-source-list" role="list">${sources()}</ul>
       </div></div></section>
       ${chartGroups.map(([title,ids]) => `<section class="ccu-section"><div class="wrap"><h2 class="sec-title">${esc(title)}</h2>
-      <div class="poll-grid tadels-grid">${ids.map(id => card(D().series.find(series => series[0] === id))).join('')}</div></div></section>`).join('')}`;
+      <div class="poll-grid tadels-grid">${ids.map(id => card(surveyData.series.find(series => series[0] === id))).join('')}</div></div></section>`).join('')}`;
   }
   function notesFor(id, selectedRow) {
     const labels = selectedRow.positiveResponseIndices.map(i => selectedRow.responses[i].label);
@@ -92,8 +96,8 @@
   }
   function bind(root) {
     root.querySelectorAll('.tadels-card').forEach(card => {
-      window.JRF_SURVEY_CHARTS.bindDistribution(card, (panel, point, explaining) => {
-        const row = D().rows.find(r => r.seriesId === card.dataset.series && String(r.year) === point.dataset.year);
+      charts.bindDistribution(card, (panel, point, explaining) => {
+        const row = surveyData.rows.find(r => r.seriesId === card.dataset.series && String(r.year) === point.dataset.year);
         if (!row) return;
         const header = `<div class="survey-detail-header"><button type="button" class="survey-source-button" data-survey-explain aria-pressed="${explaining}">${explaining ? '備註' : '詳細資料'}</button>${explaining ? '' : '<span class="survey-distribution-meta">' + row.year + '年｜調查樣本：' + row.sampleSize.toLocaleString() + ' 人｜' + esc(shortMethod(row)) + (row.questionCode ? '｜題號 ' + esc(row.questionCode) : '') + '</span>'}</div>`;
         if (explaining) {
@@ -101,7 +105,7 @@
           panel.innerHTML = header + '<' + tag + ' class="survey-distribution-note survey-note-list' + (multiple ? '' : ' survey-note-single') + '">' + notes.map(note => '<li>' + esc(note) + '</li>').join('') + '</' + tag + '>';
         } else {
           const visibleResponses = row.responses.filter((response,index) => !row.hiddenResponseIndices?.includes(index));
-          panel.innerHTML = header + window.JRF_SURVEY_CHARTS.distribution(visibleResponses.map(response => ({
+          panel.innerHTML = header + charts.distribution(visibleResponses.map(response => ({
             label:response.label,count:response.count,
             percentage:typeof response.count === 'number' ? response.count / row.sampleSize * 100 : null
           })));
@@ -110,14 +114,16 @@
     });
   }
   function preview() {
-    const series = D().series.find(series => series[0] === 'courtSatisfaction');
+    const series = surveyData.series.find(series => series[0] === 'courtSatisfaction');
     const rows = chartRows(series[0]), latest = rows[rows.length - 1], previous = rows[rows.length - 2];
-    return window.JRF_SURVEY_CHARTS.card(rows,'value',esc(series[1]),series[3],{
+    return charts.card(rows,'value',esc(series[1]),series[3],{
       min:0,max:100,ticks:[0,25,50,75,100],className:'ccu-preview',
       questionText:esc(titleOf(latest)),valueLabel:valueLabel(latest),descriptionId:'tadels-preview-values',
       comparisonLabel:'較前次調查',comparisonDelta:percentage(latest) - percentage(previous),
       comparisonUnit:' 個百分點',comparisonVerb:true
     });
   }
-  window.JRF_TADELS_PAGE = {render,bind,preview};
-})();
+  return {title,subtitle,render,bind,preview};
+}
+
+export const page = createPage();

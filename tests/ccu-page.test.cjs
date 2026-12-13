@@ -1,18 +1,18 @@
-const { test } = require('node:test');
+const { before, test } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const vm = require('node:vm');
 const crypto = require('node:crypto');
 
+let page, data;
+before(async () => {
+  [{ page }, { surveyData: data }] = await Promise.all([
+    import('../assets/ccu-survey.js'), import('../data/ccu-survey.js')
+  ]);
+});
+
 function setup() {
-  const context = {window:{}};
-  context.window = context;
-  vm.createContext(context);
-  for (const file of ['data/ccu-survey.js','assets/survey-charts.js','assets/ccu-survey.js']) {
-    vm.runInContext(fs.readFileSync(path.join(__dirname,'..',file),'utf8'),context,{filename:file});
-  }
-  return {context,data:context.JRF_CCU_SURVEY,html:context.JRF_CCU_PAGE.render()};
+  return {page,data,html:page.render()};
 }
 const hash = text => crypto.createHash('sha256').update(text).digest('hex');
 
@@ -65,7 +65,7 @@ test('official sources and the 112-year version distinction remain in the introd
 });
 
 test('six CCU cards preserve data and add the requested direction labels and compact preview', () => {
-  const {context,data,html} = setup();
+  const {page,data,html} = setup();
   // 原始資料仍與版面調整前相同。
   assert.equal(hash(JSON.stringify(data)),'f2d15cc709f633f3e9fc8e26df7a3133d747d8d773eddf48b5b2a4f4487cdd94');
   const cards = html.match(/<article\b[\s\S]*?<\/article>/g);
@@ -73,10 +73,10 @@ test('six CCU cards preserve data and add the requested direction labels and com
   assert.deepEqual(cards.map(card => card.match(/class="survey-value-label">(.*?)<\/span>/)[1]),
     ['肯定','滿意','肯定','滿意','滿意','不贊成']);
   assert.ok(cards[5].includes('<h2>對於死刑的態度</h2>'));
-  const preview = context.JRF_CCU_PAGE.preview();
+  const preview = page.preview();
   assert.match(preview, /<h2>法官公平公正審理刑事案件的正面評價<\/h2>/);
   assert.match(preview, /class="survey-value-label">肯定<\/span>/);
   assert.doesNotMatch(preview, /survey-point|survey-tooltip|survey-source-button/);
   assert.doesNotMatch(cards.join(''),/survey-distribution|survey-pie|data-survey-explain/);
-  assert.doesNotThrow(() => context.JRF_CCU_PAGE.bind({querySelectorAll:() => []}));
+  assert.doesNotThrow(() => page.bind({querySelectorAll:() => []}));
 });

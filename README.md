@@ -20,12 +20,18 @@
 
 ## 技術
 
-網站是純靜態網頁（HTML、CSS、JavaScript），部署在 GitHub Pages，沒有自己的伺服器；圈選資料只存在 Google 表單與司改會的試算表。
+網站使用原生 JavaScript 模組與靜態 HTML、CSS，可直接部署到 GitHub Pages。圈選資料由 Google 表單接收，並存於司改會的試算表。
 
 | 路徑 | 內容 |
 | --- | --- |
 | `index.html` | 網站入口 |
-| `assets/` | 程式、樣式與網站設定（`config.js`） |
+| `assets/app.js`、`assets/site/navigation.js` | 啟動網站、分頁導覽，並串接各功能 |
+| `assets/site/event-catalog.js`、`review.js`、`event-detail.js` | 事件索引、時間軸及詳情 |
+| `assets/site/ballot.js`、`folder.js`、`tray.js` | 圈選狀態、表單送出、資料夾及清單 |
+| `assets/site/results.js`、`result-card.js` | 年度排名、個人圈選結果及分享圖卡 |
+| `assets/exhibition.js`、`exhibition-journey.js`、`photo-sphere.js` | 首頁展區、開場轉場及新聞球 |
+| `assets/site/reading.js` | 民調目錄、關於與捐款頁 |
+| `assets/config.js` | 年度、投票及網站設定 |
 | `data/events.js` | 各年度事件、相關新聞與結果 |
 | `assets/event-topics.js` | 事件標籤色彩與圈選後的關注類型 |
 | `data/ccu-survey.js` | 中正大學107–114年度六項調查數據、訪問資訊與來源 |
@@ -66,6 +72,6 @@
 
 中正大學調查維護：112年度固定使用2024年1月訪問1,804人的版本，不混用3,001人版本；年度依報告所屬年度標示。新增年度前須確認六項原始數值、研究版本及來源，不自動延伸序列。
 
-檢查：`node --test tests/*.test.cjs`。
+執行 `npm test` 或 `node --test tests/*.test.cjs` 可檢查網站功能，測試只使用 Node.js 內建模組。
 
 司法院調查維護：使用報告公布的加權後正、負向合計，不以100減正向比例推算負向。第一組僅109–114年；`punish` 的110年前、`independent` 的109／111／113年前依問法斷線；`null` 不繪製資料點、不跨缺值連線。

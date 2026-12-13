@@ -2,7 +2,7 @@
    112年度固定採2024年1月、1,804人版本。每列來源見 reports 及 supplementarySources。
    原始百分比不四捨五入。死刑拆分取各年度原始研究頁；2023取下列補充新聞，
    其拆分僅公布一位小數（62.7、23.1），合計仍保留來源公布85.83，不反推拆分精度。 */
-window.JRF_CCU_SURVEY = {
+export const surveyData = {
   rows: [
     {year:2018, rocYear:107, neighborhoodSafety:91.3, policeSatisfaction:77.5, judgeFairness:21.9, antiDrugSatisfaction:48.6, antiFraudSatisfaction:51.0, completelyOpposeAbolition:53.0, conditionallyOpposeAbolition:26.6, opposeDeathPenaltyAbolition:79.6},
     {year:2019, rocYear:108, neighborhoodSafety:88.0, policeSatisfaction:89.0, judgeFairness:36.4, antiDrugSatisfaction:66.3, antiFraudSatisfaction:72.4, completelyOpposeAbolition:46.3, conditionallyOpposeAbolition:31.1, opposeDeathPenaltyAbolition:77.4},

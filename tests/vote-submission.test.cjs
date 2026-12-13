@@ -1,36 +1,40 @@
-const { test } = require('node:test');
+const { before, test } = require('node:test');
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
-const vm = require('node:vm');
-const path = require('node:path');
+const { setBrowserGlobals } = require('./browser-globals.cjs');
 
-// Run the actual dialog and submission handlers with a simulated DOM and network.
-const source = fs.readFileSync(path.join(__dirname, '../assets/app.js'), 'utf8');
-const handlers = source.slice(source.indexOf('  function confirmList()'), source.indexOf('  function scrollToResult()'));
+let createBallot, createSubmission;
+before(async () => {
+  ({ createBallot, createSubmission } = await import('../assets/site/ballot.js'));
+});
 
 const eventCodes = ['01', '02', '03', '04', '05', '06'];
 
 function setup(fetchImpl = async () => ({}), count = 5) {
-  const elements = Object.fromEntries(['#voterEmail', '#doSend', '#dlgBack', '#dlg', '#emailError'].map(id => [id, {
-    value: '', disabled: false, focus() {}, close() {}
+  const elements = Object.fromEntries(['#voterEmail', '#doSend', '#dlgBack', '#dlg', '#dlgInner', '#toast', '#emailError'].map(id => [id, {
+    value: '', disabled: false, focus() {}, close() {}, showModal() { this.open = true; }
   }]));
   const requests = [], messages = [], saved = [];
-  const context = {
-    C: { maxPicks: 5, announce: '2027 年 1 月', googleForm: {
-      action: 'https://example.com/formResponse', picksEntry: 'entry.picks', emailEntry: 'entry.email'
-    } },
-    st: { picks: eventCodes.slice(0, count), sent: false }, exhibit: null, YD: { status: 'open' },
-    YEAR: 2026, DEADLINE: Infinity, Date, URLSearchParams,
-    byCode: Object.fromEntries(eventCodes.map(code => [code, { title: `事件 ${code}` }])),
-    $: id => elements[id], STAMP: () => '', esc: value => value, dateOf: () => '',
-    openDialog: html => { context.dialog = html; },
-    toast: message => messages.push(message),
-    save: () => saved.push(JSON.stringify(context.st)), go: page => { context.page = page; },
+  elements['#toast'].classList = { add() { messages.push(elements['#toast'].textContent); } };
+  const C = { year: 2026, deadline: '2026-12-31T23:59:59+08:00', maxPicks: 5, announce: '2027 年 1 月', googleForm: {
+    action: 'https://example.com/formResponse', picksEntry: 'entry.picks', emailEntry: 'entry.email'
+  } };
+  const context = { C, now: Date.parse(C.deadline) - 60000 };
+  setBrowserGlobals({
+    document: { querySelector: id => elements[id], querySelectorAll: () => [] },
+    localStorage: {
+      getItem: () => JSON.stringify({ picks: eventCodes.slice(0, count), sent: false }),
+      setItem: (key, value) => saved.push(value)
+    },
+    setTimeout: () => 0,
+    clearTimeout: () => {},
     fetch: async (...args) => { requests.push(args); return fetchImpl(...args); }
-  };
-  vm.createContext(context);
-  vm.runInContext(handlers, context);
-  context.confirmList();
+  });
+  const byCode = Object.fromEntries(eventCodes.map(code => [code, { title: `事件 ${code}`, news: [] }]));
+  const ballot = createBallot(C, { status: 'open' }, byCode, () => context.now);
+  const { confirmList, sendList } = createSubmission({ config: C, ballot, byCode, onSent: () => { context.page = 'result'; } });
+  Object.assign(context, { sendList, st: ballot.state });
+  confirmList();
+  context.dialog = elements['#dlgInner'].innerHTML;
   return { context, elements, requests, messages, saved };
 }
 
@@ -98,7 +102,7 @@ test('missing Email field configuration and expired voting prevent requests', as
     const { context, elements, requests } = setup();
     elements['#voterEmail'].value = 'voter@example.com';
     if (condition === 'missing-entry') context.C.googleForm.emailEntry = '';
-    else context.DEADLINE = 0;
+    else context.now = Date.parse(context.C.deadline) + 1;
     await context.sendList();
     assert.equal(requests.length, 0);
     assert.equal(context.st.sent, false);

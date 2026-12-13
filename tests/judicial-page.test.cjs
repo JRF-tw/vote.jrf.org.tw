@@ -1,8 +1,14 @@
-const { test } = require('node:test');
+const { before, test } = require('node:test');
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
-const path = require('node:path');
-const vm = require('node:vm');
+const { setBrowserGlobals } = require('./browser-globals.cjs');
+
+let createPage, data, surveyCharts;
+before(async () => {
+  [{ createPage }, { surveyData: data }, surveyCharts] = await Promise.all([
+    import('../assets/judicial-yuan-survey.js'), import('../data/judicial-yuan-survey.js'),
+    import('../assets/survey-charts.js')
+  ]);
+});
 
 function element(tagName) {
   return {
@@ -14,24 +20,20 @@ function element(tagName) {
 }
 
 function setup() {
-  const context = {document: {createElement: element}};
-  context.window = context;
-  vm.createContext(context);
-  for (const file of ['data/judicial-yuan-survey.js', 'assets/survey-charts.js', 'assets/judicial-yuan-survey.js']) {
-    vm.runInContext(fs.readFileSync(path.join(__dirname, '..', file), 'utf8'), context, {filename: file});
-  }
-  const data = context.JRF_JUDICIAL_SURVEY;
+  setBrowserGlobals({ document: { createElement: element } });
+  const charts = { ...surveyCharts };
+  const page = createPage(charts);
   const original = JSON.stringify(data);
   const cards = new Map();
-  const renderCard = context.JRF_SURVEY_CHARTS.card;
-  context.JRF_SURVEY_CHARTS.card = (rows, key, title, color, options) => {
+  const renderCard = charts.card;
+  charts.card = (rows, key, title, color, options) => {
     cards.set(key, {rows, options});
     return renderCard(rows, key, title, color, options);
   };
-  const html = context.JRF_JUDICIAL_PAGE.render();
+  const html = page.render();
   const detailRenderers = new Map();
-  context.JRF_SURVEY_CHARTS.bindDistribution = (card, render) => detailRenderers.set(card.dataset.metric, render);
-  context.JRF_JUDICIAL_PAGE.bind({
+  charts.bindDistribution = (card, render) => detailRenderers.set(card.dataset.metric, render);
+  page.bind({
     querySelectorAll: selector => selector === '[data-judicial-jump]' ? []
       : [...cards.keys()].map(metric => ({dataset: {metric}}))
   });
@@ -43,11 +45,11 @@ function setup() {
     detailRenderers.get(key)(panel, {dataset: {year: String(year), tooltip: options.tooltipText(row)}}, explaining);
     return panel;
   }
-  return {context, data, original, cards, html, detail};
+  return {page, data, original, cards, html, detail};
 }
 
 test('all 12 judicial charts display Gregorian years without mutating survey data', () => {
-  const {context, data, original, cards, html} = setup();
+  const {page, data, original, cards, html} = setup();
   assert.equal(cards.size, 12);
   assert.equal((html.match(/class="survey-point"/g) || []).length, 108);
   assert.equal((html.match(/class="ccu-safety-year">2025 年/g) || []).length, 12);
@@ -70,7 +72,7 @@ test('all 12 judicial charts display Gregorian years without mutating survey dat
       assert.equal(tooltip.length, 8);
     });
   }
-  const preview = context.JRF_JUDICIAL_PAGE.preview();
+  const preview = page.preview();
   assert.match(preview, /data-year="2016"/);
   assert.match(preview, /data-year="2025"/);
   assert.match(preview, /aria-label="2016 至 2025 年/);

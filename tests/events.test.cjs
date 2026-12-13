@@ -1,10 +1,16 @@
-const { test } = require('node:test');
+const { before, test } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const vm = require('node:vm');
+const { setBrowserGlobals } = require('./browser-globals.cjs');
 const root = path.join(__dirname, '..');
-const appSource = fs.readFileSync(path.join(root, 'assets/app.js'), 'utf8');
+let createSite, createTimelineImages, configuration, records, topics;
+before(async () => {
+  [{ createSite }, { createTimelineImages }, { config: configuration }, records, topics] = await Promise.all([
+    import('../assets/site/navigation.js'), import('../assets/site/review.js'),
+    import('../assets/config.js'), import('../data/events.js'), import('../assets/event-topics.js')
+  ]);
+});
 const escape = text => String(text).replace(/[&<>"]/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[char]));
 const primaryNews = event => event.news.some(news => news.key) ? event.news.filter(news => news.key) : event.news.slice(0, 1);
 const firstDate = event => primaryNews(event).map(news => news.date).sort()[0];
@@ -13,12 +19,15 @@ const codeOf = html => html.match(/data-pick="([^"]+)"/)[1];
 
 function setup(storage = {}, options = {}) {
   const elements = new Map();
+  const clickListeners = [];
   let timelineButtons = [];
   const document = { querySelectorAll: selector => {
     if (selector === '#dlgInner .d-pic img.pic') return options.dialogImages || [];
     const match = selector.match(/^#timeline \.ev-pick\[data-pick="([^"]+)"\]$/);
     return match ? timelineButtons.filter(button => button.dataset.pick === match[1]) : [];
-  }, addEventListener() {}, body: { dataset: {} }, activeElement: null };
+  },
+  addEventListener(type, listener) { if (type === 'click') clickListeners.push(listener); },
+  body: { dataset: {}, insertAdjacentHTML() {} }, activeElement: null };
   const element = id => {
     if (!elements.has(id)) elements.set(id, {
       _html: '', writes: 0,
@@ -48,32 +57,30 @@ function setup(storage = {}, options = {}) {
       getBoundingClientRect() { return { left: 0 }; },
       setAttribute(name, value) { this[name] = value; },
       classList: { add() {}, remove() {}, toggle() {} },
-      showModal() { this.open = true; }, close() { this.open = false; }
+      querySelectorAll: () => [], addEventListener() {}, showModal() { this.open = true; }, close() { this.open = false; }
     });
     return elements.get(id);
   };
   document.querySelector = element;
   const scrolls = [];
-  const context = vm.createContext({
-    window: { scrollY: 200, scrollTo(...args) { scrolls.push(args); } },
+  setBrowserGlobals({
+    window: { scrollY: 200, scrollTo(...args) { scrolls.push(args); }, addEventListener() {} },
     document,
     localStorage: { getItem: key => storage[key] ?? null, setItem(key, value) { storage[key] = value; } },
-    location: { pathname: '/', search: '', hash: '' }, history: { pushState() {} },
-    setTimeout, clearTimeout, requestAnimationFrame: callback => callback(),
+    location: { pathname: '/', search: '', hash: options.hash || '' }, history: { pushState() {} },
+    setTimeout: () => 0, clearTimeout: () => {}, requestAnimationFrame: callback => callback(),
     getComputedStyle: () => ({ gap: '8px', getPropertyValue: () => '' })
   });
-  for (const file of ['assets/config.js', 'data/events.js', 'assets/event-topics.js']) {
-    vm.runInContext(fs.readFileSync(path.join(root, file), 'utf8'), context);
-  }
-  const config = context.window.JRF_CONFIG;
+  const config = { ...configuration, devPreview: false };
   assert.ok(Number.isFinite(Date.parse(config.deadline)), 'configured deadline must be valid');
-  // Functional tests simulate an open voting round immediately before its deadline.
-  // Production dates and round status must not make these tests expire.
-  const data = context.window.JRF_DATA[config.year];
+  const data = { ...records.data };
+  const yearData = { ...data[config.year], status: 'open', final: null };
+  data[config.year] = yearData;
+  let tags = records.tags;
   if (options.fixtures) {
-    const base = JSON.parse(JSON.stringify(data.events[0]));
+    const base = JSON.parse(JSON.stringify(yearData.events[0]));
     const year = config.year;
-    data.events = [
+    yearData.events = [
       { ...base, code: '1', title: '事件「一」 & <原標題>', summary: '摘要 & <內容>', full: '回顧第一段\n回顧第二段',
         image: config.logo, imageRatio: 'original', imageSource: ['來源 & <名稱>', ''],
         news: [
@@ -84,19 +91,24 @@ function setup(storage = {}, options = {}) {
       { ...base, code: '2', title: '沒有圖片與詳細版的事件', summary: '以摘要作為回顧', full: '', image: '', imageSource: null,
         news: [{ date: `${year}/02/03`, title: '未指定重點時採第一則新聞', media: '媒體', url: '' }] }
     ];
-    context.window.JRF_TAGS = [...new Set(data.events.flatMap(event => event.tags))];
+    tags = [...new Set(yearData.events.flatMap(event => event.tags))];
   }
-  data.status = 'open';
-  data.final = null;
-  config.devPreview = false;
-  context.testNow = Date.parse(config.deadline) + (options.afterDeadline ? 1 : -60000);
-  vm.runInContext('Date.now = () => testNow', context);
-  // Run actual rendering/selection functions with a simulated DOM, without browser bootstrapping or network requests.
-  const boot = appSource.lastIndexOf('  renderChrome();');
-  assert.ok(boot >= 0, 'application bootstrap marker must exist');
-  vm.runInContext(appSource.slice(0, boot) +
-    'window.test = {go, openDetail, togglePick, personaOf, toggleTagList, toggleFilter, trayLayout, renderTray, st}; })();', context);
-  return { ...context.window, element, document, scrolls, events: data.events,
+  if (options.published) {
+    Object.assign(yearData, { status: 'closed', ...options.published });
+  }
+  const now = () => Date.parse(config.deadline) + (options.afterDeadline ? 1 : -60000);
+  const app = createSite({ config, data, tags, media: records.media, now });
+  const test = {
+    go: app.go, openDetail: app.openDetail, togglePick: app.togglePick,
+    personaOf: app.catalog.personaOf, toggleTagList: app.review.toggleTagList, toggleFilter: app.review.toggleFilter,
+    trayLayout: app.tray.layout, renderTray: app.tray.render, st: app.ballot.state
+  };
+  return { JRF_CONFIG: config, JRF_TAGS: tags, JRF_EVENT_TOPICS: topics, test, element, document, scrolls, events: yearData.events,
+    start: app.start,
+    click(selector, target = {}) {
+      const event = { target: { closest: query => query === selector ? target : null } };
+      clickListeners.forEach(listener => listener(event));
+    },
     buttonsFor: code => timelineButtons.filter(button => button.dataset.pick === code) };
 }
 
@@ -249,6 +261,20 @@ test('timeline thumbnails keep CSS sizing while detail images reserve their dime
   assert.ok(element('#dlgInner').innerHTML.includes(`width="${event.imageWidth}" height="${event.imageHeight}"`));
 });
 
+test('the folder button opens a saved pick with its exhibition thumbnail', () => {
+  const { start, click, test: app, element, events } = setup({}, { hash: '#review' });
+  const event = events.find(event => /^images\/\d+\/\d+\.png$/.test(event.image));
+  app.togglePick(event.code);
+  start();
+  click('[data-exhibit-folder]');
+
+  const thumbnailPath = event.image.replace(/(\d+)(\.png)$/, 'thumbs/$1.jpg');
+  const folder = element('#dlgInner').innerHTML;
+  assert.equal(element('#dlg').open, true);
+  assert.ok(folder.includes(`src="${thumbnailPath}"`));
+  assert.ok(folder.includes(`data-folder-remove="${event.code}"`));
+});
+
 test('dialog image credits wait for image decoding and ignore replaced images', async () => {
   let resolveDecode;
   const classes = new Set();
@@ -384,6 +410,21 @@ test('results page uses the annual voting results label in its heading and brows
   assert.match(document.title, /^年度票選結果｜/);
 });
 
+test('published results reuse the same public order in the comparison and the complete ranking', () => {
+  const published = { final: { voters: 30, votes: { 1: 10, 2: 20 } }, jrfTop: ['1', '2'] };
+  const { test: app, events, element } = setup({}, { fixtures: true, published });
+  app.go('result');
+
+  const html = element('#main').innerHTML;
+  const [first, second] = events.map(event => escape(event.title));
+  const publicOrder = html.split('class="cmp-col public"')[1].split('</ol>')[0];
+  const staffOrder = html.split('class="cmp-col jrf"')[1].split('</ol>')[0];
+  const ranking = html.split('class="rank"')[1];
+  assert.ok(publicOrder.indexOf(second) < publicOrder.indexOf(first));
+  assert.ok(staffOrder.indexOf(first) < staffOrder.indexOf(second));
+  assert.deepEqual([...ranking.matchAll(/data-open="(\d+)"/g)].map(match => match[1]), ['2', '1']);
+});
+
 test('event tags toggle the same filter as the toolbar without changing selected events', () => {
   const { test: app, element, JRF_TAGS, events } = setup();
   const tag = JRF_TAGS.find(value => events.some(event => !event.tags.includes(value)));
@@ -451,16 +492,13 @@ test('image height accounts for source/padding, updates on resize and keeps repe
   const frame = { querySelector: selector => selector === 'img.pic' ? img : credit };
   const card = { classList: { contains: name => repeated && name === 'repeat' },
     querySelector: selector => selector === '.ev-body' ? body : selector === '.ev-image' ? frame : selector === '.pic-source' ? credit : img };
-  const context = vm.createContext({
+  setBrowserGlobals({
     document: { querySelectorAll: () => [card] },
     ResizeObserver: class { constructor(callback) { onResize = callback; } observe() {} disconnect() {} },
     getComputedStyle: node => node === frame ? { paddingTop: '20px', paddingBottom: '20px' }
       : node === credit ? { marginTop: '6px', marginBottom: '0px' } : { aspectRatio: 'auto' }
   });
-  const start = appSource.indexOf('  let eventImageObserver;'), end = appSource.indexOf('  const expandedTagLists');
-  assert.ok(start >= 0 && end > start);
-  vm.runInContext(appSource.slice(start, end), context);
-  context.fitEventImages();
+  createTimelineImages().fit();
   assert.equal(img.style.maxHeight, '160px');
   assert.equal(img.style.objectFit, 'contain');
   bodyHeight = 280;

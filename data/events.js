@@ -6,7 +6,7 @@
    待補事項已依使用者指示處理；Word 事件 5 圖源不附網址。
    AI 事件與 Word 事件 11 已恢復 Word 原圖；imageRatio:"original" 讓直式圖片保留原始比例。
 */
-window.JRF_MEDIA = {
+export const media = {
   "公視新聞": [
     "#DDEBFF",
     "#1C4E9A"
@@ -37,7 +37,7 @@ window.JRF_MEDIA = {
   ]
 };
 
-window.JRF_DATA = {
+export const data = {
   "2026": {
     "status": "open",
     "jrfTop": null,
@@ -1392,4 +1392,4 @@ window.JRF_DATA = {
 };
 
 // 僅列出本年度實際使用的標籤。
-window.JRF_TAGS = [...new Set(window.JRF_DATA[2026].events.flatMap(e => e.tags))];
+export const tags = [...new Set(data[2026].events.flatMap(e => e.tags))];

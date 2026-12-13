@@ -1,6 +1,11 @@
 /* 沿用中正調查的入口、hash詳情及共用圖卡；12題一次完整呈現。 */
-(function () {
-  'use strict';
+import { surveyData } from "../data/judicial-yuan-survey.js";
+import * as surveyCharts from "./survey-charts.js";
+
+const title = "一般民眾對司法認知調查";
+const subtitle = "司法院｜2016–2025年";
+
+export function createPage(charts = surveyCharts) {
   const responseKeys = ['veryPositive','somewhatPositive','neutral','somewhatNegative','veryNegative','noOpinionOrRefused'];
   // 原始資料保留民國年度；圖表、詳細資料及備註於呈現時統一轉為西元年。
   const gregorianYear = year => year + 1911;
@@ -30,15 +35,15 @@
     return valueLabel(id) + '為「' + labels[0] + '」及「' + labels[1] + '」的合計比例。';
   }
   function options(metric) {
-    return {min:0,max:100,ticks:[0,25,50,75,100],interactive:true,questionText:metric.questionText,valueLabel:valueLabel(metric.id),sourceUrl:window.JRF_JUDICIAL_SURVEY.sourceUrl,tooltipText:row => tooltipText(row,metric.id)};
+    return {min:0,max:100,ticks:[0,25,50,75,100],interactive:true,questionText:metric.questionText,valueLabel:valueLabel(metric.id),sourceUrl:surveyData.sourceUrl,tooltipText:row => tooltipText(row,metric.id)};
   }
   function card(metric) {
-    return window.JRF_SURVEY_CHARTS.card(chartRows(metric),`judicial-${metric.id}`,metric.title,metric.color,options(metric));
+    return charts.card(chartRows(metric),`judicial-${metric.id}`,metric.title,metric.color,options(metric));
   }
   function render() {
-    const D = window.JRF_JUDICIAL_SURVEY;
+    const D = surveyData;
     return `<div class="wrap page-head"><a href="#polls" data-go="polls">← 司法民調觀測站</a>
-      <h1 class="page-title ccu-title">一般民眾對司法認知調查</h1><p class="page-sub">司法院｜2016–2025年</p></div>
+      <h1 class="page-title ccu-title">${title}</h1><p class="page-sub">${subtitle}</p></div>
       <section class="ccu-section"><div class="wrap"><div class="card"><h2>關於這項調查</h2>
       <p>「一般民眾對司法認知調查」由司法院每年辦理，委由「循證民調有限公司」執行。調查的主要目的，是為了瞭解民眾對法治價值的認知傾向、民眾獲得司法消息或資訊的來源、民眾對司法審判的看法、民眾對上法院解決紛爭之意願、民眾對法院提供各項服務及法官案件審理之滿意程度與民眾對法律知識的認知程度，作為日後持續改進的依據。</p>
       <h2>調查方法</h2>
@@ -63,8 +68,8 @@
       <div class="poll-grid">${D.metrics.slice(8).map(card).join('')}</div></div></section>`;
   }
   function preview() {
-    const metric = window.JRF_JUDICIAL_SURVEY.metrics.find(m => m.id === 'judge_trust');
-    return window.JRF_SURVEY_CHARTS.card(chartRows(metric),`judicial-${metric.id}`,metric.title,metric.color,{
+    const metric = surveyData.metrics.find(m => m.id === 'judge_trust');
+    return charts.card(chartRows(metric),`judicial-${metric.id}`,metric.title,metric.color,{
       ...options(metric),interactive:false,className:'ccu-preview',descriptionId:'judicial-preview-values',tooltipText:undefined
     });
   }
@@ -75,9 +80,9 @@
       target.setAttribute('tabindex','-1'); target.focus({preventScroll:true}); target.scrollIntoView({block:'start'});
     }));
     root.querySelectorAll('[data-metric^="judicial-"], .judicial-yuan-entry .ccu-preview').forEach(card => {
-      const metric = window.JRF_JUDICIAL_SURVEY.metrics.find(m => 'judicial-' + m.id === card.dataset.metric)
-        || window.JRF_JUDICIAL_SURVEY.metrics.find(m => m.id === 'judge_trust');
-      window.JRF_SURVEY_CHARTS.bindDistribution(card, (panel, point, explaining) => {
+      const metric = surveyData.metrics.find(m => 'judicial-' + m.id === card.dataset.metric)
+        || surveyData.metrics.find(m => m.id === 'judge_trust');
+      charts.bindDistribution(card, (panel, point, explaining) => {
         const [year, sample, ...responses] = point.dataset.tooltip.split('\n');
         const heading = document.createElement('div');
         heading.className = 'survey-detail-header';
@@ -94,7 +99,7 @@
         heading.append(button);
         if (!explaining) heading.append(sampleLine);
         const chart = document.createElement('div');
-        chart.innerHTML = window.JRF_SURVEY_CHARTS.distribution(responses.map(response => {
+        chart.innerHTML = charts.distribution(responses.map(response => {
           const separator = response.lastIndexOf('：');
           return {label:response.slice(0,separator),percentage:parseFloat(response.slice(separator+1))};
         }));
@@ -122,5 +127,7 @@
       });
     });
   }
-  window.JRF_JUDICIAL_PAGE = {render,bind,preview};
-})();
+  return {title,subtitle,render,bind,preview};
+}
+
+export const page = createPage();
