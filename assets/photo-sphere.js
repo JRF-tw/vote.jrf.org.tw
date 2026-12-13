@@ -19,6 +19,7 @@
     const ring = surface.querySelector(".sphere-rings");
     const world = surface.closest(".exhibit-journey");
     const motion = matchMedia("(prefers-reduced-motion: reduce)");
+    const touch = matchMedia("(hover: none) and (pointer: coarse)");
     const points = photos.map((_, index) => {
       const y = 1 - 2 * (index + .5) / photos.length;
       const radius = Math.sqrt(1 - y * y);
@@ -34,6 +35,8 @@
     let topicCount = 0, topicKey = "", freeAngles;
     let targetPitch = pitch, targetYaw = yaw, radius = 0, frame = 0, drag, suppressClick = false;
     let hoverPitch = 0, hoverYaw = 0;
+    let touchTitles = touch.matches, centerPhoto;
+    surface.classList.toggle("touch-titles", touchTitles);
 
     function draw() {
       frame = 0;
@@ -54,6 +57,8 @@
       surface.style.setProperty("--sphere-lift", `${-lift}px`);
       const cosX = Math.cos(pitch), sinX = Math.sin(pitch);
       const cosY = Math.cos(yaw), sinY = Math.sin(yaw);
+      const showCenterTitle = touchTitles && formation >= .96 && !surface.inert && !surface.hidden;
+      let frontPhoto, frontDepth = -Infinity;
       points.forEach(([x, y, z], index) => {
         const side = x * cosY + z * sinY;
         const rotated = z * cosY - x * sinY;
@@ -61,6 +66,11 @@
         const depth = y * sinX + rotated * cosX;
         const projection = 1 / (1 - depth * .19);
         const photo = photos[index];
+        // The frontmost visible photo projects closest to the center.
+        if (showCenterTitle && !photo.inert && depth > frontDepth) {
+          frontPhoto = photo;
+          frontDepth = depth;
+        }
         let sceneX = side * radius * projection;
         let sceneY = height * radius * projection;
         const foreground = Math.max(0, depth);
@@ -104,12 +114,24 @@
         const tipSide = side < -.35 ? "left" : side > .35 ? "right" : "middle";
         if (photo.dataset.tipSide !== tipSide) photo.dataset.tipSide = tipSide;
       });
+      if (frontPhoto !== centerPhoto) {
+        centerPhoto?.removeAttribute("data-center-title");
+        frontPhoto?.setAttribute("data-center-title", "");
+        centerPhoto = frontPhoto;
+      }
       ring.style.setProperty("--bearing", `${-22 + Math.sin(yaw) * 24}deg`);
       if (Math.abs(desiredPitch - pitch) + Math.abs(desiredYaw - yaw) > .001 || Math.abs(desiredRadius - radius) > .1) schedule();
     }
 
     function schedule() {
       if (!frame) frame = requestAnimationFrame(draw);
+    }
+
+    function setTouchTitles(value) {
+      if (value === touchTitles) return;
+      touchTitles = value;
+      surface.classList.toggle("touch-titles", value);
+      schedule();
     }
 
     function turn(x, y) {
@@ -186,6 +208,7 @@
 
     listen(surface, "pointerdown", event => {
       if (!event.isPrimary || event.button !== 0) return;
+      setTouchTitles(event.pointerType === "touch" || event.pointerType === "pen");
       clearHover();
       suppressClick = false;
       drag = { id: event.pointerId, x: event.clientX, y: event.clientY, moved: false };
@@ -207,6 +230,7 @@
     });
     listen(surface, "pointerleave", clearHover);
     listen(motion, "change", clearHover);
+    listen(touch, "change", event => setTouchTitles(event.matches));
     listen(window, "pointermove", event => {
       if (drag?.id !== event.pointerId) return;
       const x = event.clientX - drag.x, y = event.clientY - drag.y;
