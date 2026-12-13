@@ -162,6 +162,7 @@ body[data-page="home"] footer { border-top: 1px solid var(--line); }
   background: color-mix(in srgb, var(--surface) 62%, transparent); backdrop-filter: blur(12px);
   border: 0;
 }
+#exhibit-filter-toggle svg { flex: none; }
 #exhibit-tags {
   max-height: min(428px, 53svh); overflow: auto; overscroll-behavior: contain; margin-top: 0;
   width: 200px; padding: 4px 8px 4px 4px; border: 0; border-radius: 4px;

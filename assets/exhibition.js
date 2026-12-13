@@ -53,7 +53,10 @@
           </div>
           <div class="exhibit-gallery">
             <div class="exhibit-filter">
-              <button type="button" id="exhibit-filter-toggle" aria-expanded="false" aria-controls="exhibit-tags"><span>全部</span><span aria-hidden="true">⌄</span></button>
+              <button type="button" id="exhibit-filter-toggle" aria-expanded="false" aria-controls="exhibit-tags">
+                <span>全部</span>
+                <svg aria-hidden="true" focusable="false" width="20" height="20" viewBox="0 0 20 20" fill="none"><path d="m5 7.5 5 5 5-5" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              </button>
               <div id="exhibit-tags" hidden>
                 ${["全部", ...tags].map(tag => `<button type="button" data-topic="${esc(tag)}" aria-pressed="${tag === "全部"}"><span>${esc(tag)}</span></button>`).join("")}
               </div>

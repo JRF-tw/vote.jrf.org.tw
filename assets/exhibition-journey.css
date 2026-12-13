@@ -94,6 +94,13 @@ body[data-page="home"] .topbar .brand-title { display: block; }
   background: url("../images/exhibit-opening-title.png") right center / auto 100% no-repeat;
   pointer-events: none;
 }
+@media (prefers-reduced-motion: no-preference) {
+  .exhibit-curtain h1 span::after { animation: exhibit-strokes-blink 1.5s ease-in-out infinite; }
+}
+@keyframes exhibit-strokes-blink {
+  0%, 60%, 100% { opacity: 1; }
+  80% { opacity: .15; }
+}
 .exhibit-curtain p {
   margin: 0;
   font-size: clamp(17px, 2.75vw, 46px); line-height: 1.35; font-weight: 800;
