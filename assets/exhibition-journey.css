@@ -142,11 +142,10 @@ body[data-page="home"] .topbar .brand-title { display: block; }
   opacity: var(--intro-lead);
   transform: translate3d(calc(-96px * var(--departure)),calc(40px * (1 - var(--intro-lead))),0);
 }
-.exhibit-flow .exhibit-action {
-  pointer-events: auto; opacity: var(--intro-action);
+.exhibit-flow .exhibit-scroll-cue {
+  opacity: var(--intro-action);
   transform: translate3d(calc(-52px * var(--departure)),calc(24px * (1 - var(--intro-action))),0) scale(calc(.79 + .21 * var(--intro-action)));
 }
-.exhibit-flow .exhibit-intro[inert] .exhibit-action { pointer-events: none; }
 .exhibit-flow .exhibit-cover { max-height: 560px; width: min(97%, 660px); justify-self: center; aspect-ratio: 1.14; opacity: var(--cover-ring); }
 :root[data-theme="dark"] .exhibit-flow .exhibit-cover { background: none; }
 .exhibit-flow .cover-reticle {

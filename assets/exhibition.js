@@ -29,7 +29,7 @@ function markup({ events, tags, year, announce, max, esc, firstKey, monthLabel, 
           <div class="exhibit-intro">
             <h2 class="exhibit-callout" id="exhibit-callout"><span>開始回顧，</span><span>圈出你心中的</span><span class="exhibit-callout-ring">年度大事</span></h2>
             <p class="exhibit-lead">看完今年發生的事，哪幾件讓你印象最深、<br class="exhibit-desktop">覺得影響最大？</p>
-            <a class="exhibit-action" href="#exhibition" data-exhibit-jump>探索事件 ${arrow}</a>
+            <p class="exhibit-scroll-cue">下滑探索 <span aria-hidden="true">↘</span></p>
           </div>
           <div class="exhibit-cover" aria-hidden="true"><div class="cover-reticle"></div></div>
         </div>
