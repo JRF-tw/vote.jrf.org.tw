@@ -7,6 +7,7 @@
     ["11", [.32, -.01, 1.18]], ["13", [-.02, .13, 1.54]], ["19", [-.35, .27, .78]],
     ["27", [.25, .29, 1.03]]
   ]);
+  const sphereScale = .9;
   const clamp = value => Math.min(1, Math.max(0, value));
   const ease = (value, start, end) => {
     const t = clamp((value - start) / (end - start));
@@ -32,17 +33,21 @@
     let fullRadius = 0, topicFit = 0, ringSize = 0, surfaceHeight = 0;
     let topicCount = 0, topicKey = "", freeAngles;
     let targetPitch = pitch, targetYaw = yaw, radius = 0, frame = 0, drag, suppressClick = false;
+    let hoverPitch = 0, hoverYaw = 0;
 
     function draw() {
       frame = 0;
       const easing = motion.matches ? 1 : .22;
-      pitch += (targetPitch - pitch) * easing;
-      yaw += (targetYaw - yaw) * easing;
+      if (motion.matches || surface.inert || surface.hidden) hoverPitch = hoverYaw = 0;
+      const desiredPitch = targetPitch + hoverPitch;
+      const desiredYaw = targetYaw + hoverYaw;
+      pitch += (desiredPitch - pitch) * easing;
+      yaw += (desiredYaw - yaw) * easing;
       const desiredRadius = topicCount
-        ? topicFit * Math.min(1, .49 + Math.sqrt(topicCount) * .13)
-        : fullRadius;
+        ? topicFit * Math.min(1, .49 + Math.sqrt(topicCount) * .13) * sphereScale
+        : fullRadius * sphereScale;
       radius += (desiredRadius - radius) * easing;
-      const ringZoom = fullRadius ? radius / fullRadius : 1;
+      const ringZoom = fullRadius ? radius / fullRadius : sphereScale;
       ring.style.setProperty("--topic-zoom", ringZoom.toFixed(4));
       // The widest orbit has a semiaxis of 59% of the ring diameter.
       const lift = Math.max(0, ringSize * ringZoom * .60 - surfaceHeight / 2 + 24) * exit;
@@ -58,8 +63,8 @@
         const photo = photos[index];
         let sceneX = side * radius * projection;
         let sceneY = height * radius * projection;
-        const foreground = clamp((depth + .48) / 1.48);
-        let scale = .52 + foreground * foreground * 1.13;
+        const foreground = Math.max(0, depth);
+        let scale = .40 + (depth + 1) * .24 + foreground * foreground * 1.12;
         let opacity = .50 + (depth + 1) * .25;
         let turn = side * 8;
         let roll = 0;
@@ -100,7 +105,7 @@
         if (photo.dataset.tipSide !== tipSide) photo.dataset.tipSide = tipSide;
       });
       ring.style.setProperty("--bearing", `${-22 + Math.sin(yaw) * 24}deg`);
-      if (Math.abs(targetPitch - pitch) + Math.abs(targetYaw - yaw) > .001 || Math.abs(desiredRadius - radius) > .1) schedule();
+      if (Math.abs(desiredPitch - pitch) + Math.abs(desiredYaw - yaw) > .001 || Math.abs(desiredRadius - radius) > .1) schedule();
     }
 
     function schedule() {
@@ -108,8 +113,15 @@
     }
 
     function turn(x, y) {
+      clearHover();
       targetYaw += x;
       targetPitch += y;
+      schedule();
+    }
+
+    function clearHover() {
+      if (!hoverPitch && !hoverYaw) return;
+      hoverPitch = hoverYaw = 0;
       schedule();
     }
 
@@ -143,7 +155,7 @@
       // Leave room for the enlarged foreground tile and its neighbors.
       const tile = photos[0]?.offsetWidth || 0;
       topicFit = Math.max(32, Math.min(width / 2 - tile * .76, height / 2 - tile * .48) * .90);
-      if (!radius) radius = fullRadius;
+      if (!radius) radius = fullRadius * sphereScale;
       schedule();
     });
     resize.observe(surface);
@@ -174,9 +186,27 @@
 
     listen(surface, "pointerdown", event => {
       if (!event.isPrimary || event.button !== 0) return;
+      clearHover();
       suppressClick = false;
       drag = { id: event.pointerId, x: event.clientX, y: event.clientY, moved: false };
     });
+    listen(surface, "pointermove", event => {
+      if (event.pointerType !== "mouse" || event.buttons || drag || surface.inert || motion.matches) return;
+      const bounds = surface.getBoundingClientRect();
+      const x = event.clientX - bounds.left - bounds.width / 2;
+      const y = event.clientY - bounds.top - bounds.height / 2;
+      const distance = Math.hypot(x, y);
+      if (distance > radius * 1.18 && !event.target.closest(".sphere-photo")) {
+        clearHover();
+        return;
+      }
+      const reach = Math.max(1, radius, distance);
+      hoverYaw = x / reach * .085;
+      hoverPitch = y / reach * .07;
+      schedule();
+    });
+    listen(surface, "pointerleave", clearHover);
+    listen(motion, "change", clearHover);
     listen(window, "pointermove", event => {
       if (drag?.id !== event.pointerId) return;
       const x = event.clientX - drag.x, y = event.clientY - drag.y;
