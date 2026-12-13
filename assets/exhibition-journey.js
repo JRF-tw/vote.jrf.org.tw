@@ -83,9 +83,9 @@
       move("--depth-shift", arrival);
       move("--depth-opacity", reveal(.13, .33, .49, .61) + arrival);
       move("--cover-ring", reveal(.18, .33, .47, .59));
-      move("--guide-one", reveal(.25, .34, .47, .57));
-      move("--guide-two", reveal(.28, .37, .48, .59));
-      move("--guide-three", reveal(.32, .41, .49, .60));
+      move("--guide-one", reveal(.625, .675, .735, .835));
+      move("--guide-two", reveal(.655, .705, .745, .845));
+      move("--guide-three", reveal(.685, .735, .755, .855));
       move("--orientation-in", reveal(.605, .655, .73, .85));
       move("--controls-in", ease(range(next, .865, .96)));
       const folder = ease(range(next, .87, .96));
