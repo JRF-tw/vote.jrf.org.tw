@@ -16,8 +16,8 @@ window.JRF_MEDIA = {
     "#A23B12"
   ],
   "報導者": [
-    "#FBE0EA",
-    "#9A1F4C"
+    "var(--stamp-soft)",
+    "var(--stamp-foreground)"
   ],
   "聯合報": [
     "#E0F2F7",
@@ -32,8 +32,8 @@ window.JRF_MEDIA = {
     "#2F3A5C"
   ],
   "民間司改會": [
-    "#FFDDE0",
-    "#B11E2F"
+    "var(--stamp-soft)",
+    "var(--stamp-foreground)"
   ]
 };
 

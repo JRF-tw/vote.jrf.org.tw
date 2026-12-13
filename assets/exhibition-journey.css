@@ -79,14 +79,27 @@ body[data-page="home"] .topbar .brand-title { display: block; }
   background: #181818; color: #fff;
 }
 .exhibit-curtain .wrap { margin-inline: auto; }
-.exhibit-curtain h1 { margin: 0; }
-.exhibit-curtain img { display: block; width: 100%; height: auto; }
+.exhibit-curtain h1 {
+  margin: 0 0 .2em; font-size: clamp(30px, 11vw, 132px);
+  font-weight: 900; line-height: 1.14; letter-spacing: -.045em; white-space: nowrap;
+}
+.exhibit-curtain h1 span {
+  position: relative; display: inline-block; margin-inline-end: .63em;
+  color: var(--accent-lime); transform: rotate(7deg);
+}
+.exhibit-curtain h1 span::after {
+  content: ""; position: absolute; inset: -.15em auto auto calc(100% + .11em);
+  width: .52em; height: 1.14em; transform: rotate(-7deg);
+  /* Show only the white strokes at the right edge of the original title art. */
+  background: url("../images/exhibit-opening-title.png") right center / auto 100% no-repeat;
+  pointer-events: none;
+}
 .exhibit-curtain p {
   margin: 0;
   font-size: clamp(17px, 2.75vw, 46px); line-height: 1.35; font-weight: 800;
   text-wrap: balance;
 }
-.exhibit-curtain p span { font-family: Georgia, serif; font-size: 1.24em; }
+.exhibit-curtain p span { font-size: 1.24em; }
 .exhibit-flow .exhibit-curtain {
   --curtain-feather: min(calc(100% * var(--curtain-lift)), 24%, 240px);
   position: absolute; inset: 0; z-index: 6;
@@ -111,7 +124,8 @@ body[data-page="home"] .topbar .brand-title { display: block; }
 .exhibit-callout-ring::after {
   content: ""; position: absolute; inset: 56% -.2em auto -.24em;
   aspect-ratio: 512 / 250; transform: translateY(-50%);
-  background: url("../images/exhibit-intro-ring.png") center / contain no-repeat;
+  background: var(--ex-accent);
+  mask: url("../images/exhibit-intro-ring.png") center / contain no-repeat;
   pointer-events: none;
 }
 .exhibit-flow .exhibit-callout {

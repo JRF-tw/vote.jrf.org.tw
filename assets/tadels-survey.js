@@ -3,7 +3,7 @@
   'use strict';
   const D = () => window.JRF_TADELS_SURVEY;
   const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-  const fileIcon = format => `<svg class="tadels-file-icon" data-format="${esc(format)}" viewBox="0 0 24 28" width="24" height="28" aria-hidden="true" focusable="false"><path d="M4 1h10l6 6v19H4zM14 1v7h6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><text x="12" y="20" text-anchor="middle" fill="currentColor" font-size="7" font-family="Arial,sans-serif" font-weight="700">${esc(format)}</text></svg>`;
+  const fileIcon = format => `<svg class="tadels-file-icon" data-format="${esc(format)}" viewBox="0 0 24 28" width="24" height="28" aria-hidden="true" focusable="false"><path d="M4 1h10l6 6v19H4zM14 1v7h6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><text x="12" y="20" text-anchor="middle" fill="currentColor" font-size="7" font-weight="700">${esc(format)}</text></svg>`;
   const reportLink = (year,url,format,label = '調查結果報告書') => `<a href="${esc(url)}" target="_blank" rel="noopener" aria-label="${year}年${esc(label)}（${esc(format)}檔案，另開分頁）" title="${esc(format)}檔案"><span>${esc(label)}</span>${fileIcon(format)}<span class="tadels-link-arrow" aria-hidden="true">↗</span></a>`;
   const percentage = row => {
     const counts = row.positiveResponseIndices.map(i => row.responses[i].count);

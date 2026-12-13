@@ -5,7 +5,7 @@
   const folderIcon = '<svg viewBox="0 0 48 42" fill="none" aria-hidden="true"><path class="folder-back" d="M3 12V5h16l6 6h20v7H3Z"/><path class="folder-front" d="M3 15h42v23H3z"/><path d="M8 23h14" stroke="currentColor" stroke-width="2"/></svg>';
   const arrow = '<span aria-hidden="true">↗</span>';
 
-  function markup({ events, tags, year, announce, max, esc, firstKey, monthLabel, tagClass = () => "", tagsOf = e => e.tags || [] }) {
+  function markup({ events, tags, year, announce, max, esc, firstKey, monthLabel, stamp, tagClass = () => "", tagsOf = e => e.tags || [] }) {
     const months = new Map();
     for (const event of events) {
       const month = monthLabel(firstKey(event));
@@ -19,7 +19,7 @@
           <div class="exhibit-depth" aria-hidden="true"></div>
           <section class="exhibit-curtain" aria-labelledby="exhibit-title">
             <div class="wrap">
-              <h1 id="exhibit-title"><img src="images/exhibit-opening-title.png" alt="年度司法大事紀" width="1574" height="300" fetchpriority="high"></h1>
+              <h1 id="exhibit-title">年度司法 <span>大事紀</span></h1>
               <p><span>${year}</span> 發生哪些司法大事？馬上選出你心中的年度司法新聞！</p>
             </div>
           </section>
@@ -63,13 +63,13 @@
               <div class="sphere-rings" aria-hidden="true"></div>
               ${events.map(event => `<div class="sphere-position" data-event="${esc(event.code)}"><button type="button" class="sphere-photo" data-open="${esc(event.code)}" aria-label="${esc(event.title)}">
                 <img src="${esc(thumb(event))}" alt="" width="420" height="280" decoding="async">
-                <span class="sphere-picked" aria-hidden="true">✓</span>
+                ${stamp("exhibit-picked sphere-picked")}
                 <span class="sphere-title" aria-hidden="true">${esc(event.title)}</span>
               </button></div>`).join("")}
             </div>
             <div class="exhibit-months" id="exhibit-months" hidden>
               ${[...months].map(([month, entries]) => `<section class="exhibit-month"><h3>${esc(month)}</h3><ul>${entries.map(event =>
-                `<li data-event="${esc(event.code)}"><button type="button" data-open="${esc(event.code)}">${esc(event.title)}<span aria-hidden="true">↗</span></button></li>`).join("")}</ul></section>`).join("")}
+                `<li data-event="${esc(event.code)}"><button type="button" data-open="${esc(event.code)}">${esc(event.title)}<span class="exhibit-month-arrow" aria-hidden="true">↗</span>${stamp("exhibit-picked")}</button></li>`).join("")}</ul></section>`).join("")}
             </div>
             <div class="exhibit-topics" id="exhibit-topics" hidden>
               <div class="exhibit-topic-wall" data-topic-wall>
@@ -84,7 +84,7 @@
                   <h4 tabindex="-1" data-topic-news-title></h4>
                 </div>
                 ${tags.map(tag => `<section class="exhibit-topic-news-section" data-topic-section="${esc(tag)}" hidden><div class="exhibit-topic-news-grid">${topicEntries.get(tag).map(event =>
-                  `<button type="button" class="exhibit-topic-news-item" data-open="${esc(event.code)}" aria-label="${esc(event.title)}"><span class="exhibit-topic-news-thumb"><img src="${esc(thumb(event))}" alt="" width="420" height="280" decoding="async" loading="lazy"><span class="sphere-picked" aria-hidden="true">✓</span></span><span class="exhibit-topic-news-meta"><span class="exhibit-topic-news-date">${esc(monthLabel(firstKey(event)))}</span><span class="exhibit-topic-news-title">${esc(event.title)}</span><span class="exhibit-topic-news-summary">${esc(event.summary || "")}</span></span></button>`).join("")}</div></section>`).join("")}
+                  `<button type="button" class="exhibit-topic-news-item" data-open="${esc(event.code)}" aria-label="${esc(event.title)}"><span class="exhibit-topic-news-thumb"><img src="${esc(thumb(event))}" alt="" width="420" height="280" decoding="async" loading="lazy">${stamp("exhibit-picked sphere-picked")}</span><span class="exhibit-topic-news-meta"><span class="exhibit-topic-news-date">${esc(monthLabel(firstKey(event)))}</span><span class="exhibit-topic-news-title">${esc(event.title)}</span><span class="exhibit-topic-news-summary">${esc(event.summary || "")}</span></span></button>`).join("")}</div></section>`).join("")}
               </div>
             </div>
             <button type="button" class="exhibit-folder" data-exhibit-folder aria-haspopup="dialog">

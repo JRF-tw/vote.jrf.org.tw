@@ -2,7 +2,10 @@
 (function () {
   'use strict';
   const percent = value => Number.isInteger(value) ? value.toFixed(1) : String(value);
-  const themedColor = color => `color-mix(in srgb,${color} var(--chart-color-share,100%),var(--chart-mix,#fff))`;
+  const stampForeground = 'var(--stamp-foreground)';
+  const themedColor = color => color === stampForeground
+    ? color
+    : `color-mix(in srgb,${color} var(--chart-color-share,100%),var(--chart-mix,#fff))`;
   // 以文字外框檢查所有序列的線段、資料點與已放置標籤；不以線段斜率決定位置。
   function segmentHitsBox(a, b, box) {
     let start = 0, end = 1;
@@ -71,7 +74,7 @@
     const y = value => 34 + (max - value) / (max-min) * 200;
     const series = (key === 'opposeDeathPenaltyAbolition' ? [
       [key,'加總',color,'2 3'],
-      ['completelyOpposeAbolition','完全不贊成廢除死刑','#A63243',''],
+      ['completelyOpposeAbolition','完全不贊成廢除死刑',stampForeground,''],
       ['conditionallyOpposeAbolition','基本上不贊成廢除死刑，但如有配套措施願意考慮','#7550A0','6 3']
     ] : [[key,title,color,'']]).map(([field,label,c,dash]) => [field,label,themedColor(c),dash]);
     const labelPositions = placeLabels(series,rows,x,y);
@@ -115,7 +118,7 @@
     const latest = validRows[validRows.length-1], previous = validRows[validRows.length-2];
     const delta = +(options.comparisonDelta ?? (latest[key]-previous[key])).toFixed(1);
     const arrow = delta < 0 ? 'M6 2v8M2.5 6.5L6 10l3.5-3.5' : 'M6 10V2M2.5 5.5L6 2l3.5 3.5';
-    return `<article class="poll ccu-poll ccu-safety${options.interactive ? ' survey-interactive-card' : ''}${options.className ? ' ' + options.className : ''}" data-metric="${key}"${options.seriesId ? ' data-series="' + options.seriesId + '"' : ''} style="--safety-accent:${color}">
+    return `<article class="poll ccu-poll ccu-safety${options.interactive ? ' survey-interactive-card' : ''}${color === stampForeground ? ' survey-accent-card' : ''}${options.className ? ' ' + options.className : ''}" data-metric="${key}"${options.seriesId ? ' data-series="' + options.seriesId + '"' : ''} style="--safety-accent:${color}">
       <h2>${options.questionText || title}</h2>${options.rangeLabel ? `<span class="meta">${options.rangeLabel}</span>` : ''}
       <div class="ccu-safety-headline"><div class="ccu-safety-number">${percent(latest[key])}<span>%</span>${options.valueLabel ? '<span class="survey-value-label">' + options.valueLabel + '</span>' : ''}${options.valueStatus ? '<small class="survey-data-status">' + options.valueStatus + '</small>' : ''}</div>
       <div class="ccu-safety-context"><span class="ccu-safety-year">${latest.year} 年</span><span class="ccu-safety-chip">${options.comparisonLabel || '較前一年度'}${delta === 0 ? '<span>持平</span>' : `<svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="${arrow}" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>${options.comparisonVerb ? (delta < 0 ? '下降 ' : '上升 ') : ''}${Math.abs(delta).toFixed(1)}${options.comparisonUnit || '%'}</span>`}</span></div></div>
@@ -126,7 +129,8 @@
 
   const escapeHtml = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   function distribution(responses) {
-    const colors = ['#2F5BD3','#7196E5','#DFAF62','#BD624C','#9BA4B2','#687283'].map(themedColor);
+    const colors = [themedColor('#2F5BD3'), themedColor('#7196E5'), themedColor('#DFAF62'),
+      'var(--stamp)', themedColor('#9BA4B2'), themedColor('#687283')];
     const total = responses.reduce((sum, response) => sum + (Number.isFinite(response.percentage) ? response.percentage : 0), 0);
     let angle = -Math.PI / 2;
     const slices = responses.map((response, i) => {

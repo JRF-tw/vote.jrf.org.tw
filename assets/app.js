@@ -330,7 +330,7 @@
     if (!gallery) return;
     main(gallery.markup({
       events: EV, tags: rankedTags, year: YEAR, announce: C.announce, max: C.maxPicks,
-      esc, firstKey, monthLabel, tagClass, tagsOf
+      esc, firstKey, monthLabel, stamp: STAMP, tagClass, tagsOf
     }));
     exhibit = gallery.mount($("#main"), {
       events: EV, tagsOf,
@@ -386,7 +386,7 @@
   function pageReview() {
     filter = PARAMS.tag || "全部";
     let notice = "";
-    if (st.sent) notice = `<div class="notice">你已經留下了自己的年度大事清單，紅色印章是你圈的事件。<a href="#" data-go="result">看我的清單</a></div>`;
+    if (st.sent) notice = `<div class="notice">你已經留下了自己的年度大事清單，有投票印章的是你圈的事件。<a href="#" data-go="result">看我的清單</a></div>`;
     else if (CLOSED) notice = `<div class="notice">${YEAR} 年度大事的圈選已經結束，謝謝大家參與！</div>`;
     main(`
       <div class="wrap page-head">
@@ -661,11 +661,13 @@
   }
 
   async function showResultCard(persona, wrapper) {
+    const theme = document.documentElement.dataset.theme;
     const href = await getCardUrl(persona);
-    if (!wrapper.isConnected) return;
+    if (!wrapper.isConnected || document.documentElement.dataset.theme !== theme) return;
     wrapper.setAttribute("aria-busy", "false");
     const status = wrapper.querySelector("p");
     if (!href) {
+      status.hidden = false;
       status.textContent = "圖卡暫時無法預覽，可用「下載圖片」再試一次。";
       return;
     }
@@ -730,7 +732,7 @@
     return lines;
   }
 
-  function drawCard(persona, art) {
+  function drawCard(persona, art, palette, font) {
     // 使用參考圖的座標配置，放大輸出為 1080 × 1920。
     const canvas = document.createElement("canvas");
     canvas.width = 1080;
@@ -738,8 +740,13 @@
     const ctx = canvas.getContext("2d");
     ctx.scale(canvas.width / 786, canvas.height / 1398);
 
-    const sans = getComputedStyle(document.documentElement).getPropertyValue("--font-body").trim();
-    const serif = 'Georgia, "Times New Roman", serif';
+    const stampArt = document.createElement("canvas");
+    stampArt.width = stampArt.height = 73;
+    const stampContext = stampArt.getContext("2d");
+    stampContext.drawImage(art, 306, 0, 73, 73, 0, 0, 73, 73);
+    stampContext.globalCompositeOperation = "source-in";
+    stampContext.fillStyle = palette.stamp;
+    stampContext.fillRect(0, 0, 73, 73);
     const gradient = ctx.createLinearGradient(0, 0, 0, 1298);
     gradient.addColorStop(0, "#7b9bef");
     gradient.addColorStop(0.47, "#8caaf6");
@@ -750,24 +757,24 @@
     ctx.fillStyle = ctx.strokeStyle = "#fff";
     ctx.lineJoin = "round";
     ctx.lineWidth = 1.5;
-    ctx.font = `900 51px ${sans}`;
+    ctx.font = `900 51px ${font}`;
     ctx.strokeText("我心中的", 45, 97);
     ctx.fillText("我心中的", 45, 97);
     ctx.strokeText("司改大事", 198, 162);
     ctx.fillText("司改大事", 198, 162);
-    ctx.font = `700 55px ${serif}`;
+    ctx.font = `700 55px ${font}`;
     ctx.fillText(String(YEAR), 45, 163, 137);
     ctx.drawImage(art, 0, 0, 263, 80, 244, 122, 263, 80);
 
     ctx.textAlign = "right";
-    ctx.font = `700 17px ${sans}`;
+    ctx.font = `700 17px ${font}`;
     ctx.fillText("民間司改會", 746, 59);
     ctx.fillText(`${YEAR} 年度司改大事記`, 746, 88);
     ctx.textAlign = "left";
 
-    ctx.font = `900 26px ${sans}`;
+    ctx.font = `900 26px ${font}`;
     ctx.fillText("我的司法關注類型", 74, 426);
-    ctx.font = `900 87px ${sans}`;
+    ctx.font = `900 87px ${font}`;
     ctx.lineWidth = 3;
     ctx.strokeText(persona.name, 64, 532, 658);
     ctx.fillText(persona.name, 64, 532, 658);
@@ -785,20 +792,20 @@
       const event = byCode[code];
       const middle = listTop + (i + 0.5) * rowHeight;
       const date = ymd(firstKey(event));
-      ctx.fillStyle = "#e0a6a1";
+      ctx.fillStyle = palette.foreground;
       if (date.y !== YEAR) {
-        ctx.font = `700 16px ${sans}`;
+        ctx.font = `700 16px ${font}`;
         ctx.fillText(`${date.y} 年`, 112, middle - 28);
       }
-      ctx.font = `700 39px ${serif}`;
+      ctx.font = `700 39px ${font}`;
       const month = String(date.m);
       ctx.fillText(month, 112, middle);
       const monthWidth = ctx.measureText(month).width;
-      ctx.font = `900 29px ${sans}`;
+      ctx.font = `900 29px ${font}`;
       ctx.fillText("月", 112 + monthWidth + 8, middle);
 
       ctx.fillStyle = "#363636";
-      ctx.font = `500 23px ${sans}`;
+      ctx.font = `500 23px ${font}`;
       const lines = wrapCardTitle(ctx, event.title, 340);
       const lineHeight = Math.min(36, (rowHeight - 16) / lines.length);
       lines.forEach((line, index) => {
@@ -808,7 +815,7 @@
       ctx.save();
       ctx.translate(645, middle);
       ctx.rotate([0, -0.26, -0.06, -0.1, 0.08][i % 5]);
-      ctx.drawImage(art, 306, 0, 73, 73, -36.5, -36.5, 73, 73);
+      ctx.drawImage(stampArt, -36.5, -36.5);
       ctx.restore();
       if (i < st.picks.length - 1) {
         ctx.drawImage(art, 0, 155, 590, 13, 98, listTop + (i + 1) * rowHeight - 6.5, 590, 13);
@@ -830,30 +837,45 @@
 
     ctx.textBaseline = "alphabetic";
     ctx.textAlign = "right";
-    ctx.font = `900 20px ${sans}`;
+    ctx.font = `900 20px ${font}`;
     ctx.fillText("一起回顧今年的司法大事", 743, 1348);
-    ctx.font = `700 13px ${serif}`;
+    ctx.font = `700 13px ${font}`;
     ctx.fillText((C.siteUrl || "").replace(/^https?:\/\//, "") || "民間司改會官網", 743, 1369);
     return canvas;
   }
 
-  let cardUrl;
+  const cardUrls = new Map();
   function getCardUrl(persona) {
-    if (!cardUrl) {
+    const theme = document.documentElement.dataset.theme;
+    if (!cardUrls.has(theme)) {
       const art = new Image();
       art.src = "images/result-card-art.png";
-      cardUrl = art.decode()
-        .then(() => new Promise(resolve => drawCard(persona, art).toBlob(resolve, "image/png")))
+      const styles = getComputedStyle(document.documentElement);
+      const font = styles.getPropertyValue("--font-body").trim();
+      const palette = {
+        stamp: styles.getPropertyValue("--vote-stamp").trim(),
+        foreground: styles.getPropertyValue("--accent-pink-foreground").trim()
+      };
+      const title = "我心中的司改大事我的司法關注類型民間司改會年度司改大事記一起回顧今年的司法大事" + persona.name;
+      const events = st.picks.map(code => byCode[code].title).join("");
+      const fonts = document.fonts ? Promise.all([
+        document.fonts.load(`900 26px ${font}`, title + "月"),
+        document.fonts.load(`700 17px ${font}`, title + "0123456789"),
+        document.fonts.load(`500 23px ${font}`, events)
+      ]).catch(() => {}) : Promise.resolve();
+      const cardUrl = Promise.all([art.decode(), fonts])
+        .then(() => new Promise(resolve => drawCard(persona, art, palette, font).toBlob(resolve, "image/png")))
         .then(blob => {
           if (!blob) throw new Error("無法製作圖卡");
           return URL.createObjectURL(blob);
         })
         .catch(() => {
-          cardUrl = null;
+          cardUrls.delete(theme);
           return null;
         });
+      cardUrls.set(theme, cardUrl);
     }
-    return cardUrl;
+    return cardUrls.get(theme);
   }
 
   async function downloadCard(persona, button, status) {
@@ -959,5 +981,9 @@
   renderChrome();
   window.addEventListener("popstate", e => { const s = e.state || {}; go(s.page || pageFromHash(), s.params || {}, true); });
   window.addEventListener("resize", renderTray);
+  new MutationObserver(() => {
+    const card = $("#resultCard");
+    if (card) showResultCard(personaOf(st.picks), card);
+  }).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
   go(pageFromHash(), {}, true);
 })();

@@ -107,7 +107,7 @@
   ];
   const series = [
     ['courtSatisfaction','法院整體滿意度','很滿意＋還算滿意','#2F5BD3'],
-    ['judgeFairness','法官判決公正性','很公正＋還算公正','#A63243'],
+    ['judgeFairness','法官判決公正性','很公正＋還算公正','var(--stamp-foreground)'],
     ['prosecutorFairness','檢察官執行職務公正性','很公正＋還算公正','#167360'],
     ['policeFairness','警察執法公正性','很公正＋還算公正；2023年為很公平＋還算公平','#94600F'],
     ['lawyerProtection','律師是否盡力保護當事人權益','一定會＋大概會','#7550A0'],
