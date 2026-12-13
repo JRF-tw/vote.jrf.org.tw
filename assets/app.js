@@ -51,7 +51,7 @@
   const rankedTags = [...TAGS].sort((a, b) => tagCounts[b] - tagCounts[a]);
   const tagClass = tag => `t-tone-${Math.max(0, TOPICS.groupOf(tag))}`;
   const tagsHTML = (e, interactive = false) => tagsOf(e).map(t => {
-    if (interactive === "detail") return `<button type="button" class="tag tag-filter ${tagClass(t)}" data-detail-tag="${esc(t)}" data-detail-code="${esc(e.code)}" aria-pressed="${exhibit?.snapshot().tag === t}" aria-label="依主題「${esc(t)}」瀏覽照片球">${esc(t)}</button>`;
+    if (interactive === "detail") return `<button type="button" class="tag tag-filter ${tagClass(t)}" data-detail-tag="${esc(t)}" data-detail-code="${esc(e.code)}" aria-pressed="${exhibit?.snapshot().tag === t}" aria-label="依主題「${esc(t)}」瀏覽新聞球">${esc(t)}</button>`;
     return interactive
       ? `<button type="button" class="tag tag-filter ${tagClass(t)}" data-f="${esc(t)}" aria-pressed="${filter === t}" aria-label="${filter === t ? "取消篩選" : "篩選"}：${esc(t)}">${esc(t)}</button>`
       : `<span class="tag ${tagClass(t)}">${esc(t)}</span>`;
@@ -286,7 +286,7 @@
   };
   const mediaStyle = m => { const c = MEDIA[m] || ["#ECEEF2", "#4A5168"]; return `background:${c[0]};color:${c[1]}`; };
 
-  /* 從主題照片球空白處退回的新聞頁：再次點詳情外背景時退回全部新聞 */
+  /* 從主題新聞球空白處退回的新聞頁：再次點詳情外背景時退回全部新聞 */
   let detailBackToAll = false, resetTopicOnClose = false;
   function openDetail(code, year, trigger, opts = {}) {
     const D = year ? DATA[year] : YD;
@@ -358,7 +358,7 @@
       }).join("")}</ul>` : `<p>讀到覺得重要的事件時，點「加入資料夾」就會出現在這裡。</p>`}
       <div class="dlg-actions">
         ${canEdit ? `<button type="button" class="btn btn-primary" id="folderSubmit" ${count !== C.maxPicks ? "disabled" : ""}>送出我的清單</button>` : ""}
-        <button type="button" class="btn btn-ghost" id="folderClose">${st.sent ? "查看我的結果" : "回到展覽"}</button>
+        <button type="button" class="btn btn-ghost" id="folderClose">${st.sent ? "查看我的結果" : "回到新聞球"}</button>
       </div>`);
     if (canEdit) $("#folderSubmit").onclick = confirmList;
     $("#folderClose").onclick = () => {
@@ -528,7 +528,7 @@
       <p class="draft-note">送出後無法修改。你的選擇會在 ${C.announce} 和司改會的評選一起公布。</p>
       <div class="dlg-actions">
         <button class="btn btn-primary" id="doSend" disabled>送出我的清單</button>
-        <button class="btn btn-ghost" id="dlgBack">再看看</button>
+        <button class="btn btn-ghost" id="dlgBack">重新篩選</button>
       </div>`);
     $("#dlgBack").onclick = () => exhibit ? openFolder() : $("#dlg").close();
     $("#voterEmail").oninput = () => {

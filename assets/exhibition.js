@@ -39,14 +39,14 @@
         <div class="wrap">
           <div class="exhibit-heading">
             <div class="exhibit-orientation"><h2 id="exhibition-title">探索<span class="exhibit-title-underline">司法大事</span></h2>
-            <p class="exhibit-hint">用滾輪或拖曳轉動照片球，點照片讀完整事件。</p>
+            <p class="exhibit-hint">用滾輪或拖曳轉動新聞球，點照片讀完整事件。</p>
             <ol class="exhibit-guide" role="list">
               <li><span class="exhibit-guide-number" aria-hidden="true">1</span><div><b>回顧</b><p>瀏覽今年的司法大事，想知道更多就點開完整版。</p></div></li>
               <li><span class="exhibit-guide-number" aria-hidden="true">2</span><div><b>圈選</b><p>把覺得重要的事件加入資料夾，送出前選定 ${max} 件。</p></div></li>
               <li><span class="exhibit-guide-number" aria-hidden="true">3</span><div><b>儲存、分享結果</b><p>儲存專屬圖卡並分享到限時動態，大家的選擇會在 ${announce} 一起公布。</p></div></li>
             </ol></div>
             <div class="exhibit-view" role="group" aria-label="瀏覽方式">
-              <button type="button" data-view="sphere" aria-controls="exhibit-sphere" aria-pressed="true">照片球</button>
+              <button type="button" data-view="sphere" aria-controls="exhibit-sphere" aria-pressed="true">新聞球</button>
               <button type="button" data-view="months" aria-controls="exhibit-months" aria-pressed="false">依月份瀏覽</button>
               <button type="button" data-view="topics" aria-controls="exhibit-topics" aria-pressed="false">依主題瀏覽</button>
             </div>
@@ -59,7 +59,7 @@
               </div>
             </div>
             <p class="exhibit-matches" role="status">${events.length} 件事件</p>
-            <div class="sphere-area" id="exhibit-sphere" role="group" tabindex="0" aria-label="照片球，在球內拖曳或按方向鍵旋轉，球外可以繼續捲動">
+            <div class="sphere-area" id="exhibit-sphere" role="group" tabindex="0" aria-label="新聞球，在球內拖曳或按方向鍵旋轉，球外可以繼續捲動">
               <div class="sphere-rings" aria-hidden="true"></div>
               ${events.map(event => `<div class="sphere-position" data-event="${esc(event.code)}"><button type="button" class="sphere-photo" data-open="${esc(event.code)}" aria-label="${esc(event.title)}">
                 <img src="${esc(thumb(event))}" alt="" width="420" height="280" decoding="async">
@@ -126,7 +126,7 @@
     const matchCount = root.querySelector(".exhibit-matches");
     const views = [...root.querySelectorAll("[data-view]")];
     const matches = new Map(events.map(event => [event.code, tagsOf(event)]));
-    /* 主題篩選只作用於照片球；依月份瀏覽一律顯示全部新聞 */
+    /* 主題篩選只作用於新聞球；依月份瀏覽一律顯示全部新聞 */
     const tiles = [...gallery.querySelectorAll(".sphere-position[data-event]")];
     const picked = [...gallery.querySelectorAll("[data-open]")];
     const sphere = window.JRF_PHOTO_SPHERE.mount(area, previous.angles);
@@ -135,7 +135,7 @@
     const listen = (target, type, handler) => target.addEventListener(type, handler, { signal: listeners.signal });
     const allTopics = "全部";
     const filter = tagToggle.closest(".exhibit-filter");
-    /* 每次進入照片球一律篩選為全部（詳情頁主題標籤進入的指定標籤狀態除外） */
+    /* 每次進入新聞球一律篩選為全部（詳情頁主題標籤進入的指定標籤狀態除外） */
     let lockedTag = allTopics, previewTag, view = "sphere", pickCount, returnCode = null;
     let topicLevel = "wall", selectedTopic = null;
     const motion = matchMedia("(prefers-reduced-motion: reduce)");
@@ -218,7 +218,7 @@
       setTagsOpen(false);
     }
 
-    /* 詳情頁主題標籤：切換左上角篩選到該標籤並進入照片球，記住要退回的新聞 */
+    /* 詳情頁主題標籤：切換左上角篩選到該標籤並進入新聞球，記住要退回的新聞 */
     function enterTopic(tag, code) {
       if (tag !== allTopics && !tags.some(button => button.dataset.topic === tag)) return;
       lockedTag = tag;
