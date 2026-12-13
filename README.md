@@ -54,7 +54,7 @@
 - 完整回顧彈窗保留圖片比例，最高 450px，來源標籤位於右下角。
 - 目前事件圖片保留匯入時的原始 PNG。新增圖片建議使用適當壓縮的 JPG 或 WebP；更換格式時同步更新事件路徑與對應的縮圖。展區縮圖使用 `images/2026/thumbs/NN.jpg`，詳情沿用原圖。
 - `images/JRF-Logo.png` 為網站標誌；`images/vote.svg` 為 SVG 網站圖示，`images/vote.png`（192×192）供 PNG 網站圖示與 Apple 觸控圖示共用。
-- `images/og-image.png`（1200×630）為社群分享縮圖。
+- `images/og-image.png`（2388×1154）為社群分享縮圖。
 
 ## 投票與部署維護
 
