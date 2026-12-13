@@ -17,12 +17,17 @@
       <div class="exhibit-journey" data-sc-act="pin" data-sc-span="4.15">
         <div class="exhibit-stage" data-sc-stage>
           <div class="exhibit-depth" aria-hidden="true"></div>
-          <h1 class="exhibit-mast" id="exhibit-title">${year} 司法大事記</h1>
-      <section class="exhibit-hero" aria-labelledby="exhibit-title">
+          <section class="exhibit-curtain" aria-labelledby="exhibit-title">
+            <div class="wrap">
+              <h1 id="exhibit-title"><img src="images/exhibit-opening-title.png" alt="年度司法大事紀" width="1574" height="300" fetchpriority="high"></h1>
+              <p><span>${year}</span> 發生哪些司法大事？馬上選出你心中的年度司法新聞！</p>
+            </div>
+          </section>
+      <section class="exhibit-hero" aria-labelledby="exhibit-callout">
         <div class="wrap">
           <div class="exhibit-hero-grid">
             <div class="exhibit-intro">
-              <h2 class="exhibit-callout"><span>回顧完，</span><span>圈出你心中的</span><span>年度大事</span></h2>
+              <h2 class="exhibit-callout" id="exhibit-callout"><span>回顧完，</span><span>圈出你心中的</span><span>年度大事</span></h2>
               <p class="exhibit-lead">看完今年發生的事，哪幾件讓你印象最深、<br class="exhibit-desktop">覺得影響最大？</p>
               <a class="exhibit-action" href="#exhibition" data-exhibit-jump>探索事件 ${arrow}</a>
             </div>

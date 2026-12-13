@@ -13,9 +13,7 @@
     const stage = root.querySelector(".exhibit-stage");
     const cover = root.querySelector(".exhibit-cover");
     const intro = root.querySelector(".exhibit-intro");
-    const mast = root.querySelector(".exhibit-mast");
     const topbar = document.querySelector(".topbar");
-    const brandTitle = topbar.querySelector(".brand-title");
     const area = root.querySelector(".sphere-area");
     const controls = [...root.querySelectorAll(".exhibit-view, .exhibit-filter, .sphere-area, .exhibit-months, .exhibit-topics, .exhibit-folder")];
     const settings = matchMedia("(prefers-reduced-motion: reduce)");
@@ -29,7 +27,6 @@
       const from = cover.getBoundingClientRect();
       const to = area.getBoundingClientRect();
       const frame = stage.getBoundingClientRect();
-      const target = brandTitle.getBoundingClientRect();
       if (!to.width || !to.height) return;
       geometry = {
         x: from.left + from.width / 2 - (to.left + to.width / 2),
@@ -38,10 +35,7 @@
         height: from.height,
         viewportWidth: frame.width,
         viewportHeight: frame.height,
-        compact: world.clientWidth <= 700,
-        dockX: target.left + target.width / 2 - (frame.left + frame.width / 2),
-        dockY: target.top + target.height / 2 - (frame.top + frame.height / 2),
-        dockScale: target.width / mast.offsetWidth
+        compact: world.clientWidth <= 700
       };
     }
 
@@ -63,21 +57,16 @@
       const next = Math.min(1, raw / assemblyEnd);
       const goingLive = next >= readyAt;
       const move = (name, value) => stage.style.setProperty(name, value.toFixed(4));
-      const dock = ease(range(next, 0, .15));
       const depart = ease(range(next, .47, .60));
       const arrival = ease(range(next, .72, .95));
       const reveal = (start, end, exitStart, exitEnd) =>
         Math.min(ease(range(next, start, end)), 1 - ease(range(next, exitStart, exitEnd)));
-      stage.style.setProperty("--mast-x", `${geometry.dockX * dock}px`);
-      stage.style.setProperty("--mast-y", `${geometry.dockY * dock}px`);
-      move("--mast-scale", 1 + (geometry.dockScale - 1) * dock);
-      move("--mast-opacity", 1 - ease(range(next, .147, .19)));
-      const headerIn = ease(range(next, .12, .21));
-      topbar.style.setProperty("--mast-header-in", headerIn.toFixed(4));
-      topbar.style.setProperty("--mast-brand-in", ease(range(next, .147, .19)).toFixed(4));
-      topbar.inert = next < .12;
-      move("--intro-title", reveal(.14, .25, .47, .59));
-      move("--intro-lead", reveal(.20, .31, .48, .60));
+      move("--curtain-lift", range(next, 0, .18));
+      const headerIn = ease(range(next, .16, .24));
+      topbar.style.setProperty("--exhibit-header-in", headerIn.toFixed(4));
+      topbar.inert = next < .18;
+      move("--intro-title", reveal(.02, .17, .47, .59));
+      move("--intro-lead", reveal(.11, .28, .48, .60));
       move("--intro-action", reveal(.24, .36, .49, .61));
       move("--departure", depart);
       move("--depth-shift", arrival);
@@ -119,7 +108,7 @@
       const staticView = settings.matches || !window.ScrollCraft;
       world.classList.toggle("exhibit-static", staticView);
       root.classList.toggle("exhibit-flow", !staticView);
-      topbar.classList.toggle("exhibit-mast-moving", !staticView);
+      topbar.classList.toggle("exhibit-header-reveal", !staticView);
       if (staticView) {
         topbar.inert = false;
         world.style.removeProperty("height");
@@ -181,7 +170,7 @@
         resize.disconnect();
         engine?.destroy();
         root.classList.remove("exhibit-flow");
-        topbar.classList.remove("exhibit-mast-moving");
+        topbar.classList.remove("exhibit-header-reveal");
         topbar.inert = false;
       }
     };
