@@ -131,7 +131,7 @@
     const allTopics = "全部";
     const filter = tagToggle.closest(".exhibit-filter");
     let lockedTag = previous.tag || allTopics, previewTag, view = "sphere", pickCount, returnCode = null;
-    let prevView = "sphere", topicLevel = "wall", selectedTopic = null;
+    let topicLevel = "wall", selectedTopic = null;
     const motion = matchMedia("(prefers-reduced-motion: reduce)");
 
     function applyTag() {
@@ -154,7 +154,6 @@
     }
 
     function setView(nextView) {
-      if (nextView !== "topics") prevView = nextView;
       view = nextView;
       area.hidden = ready && view !== "sphere";
       months.hidden = !ready || view !== "months";
@@ -188,10 +187,10 @@
       topicNewsTitle.focus({ preventScroll: true });
     }
 
-    /* 主題檢視的空白處退回：新聞牆 → 主題牆 → 前一檢視 */
+    /* 主題檢視的空白處退回：新聞牆 → 主題牆；三種檢視各自為最上層，不互退 */
     function backFromTopics() {
       if (topicLevel === "news") showTopicsWall();
-      else setView(prevView);
+      else setTagsOpen(false);
     }
 
     function setTagsOpen(open) {
