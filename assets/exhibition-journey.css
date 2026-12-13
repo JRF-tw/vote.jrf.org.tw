@@ -32,7 +32,7 @@ body[data-page="home"] .topbar .brand-title { display: block; }
   --stage-reveal: 0;
   --intro-title: 0;
   --intro-lead: 0;
-  --intro-action: 0;
+  --scroll-cue-in: 0;
   --departure: 0;
   --depth-opacity: 0;
   --cover-ring: 0;
@@ -143,8 +143,16 @@ body[data-page="home"] .topbar .brand-title { display: block; }
   transform: translate3d(calc(-96px * var(--departure)),calc(40px * (1 - var(--intro-lead))),0);
 }
 .exhibit-flow .exhibit-scroll-cue {
-  opacity: var(--intro-action);
-  transform: translate3d(calc(-52px * var(--departure)),calc(24px * (1 - var(--intro-action))),0) scale(calc(.79 + .21 * var(--intro-action)));
+  position: absolute; z-index: 5; inset-inline: 0; bottom: clamp(18px, 4svh, 40px);
+  margin-block: 0; opacity: var(--scroll-cue-in); transform-origin: center bottom;
+}
+.exhibit-scroll-cue-visible .exhibit-scroll-cue { animation: exhibit-scroll-bounce 1.3s ease-in-out 3; }
+@keyframes exhibit-scroll-bounce {
+  0%, 100% { transform: none; }
+  30% { transform: translateY(-12px); }
+  56% { transform: scale(1.08, .92); }
+  72% { transform: translateY(-4px); }
+  88% { transform: none; }
 }
 .exhibit-flow .exhibit-cover { max-height: 560px; width: min(97%, 660px); justify-self: center; aspect-ratio: 1.14; opacity: var(--cover-ring); }
 :root[data-theme="dark"] .exhibit-flow .exhibit-cover { background: none; }
@@ -300,13 +308,10 @@ body[data-page="home"] .topbar .brand-title { display: block; }
     translate: 0 -1svh;
   }
   .exhibit-flow .exhibit-orientation .exhibit-hint { margin-top: 12px; }
-  .exhibit-flow .exhibit-view button { font-size: 11.5px; }
   .exhibit-flow .sphere-area { width: calc(100vw - 36px); }
   .exhibit-flow .sphere-position { width: clamp(66px, 27cqw, 106px); }
   .exhibit-flow .exhibit-filter, .exhibit-flow .exhibit-view { top: 77px; }
   .exhibit-flow .exhibit-filter { max-width: 33vw; }
-  .exhibit-flow .exhibit-view { gap: 4px; }
-  .exhibit-flow .exhibit-view button { padding-inline: 8px; }
   #exhibit-filter-toggle { max-width: 100%; gap: 8px; padding-inline: 10px; }
   #exhibit-filter-toggle span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .exhibit-flow .exhibit-matches { top: 132px; }

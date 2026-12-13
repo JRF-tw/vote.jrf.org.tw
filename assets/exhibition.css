@@ -77,9 +77,10 @@ body[data-page="home"] footer { border-top: 1px solid var(--line); }
 }
 .exhibit-lead { max-width: 33em; margin: 22px 0 24px; color: var(--muted); font-size: clamp(16px, 1.4vw, 22px); }
 .exhibit-scroll-cue {
-  display: inline-flex; justify-content: space-between; align-items: center; gap: 24px;
-  background: var(--ex-accent); color: var(--ex-accent-ink); padding: 11px 16px;
-  margin: 0; min-height: 48px; border-radius: 3px; font-weight: 700;
+  display: grid; place-items: center; inline-size: clamp(44px, 6vw, 56px); aspect-ratio: 1;
+  margin: 0 auto 24px; border-radius: 50%; pointer-events: none;
+  color: var(--ex-accent-ink); background: var(--ex-accent);
+  box-shadow: 0 4px 12px #101c3424;
 }
 .exhibit-cover {
   align-self: center; position: relative; isolation: isolate; width: 100%; aspect-ratio: 1.15;
@@ -138,7 +139,8 @@ body[data-page="home"] footer { border-top: 1px solid var(--line); }
   pointer-events: none;
 }
 .exhibit-hint { margin: 8px 0 0; font-size: 15px; color: var(--muted); }
-.exhibit-view { display: flex; flex: none; gap: 6px; }
+.exhibit-view { flex: none; }
+#exhibit-view-options { display: flex; gap: 6px; }
 .exhibit-view button, #exhibit-filter-toggle {
   min-height: 44px; border: 1px solid var(--line); border-radius: 4px; padding: 6px 12px;
   background: var(--surface); color: var(--ink); font-weight: 650;
@@ -157,12 +159,13 @@ body[data-page="home"] footer { border-top: 1px solid var(--line); }
   background: radial-gradient(ellipse at center, #335b69 0, #25404c 23%, transparent 72%);
 }
 .exhibit-filter { position: absolute; left: 18px; top: 18px; z-index: 230; }
-#exhibit-filter-toggle {
+:is(#exhibit-filter-toggle, #exhibit-view-toggle) {
   display: flex; justify-content: space-between; gap: 18px; align-items: center;
   background: color-mix(in srgb, var(--surface) 62%, transparent); backdrop-filter: blur(12px);
   border: 0;
 }
-#exhibit-filter-toggle svg { flex: none; }
+:is(#exhibit-filter-toggle, #exhibit-view-toggle) svg { flex: none; }
+#exhibit-view-toggle { display: none; }
 #exhibit-tags {
   max-height: min(428px, 53svh); overflow: auto; overscroll-behavior: contain; margin-top: 0;
   width: 200px; padding: 4px 8px 4px 4px; border: 0; border-radius: 4px;
@@ -371,6 +374,25 @@ body[data-page="home"] dialog[open] { animation: exhibit-dialog .25s ease-out bo
   border-radius: 4px; animation: exhibit-lift .65s ease-out both;
 }
 .exhibit-result .acts { animation: exhibit-lift .85s .15s both; }
+
+@media (max-width: 700px), (hover: none) and (pointer: coarse) {
+  .exhibit-view { position: relative; justify-self: end; z-index: 220; }
+  #exhibit-view-toggle { display: flex; gap: 8px; padding-inline: 10px; white-space: nowrap; }
+  #exhibit-view-toggle[aria-expanded="false"] + #exhibit-view-options { display: none; }
+  #exhibit-view-options {
+    position: absolute; inset: 100% 0 auto auto; display: grid; gap: 0;
+    min-inline-size: 100%; padding: 4px; border-radius: 4px;
+    background: color-mix(in srgb, var(--surface) 85%, transparent);
+    backdrop-filter: blur(15px); box-shadow: 0 10px 28px #101c3417;
+    animation: exhibit-lift .22s ease-out both;
+  }
+  #exhibit-view-options button {
+    padding: 4px 8px; border: 0; background: transparent; text-align: left;
+    color: var(--ink); font-size: 14px; white-space: nowrap;
+  }
+  #exhibit-view-options button:is(:hover, :focus-visible, [aria-pressed="true"]) { background: var(--surface-2); }
+  #exhibit-view-options button[aria-pressed="true"] { color: var(--stamp-foreground); font-weight: 750; }
+}
 
 .exhibit-more { padding: clamp(40px, 8vw, 110px) 0; }
 .exhibit-links { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin-top: 24px; }

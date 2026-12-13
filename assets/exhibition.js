@@ -4,6 +4,7 @@ import { mount as mountJourney } from "./exhibition-journey.js";
 const thumb = event => event.image?.replace(/(images\/\d+\/)(\d+)(\.png)$/i, "$1thumbs/$2.jpg");
 const folderIcon = '<svg viewBox="0 0 48 42" fill="none" aria-hidden="true"><path class="folder-back" d="M3 12V5h16l6 6h20v7H3Z"/><path class="folder-front" d="M3 15h42v23H3z"/><path d="M8 23h14" stroke="currentColor" stroke-width="2"/></svg>';
 const arrow = '<span aria-hidden="true">↗</span>';
+const dropdownChevron = '<svg aria-hidden="true" focusable="false" width="20" height="20" viewBox="0 0 20 20" fill="none"><path d="m5 7.5 5 5 5-5" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 
 function markup({ events, tags, year, announce, max, esc, firstKey, monthLabel, stamp, tagClass = () => "", tagsOf = e => e.tags || [] }) {
   const months = new Map();
@@ -29,9 +30,13 @@ function markup({ events, tags, year, announce, max, esc, firstKey, monthLabel, 
           <div class="exhibit-intro">
             <h2 class="exhibit-callout" id="exhibit-callout"><span>開始回顧，</span><span>圈出你心中的</span><span class="exhibit-callout-ring">年度大事</span></h2>
             <p class="exhibit-lead">看完今年發生的事，哪幾件讓你印象最深、<br class="exhibit-desktop">覺得影響最大？</p>
-            <p class="exhibit-scroll-cue">下滑探索 <span aria-hidden="true">↘</span></p>
           </div>
           <div class="exhibit-cover" aria-hidden="true"><div class="cover-reticle"></div></div>
+        </div>
+        <div class="exhibit-scroll-cue" role="img" aria-label="下滑探索">
+          <svg aria-hidden="true" focusable="false" width="24" height="24" viewBox="0 0 24 24" fill="none">
+            <path d="M12 4v16m-6-6 6 6 6-6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
         </div>
       </div>
     </section>
@@ -45,17 +50,22 @@ function markup({ events, tags, year, announce, max, esc, firstKey, monthLabel, 
             <li><span class="exhibit-guide-number" aria-hidden="true">2</span><div><b>圈選</b><p>把覺得重要的事件加入資料夾，送出前選定 ${max} 件。</p></div></li>
             <li><span class="exhibit-guide-number" aria-hidden="true">3</span><div><b>儲存、分享結果</b><p>儲存專屬圖卡並分享到限時動態，大家的選擇會在 ${announce} 一起公布。</p></div></li>
           </ol></div>
-          <div class="exhibit-view" role="group" aria-label="瀏覽方式">
-            <button type="button" data-view="sphere" aria-controls="exhibit-sphere" aria-pressed="true">新聞球</button>
-            <button type="button" data-view="months" aria-controls="exhibit-months" aria-pressed="false">依月份瀏覽</button>
-            <button type="button" data-view="topics" aria-controls="exhibit-topics" aria-pressed="false">依主題瀏覽</button>
+          <div class="exhibit-view">
+            <button type="button" id="exhibit-view-toggle" aria-expanded="false" aria-controls="exhibit-view-options">
+              <span>切換瀏覽模式</span>${dropdownChevron}
+            </button>
+            <div id="exhibit-view-options" role="group" aria-label="瀏覽方式">
+              <button type="button" data-view="sphere" aria-controls="exhibit-sphere" aria-pressed="true">新聞球</button>
+              <button type="button" data-view="months" aria-controls="exhibit-months" aria-pressed="false">依月份瀏覽</button>
+              <button type="button" data-view="topics" aria-controls="exhibit-topics" aria-pressed="false">依主題瀏覽</button>
+            </div>
           </div>
         </div>
         <div class="exhibit-gallery">
           <div class="exhibit-filter">
             <button type="button" id="exhibit-filter-toggle" aria-expanded="false" aria-controls="exhibit-tags">
               <span>全部</span>
-              <svg aria-hidden="true" focusable="false" width="20" height="20" viewBox="0 0 20 20" fill="none"><path d="m5 7.5 5 5 5-5" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              ${dropdownChevron}
             </button>
             <div id="exhibit-tags" hidden>
               ${["全部", ...tags].map(tag => `<button type="button" data-topic="${esc(tag)}" aria-pressed="${tag === "全部"}"><span>${esc(tag)}</span></button>`).join("")}
@@ -128,7 +138,9 @@ function mount(root, { events, tagsOf, onReturnToDetail }, previous = {}) {
   const tagsPanel = root.querySelector("#exhibit-tags");
   const tags = [...tagsPanel.querySelectorAll("[data-topic]")];
   const matchCount = root.querySelector(".exhibit-matches");
-  const views = [...root.querySelectorAll("[data-view]")];
+  const viewControl = root.querySelector(".exhibit-view");
+  const viewToggle = viewControl.querySelector("#exhibit-view-toggle");
+  const views = [...viewControl.querySelectorAll("[data-view]")];
   const matches = new Map(events.map(event => [event.code, tagsOf(event)]));
   /* 主題篩選只作用於新聞球；依月份瀏覽一律顯示全部新聞 */
   const tiles = [...gallery.querySelectorAll(".sphere-position[data-event]")];
@@ -204,8 +216,14 @@ function mount(root, { events, tagsOf, onReturnToDetail }, previous = {}) {
   }
 
   function setTagsOpen(open) {
+    if (open) setViewMenuOpen(false);
     tagsPanel.hidden = !open;
     tagToggle.setAttribute("aria-expanded", String(open));
+  }
+
+  const viewMenuIsOpen = () => viewToggle.getAttribute("aria-expanded") === "true";
+  function setViewMenuOpen(open) {
+    viewToggle.setAttribute("aria-expanded", String(open));
   }
 
   function clearPreview() {
@@ -264,6 +282,22 @@ function mount(root, { events, tagsOf, onReturnToDetail }, previous = {}) {
     closeTags();
     tagToggle.focus();
   });
+  listen(viewToggle, "click", () => {
+    closeTags();
+    setViewMenuOpen(!viewMenuIsOpen());
+  });
+  listen(viewControl, "keydown", event => {
+    if (event.key !== "Escape" || !viewMenuIsOpen()) return;
+    event.stopPropagation();
+    setViewMenuOpen(false);
+    viewToggle.focus({ preventScroll: true });
+  });
+  listen(viewControl, "focusout", event => {
+    if (!viewControl.contains(event.relatedTarget)) setViewMenuOpen(false);
+  });
+  listen(document, "pointerdown", event => {
+    if (viewMenuIsOpen() && !viewControl.contains(event.target)) setViewMenuOpen(false);
+  });
   listen(root, "click", event => {
     const topic = event.target.closest("[data-topic]");
     if (topic) {
@@ -290,6 +324,10 @@ function mount(root, { events, tagsOf, onReturnToDetail }, previous = {}) {
       }
       setView(viewButton.dataset.view);
       if (viewButton.dataset.view === "topics") showTopicsWall();
+      if (viewMenuIsOpen()) {
+        setViewMenuOpen(false);
+        viewToggle.focus({ preventScroll: true });
+      }
     }
     const topicCard = event.target.closest("[data-topic-card]");
     if (topicCard) {
@@ -321,6 +359,7 @@ function mount(root, { events, tagsOf, onReturnToDetail }, previous = {}) {
       previewTag = undefined;
       setView("sphere");
       setTagsOpen(false);
+      setViewMenuOpen(false);
     } else {
       setView(view);
     }

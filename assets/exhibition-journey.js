@@ -67,7 +67,9 @@ function mount(root, sphere, changeReady) {
     topbar.inert = next < .18;
     move("--intro-title", reveal(.071, .165, .47, .59));
     move("--intro-lead", reveal(.105, .255, .48, .60));
-    move("--intro-action", reveal(.24, .36, .49, .61));
+    const scrollCue = reveal(.24, .36, .49, .61);
+    move("--scroll-cue-in", scrollCue);
+    stage.classList.toggle("exhibit-scroll-cue-visible", scrollCue > 0);
     move("--departure", depart);
     move("--depth-shift", arrival);
     move("--depth-opacity", reveal(.07, .31, .49, .61) + arrival);
