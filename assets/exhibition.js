@@ -26,6 +26,7 @@ function markup({ events, tags, year, announce, pickRange, esc, firstKey, monthL
       <div class="exhibit-month-story">
         <div class="exhibit-month-meta">${tagsHTML(event)}<time datetime="${esc(date.replaceAll("/", "-"))}">${fmtD(date)}</time></div>
         <button type="button" class="exhibit-month-title" data-open="${esc(event.code)}"><span>${esc(event.title)}</span></button>
+        <button type="button" class="btn btn-small exhibit-month-review" data-open="${esc(event.code)}" aria-label="看完整回顧：${esc(event.title)}">看完整回顧</button>
       </div>
       <button type="button" class="exhibit-month-pick" data-pick="${esc(event.code)}" aria-pressed="false" aria-label="圈選：${esc(event.title)}">
         <span class="exhibit-month-ring">${stamp()}</span>
