@@ -104,6 +104,7 @@ function mount(surface, initialAngles = { pitch: -.12, yaw: .24 }) {
       const depth = y * sinX + rotated * cosX;
       const projection = 1 / (1 - depth * .19);
       const photo = photos[index];
+      const cover = openingPhotos.get(photo.dataset.event);
       // The frontmost visible photo projects closest to the center.
       if (showCenterTitle && !photo.inert && depth > frontDepth) {
         frontPhoto = photo;
@@ -118,7 +119,6 @@ function mount(surface, initialAngles = { pitch: -.12, yaw: .24 }) {
       let roll = 0;
       const order = Math.round((depth + 1) * 100 + 1);
       if (formation < .96 && opening) {
-        const cover = openingPhotos.get(photo.dataset.event);
         const stagger = ((index * 11) % 19) / 19;
         const direction = index % 2 ? 1 : -1;
         const fromX = direction * (opening.viewportWidth * .66 + stagger * 68);
@@ -166,6 +166,7 @@ function mount(surface, initialAngles = { pitch: -.12, yaw: .24 }) {
           roll = direction * (1 - t) * 52;
         }
       }
+      if (cover) photo.toggleAttribute("data-opening-photo", coverLayers.has(photo));
       photo.style.transform = `translate3d(${sceneX}px,${sceneY}px,0) translate(-50%,-50%) rotate(${roll}deg) scale(${scale})`;
       if (!coverLayers.has(photo)) photo.style.zIndex = String(order);
       photo.style.setProperty("--depth", opacity.toFixed(2));

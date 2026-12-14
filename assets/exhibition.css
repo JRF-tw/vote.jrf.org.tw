@@ -245,6 +245,7 @@ body[data-page="home"] footer { border-top: 1px solid var(--line); }
   display: none; flex: none; width: 24px; height: 24px;
 }
 .is-saved > .exhibit-picked, .is-saved > .exhibit-topic-news-thumb > .exhibit-picked { display: block; }
+.sphere-position[data-opening-photo] .sphere-photo > .sphere-picked { display: none; }
 
 .exhibit-folder {
   display: flex; align-items: center; gap: 8px; min-height: 52px; padding: 5px 10px;
