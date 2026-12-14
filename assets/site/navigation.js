@@ -111,7 +111,8 @@ export function createSite({ config, data, media, tags, now }) {
     if (ev.target.closest("[data-exhibit-jump]")) {
       ev.preventDefault();
       if (currentPage !== "home") go("home");
-      jumpToExhibition(ev.detail === 0);
+      // Firefox can report detail 1 for keyboard clicks with an empty pointer type.
+      jumpToExhibition(ev.detail === 0 || ev.pointerType === "");
       return;
     }
     const toggle = ev.target.closest("[data-toggle-tags]");

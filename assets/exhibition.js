@@ -15,7 +15,7 @@ function markup({ events, tags, year, announce, max, esc, firstKey, monthLabel, 
   }
   const topicEntries = new Map(tags.map(tag => [tag, events.filter(event => tagsOf(event).includes(tag))]));
   return `
-    <div class="exhibit-journey" data-sc-act="pin" data-sc-span="4.15">
+    <div class="exhibit-journey" data-sc-act="pin" data-sc-span="3.65">
       <div class="exhibit-stage" data-sc-stage>
         <div class="exhibit-depth" aria-hidden="true"></div>
         <section class="exhibit-curtain" aria-labelledby="exhibit-title">
@@ -28,28 +28,22 @@ function markup({ events, tags, year, announce, max, esc, firstKey, monthLabel, 
       <div class="wrap">
         <div class="exhibit-hero-grid">
           <div class="exhibit-intro">
-            <h2 class="exhibit-callout" id="exhibit-callout"><span>開始回顧，</span><span>圈出你心中的</span><span class="exhibit-callout-ring">年度大事</span></h2>
-            <p class="exhibit-lead">看完今年發生的事，哪幾件讓你印象最深、<br class="exhibit-desktop">覺得影響最大？</p>
+            <h2 class="exhibit-callout" id="exhibit-callout"><span>新聞會過去，</span><span>但重要的事</span><span class="exhibit-title-underline">不該被遺忘</span></h2>
+            <p class="exhibit-lead">${events.length} 個司法新聞，${max} 個你的選擇。<br>一起回顧這一年讓我們在乎的事，<br>讓改變可以持續發生。</p>
+            <a class="btn exhibit-hero-start" href="#exhibition" data-exhibit-jump>開始回顧與票選 <span aria-hidden="true">↓</span></a>
           </div>
           <div class="exhibit-cover" aria-hidden="true"><div class="cover-reticle"></div></div>
         </div>
-        <div class="exhibit-scroll-cue" role="img" aria-label="下滑探索">
-          <svg aria-hidden="true" focusable="false" width="24" height="24" viewBox="0 0 24 24" fill="none">
-            <path d="M12 4v16m-6-6 6 6 6-6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-          </svg>
-        </div>
+        <ol class="exhibit-guide" role="list" aria-label="票選方式">
+          <li><span class="exhibit-guide-number" aria-hidden="true">1</span><div><b>回顧</b><p>瀏覽今年的司法大事，想知道更多就點開完整版。</p></div></li>
+          <li><span class="exhibit-guide-number" aria-hidden="true">2</span><div><b>圈選</b><p>把覺得重要的事件加入資料夾，送出前選定 ${max} 件。</p></div></li>
+          <li><span class="exhibit-guide-number" aria-hidden="true">3</span><div><b>分享結果</b><p>儲存你的專屬圖卡並分享出去，讓更多人來投票</p></div></li>
+        </ol>
       </div>
     </section>
-    <section class="exhibition" id="exhibition" aria-labelledby="exhibition-title">
+    <section class="exhibition" id="exhibition" aria-label="探索司法大事">
       <div class="wrap">
         <div class="exhibit-heading">
-          <div class="exhibit-orientation"><h2 id="exhibition-title">探索<span class="exhibit-title-underline">司法大事</span></h2>
-          <p class="exhibit-hint">用滾輪或拖曳轉動新聞球，點照片讀完整事件。</p>
-          <ol class="exhibit-guide" role="list">
-            <li><span class="exhibit-guide-number" aria-hidden="true">1</span><div><b>回顧</b><p>瀏覽今年的司法大事，想知道更多就點開完整版。</p></div></li>
-            <li><span class="exhibit-guide-number" aria-hidden="true">2</span><div><b>圈選</b><p>把覺得重要的事件加入資料夾，送出前選定 ${max} 件。</p></div></li>
-            <li><span class="exhibit-guide-number" aria-hidden="true">3</span><div><b>儲存、分享結果</b><p>儲存專屬圖卡並分享到限時動態，大家的選擇會在 ${announce} 一起公布。</p></div></li>
-          </ol></div>
           <div class="exhibit-view">
             <button type="button" id="exhibit-view-toggle" aria-expanded="false" aria-controls="exhibit-view-options">
               <span>切換瀏覽模式</span>${dropdownChevron}

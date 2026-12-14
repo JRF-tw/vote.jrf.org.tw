@@ -67,23 +67,20 @@ function mount(root, sphere, changeReady) {
     topbar.inert = next < .18;
     move("--intro-title", reveal(.071, .165, .47, .59));
     move("--intro-lead", reveal(.105, .255, .48, .60));
-    const scrollCue = reveal(.24, .36, .49, .61);
-    move("--scroll-cue-in", scrollCue);
-    stage.classList.toggle("exhibit-scroll-cue-visible", scrollCue > 0);
+    move("--intro-start", reveal(.18, .25, .48, .59));
     move("--departure", depart);
     move("--depth-shift", arrival);
     move("--depth-opacity", reveal(.07, .31, .49, .61) + arrival);
     move("--cover-ring", reveal(.18, .33, .47, .59));
-    move("--guide-one", reveal(.625, .675, .735, .835));
-    move("--guide-two", reveal(.655, .705, .745, .845));
-    move("--guide-three", reveal(.685, .735, .755, .855));
-    move("--orientation-in", reveal(.605, .655, .73, .85));
+    move("--guide-one", reveal(.20, .27, .48, .60));
+    move("--guide-two", reveal(.225, .295, .49, .61));
+    move("--guide-three", reveal(.25, .32, .50, .62));
     move("--controls-in", ease(range(next, .865, .96)));
     const folder = ease(range(next, .87, .96));
     move("--folder-in", folder);
     move("--folder-pop", Math.sin(Math.PI * folder) * .21);
     move("--ring-in", arrival);
-    intro.inert = next < .28 || next > .52;
+    intro.inert = next < .22 || next > .53;
     if (ready !== goingLive) {
       setReady(goingLive);
       measure();
@@ -121,7 +118,7 @@ function mount(root, sphere, changeReady) {
     }
 
     setReady(false);
-    world.dataset.scSpan = world.clientWidth <= 700 ? "4.4" : "4.9";
+    world.dataset.scSpan = world.clientWidth <= 700 ? "3.35" : "3.65";
     engine = window.ScrollCraft.mount(root);
     measure();
     paint(true);
