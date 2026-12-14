@@ -47,7 +47,7 @@ function markup({ events, tags, year, announce, pickRange, esc, firstKey, monthL
         <section class="exhibit-curtain" aria-labelledby="exhibit-title">
           <div class="wrap">
             <h1 id="exhibit-title">年度司法 <span>大事紀</span></h1>
-            <p><span>${year}</span> 發生哪些司法大事？<br>馬上選出你心中的年度司法新聞！</p>
+            <p>新聞會過去，但重要的事不該被遺忘。</p>
           </div>
           <span class="exhibit-scroll-cue" aria-hidden="true"><span></span><span></span></span>
         </section>
@@ -55,16 +55,15 @@ function markup({ events, tags, year, announce, pickRange, esc, firstKey, monthL
       <div class="wrap">
         <div class="exhibit-hero-grid">
           <div class="exhibit-intro">
-            <h2 class="exhibit-callout" id="exhibit-callout"><span>新聞會過去，</span><span>但重要的事</span><span class="exhibit-title-underline">不該被遺忘</span></h2>
-            <p class="exhibit-lead">${events.length} 個司法新聞，選出你在乎的 ${pickRange} 件。<br>一起回顧這一年讓我們在乎的事，<br>讓改變可以持續發生。</p>
-            <a class="btn exhibit-hero-start" href="#exhibition" data-exhibit-jump>開始回顧與票選 <span aria-hidden="true">↓</span></a>
+            <h2 class="exhibit-callout" id="exhibit-callout"><span>2026 發生哪些司法大事？</span><span class="exhibit-callout-sub">選出你心中的<span class="exhibit-title-underline">年度司法新聞</span></span></h2>
+            <a class="btn exhibit-hero-start" href="#exhibition" data-exhibit-jump>開始回顧與圈選 <span aria-hidden="true">↓</span></a>
           </div>
           <div class="exhibit-cover" aria-hidden="true"><div class="cover-reticle"></div></div>
         </div>
         <ol class="exhibit-guide" role="list" aria-label="票選方式">
-          <li><span class="exhibit-guide-number" aria-hidden="true">1</span><div><b>回顧</b><p>瀏覽今年的司法大事，想知道更多就點開完整版。</p></div></li>
-          <li><span class="exhibit-guide-number" aria-hidden="true">2</span><div><b>圈選</b><p>把覺得重要的事件加入候選清單，送出前選定 ${pickRange} 件。</p></div></li>
-          <li><span class="exhibit-guide-number" aria-hidden="true">3</span><div><b>分享結果</b><p>儲存你的專屬圖卡並分享出去，讓更多人來投票</p></div></li>
+          <li><span class="exhibit-guide-number" aria-hidden="true">1</span><div><b>回顧</b><p>瀏覽今年的司法大事</p></div></li>
+          <li><span class="exhibit-guide-number" aria-hidden="true">2</span><div><b>圈選</b><p>選出你在乎的事件</p></div></li>
+          <li><span class="exhibit-guide-number" aria-hidden="true">3</span><div><b>分享</b><p>將你的專屬圖卡分享出去</p></div></li>
         </ol>
       </div>
     </section>

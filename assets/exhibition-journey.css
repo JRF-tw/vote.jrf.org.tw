@@ -146,6 +146,7 @@ body[data-page="home"] .topbar .brand-title { display: block; }
   line-height: 1.11; letter-spacing: -.065em;
 }
 .exhibit-callout > span { display: block; }
+.exhibit-callout .exhibit-callout-sub { font-size: .62em; line-height: 1.25; letter-spacing: -.03em; }
 .exhibit-flow .exhibit-callout {
   opacity: var(--intro-title);
   transform: translateY(calc(14px * (1 - var(--intro-title)) - 45px * var(--departure)));
