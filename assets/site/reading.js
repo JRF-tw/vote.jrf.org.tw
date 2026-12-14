@@ -55,12 +55,11 @@ export function aboutMarkup(config, deadline, embedded = false) {
             <li>電子郵件只用來核對投票資料，不公開、不另作他用，只有負責統計的司改會同仁看得到，結果公布後刪除。想查詢或刪除自己的資料，請透過司改會官網與我們聯絡。</li>
             <li>圈選到 ${fmtDate(deadline)} 截止，結果在 ${config.announce} 公布。</li>
           </ol></div>
-        <div class="card" style="margin-top:18px"><h2>免責聲明</h2>
+        <div class="card" style="margin-top:18px"><h2>注意事項</h2>
           <ol class="rules">
             <li>事件內容依公開的新聞報導、判決與官方資料整理，反映整理當時的資訊，不是法律意見。</li>
             <li>尚未判決確定的案件，被告依法推定無罪；列入大事紀不代表司改會認定任何人有罪。</li>
-            <li>事件圖片引用自各媒體報導，版權屬原媒體，出處標示於圖片下方；權利人如不同意使用，請與我們聯絡，我們會立即撤下。</li>
-            <li>新聞連結的內容由各媒體負責。</li>
+            <li>事件圖片引用自各媒體報導，版權屬原媒體。</li>
             <li>年度票選結果是參與者自願圈選的統計，不是抽樣民調。</li>
             <li>內容如有錯誤，歡迎透過司改會官網與我們聯絡。</li>
           </ol></div>
