@@ -11,7 +11,8 @@
   --stamp-foreground:var(--accent-pink-foreground);
   --stamp-soft:color-mix(in srgb,var(--stamp) 25%,var(--surface));
   --sun:#FFCB47; --mint:#1E9E86; --jrf:#3A5BD9;
-  --tag-a:#DDE8FF; --tag-b:#FFE7C2; --tag-c:#D8F3EA; --tag-d:#F1E0FF;
+  /* 主題色票以「依主題瀏覽」大卡為準（藍／黑／灰／綠／粉），小標籤使用降彩度版本 */
+  --tone-0:#75A0F6; --tone-1:#2A2A2A; --tone-2:#E4E5DE; --tone-3:var(--accent-lime); --tone-4:var(--accent-pink);
   --font-body:"Noto Sans","Noto Sans TC","Noto Sans CJK TC",sans-serif;
   --max:1120px;
   --chart-color-share:100%;
@@ -24,7 +25,7 @@
   --ink:#E6ECF7;--muted:#ABB8CE;--line:#3C4C64;
   --stamp:var(--accent-lime);--stamp-foreground:var(--stamp);--vote-stamp:var(--accent-lime);
   --sun:#FFCB47;--mint:#237D6A;--jrf:#99B1FF;
-  --tag-a:#243D60;--tag-b:#4D3820;--tag-c:#21443B;--tag-d:#413050;
+  --tone-0:#75A0F6;--tone-1:#2A2A2A;--tone-2:#827C84;--tone-3:#7A785E;--tone-4:#4B2932;
   --chart-color-share:65%;
   color-scheme:dark;
 }
@@ -110,11 +111,12 @@ section{padding:28px 0 56px}
 .tag-filter:hover{border-color:var(--ink)}
 .tag-filter[aria-pressed="true"]{background:var(--tag-dark,var(--ink));border-color:var(--tag-dark,var(--ink));color:#fff}
 .tag-filter:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
-.t-tone-0{background:#DDE8FF;--tag-dark:#244B87}
-.t-tone-1{background:#D8F3EA;--tag-dark:#20634F}
-.t-tone-2{background:#F1E0FF;--tag-dark:#70418A}
-.t-tone-3{background:#FFF0B8;--tag-dark:#795C0B}
-.t-tone-4{background:var(--stamp-soft);--tag-dark:var(--stamp-foreground)}
+/* 小標籤：主題色的淺色版；--tag-dark 為點選時的降彩度深色版。用 :where 限定在小標籤，避免蓋掉大卡（exhibition.css） */
+:where(.tag,.chip).t-tone-0{background:color-mix(in srgb,var(--tone-0) 22%,var(--surface));--tag-dark:color-mix(in srgb,var(--tone-0) 58%,#2A2A2A)}
+:where(.tag,.chip).t-tone-1{background:color-mix(in srgb,var(--tone-1) 20%,var(--surface));--tag-dark:var(--tone-1)}
+:where(.tag,.chip).t-tone-2{background:var(--tone-2);--tag-dark:color-mix(in srgb,var(--tone-2) 38%,#2A2A2A)}
+:where(.tag,.chip).t-tone-3{background:color-mix(in srgb,var(--tone-3) 30%,var(--surface));--tag-dark:color-mix(in srgb,var(--tone-3) 38%,#2A2A2A)}
+:where(.tag,.chip).t-tone-4{background:color-mix(in srgb,var(--tone-4) 30%,var(--surface));--tag-dark:color-mix(in srgb,var(--tone-4) 48%,#2A2A2A)}
 .ev h3{font-size:20px;line-height:1.5;margin:0 0 8px}
 .sum{margin:0 0 14px;color:var(--muted);font-size:16px;line-height:1.85;max-width:46em}
 .sum p,.full p{margin:0 0 1em;text-indent:2em}
@@ -679,11 +681,15 @@ body[data-page="judicial-yuan-survey"] .survey-tooltip,.judicial-yuan-entry .sur
 :root[data-theme="dark"] .ev.repeat{background:#202C3E;border-color:var(--line)}
 :root[data-theme="dark"] .ev.repeat:not(.picked) .ev-pick{background:#263449}
 :root[data-theme="dark"] .repeat-review{color:var(--muted);border-color:var(--line)}
-:root[data-theme="dark"] .t-tone-0{background:var(--tag-a);--tag-dark:#243D60}
-:root[data-theme="dark"] .t-tone-1{background:var(--tag-c);--tag-dark:#21443B}
-:root[data-theme="dark"] .t-tone-2{background:var(--tag-d);--tag-dark:#413050}
-:root[data-theme="dark"] .t-tone-3{background:#483D22;--tag-dark:#483D22}
-:root[data-theme="dark"] .t-tone-4{--tag-dark:var(--surface-2)}
+/* 深色模式小標籤：同主題色壓暗版（--tag-dark 已隨上方淺色規則用深色色票計算）；黑色主題需提亮至灰色才看得見 */
+:root[data-theme="dark"] :where(.tag,.chip).t-tone-0{background:color-mix(in srgb,var(--tone-0) 34%,var(--surface))}
+:root[data-theme="dark"] :where(.tag,.chip).t-tone-1{background:color-mix(in srgb,var(--tone-1) 72%,var(--ink))}
+:root[data-theme="dark"] :where(.tag,.chip).t-tone-2{background:color-mix(in srgb,var(--tone-2) 52%,var(--surface))}
+:root[data-theme="dark"] :where(.tag,.chip).t-tone-3{background:color-mix(in srgb,var(--tone-3) 52%,var(--surface))}
+:root[data-theme="dark"] :where(.tag,.chip).t-tone-4{background:color-mix(in srgb,var(--tone-4) 52%,var(--surface))}
+/* 「依主題瀏覽」大卡維持原本顏色：深色模式下藍、黑兩張卡沿用修改前的深藍／深綠，不隨小標籤色票變更 */
+:root[data-theme="dark"] .exhibit-topic-card.t-tone-0{background:#243D60}
+:root[data-theme="dark"] .exhibit-topic-card.t-tone-1{background:#21443B}
 :root[data-theme="dark"] .tag-filter[aria-pressed="true"]{border-color:var(--sun)}
 :root[data-theme="dark"] dialog::backdrop{background:rgba(0,0,0,.7)}
 :root[data-theme="dark"] .poll.ccu-safety{--safety-ink:var(--ink);--safety-muted:var(--muted);--safety-grid:var(--line);background:var(--surface);border-color:var(--line);border-top-color:color-mix(in srgb,var(--safety-accent) 65%,white)}
