@@ -45,6 +45,34 @@ export function createBallot(config, yearData, byCode, now = () => Date.now()) {
   };
 }
 
+function showEmailCaret(input) {
+  const caret = input.nextElementSibling;
+  if (!caret) return;
+  const track = caret.firstElementChild;
+  let frame, lastScroll;
+
+  function update() {
+    const start = input.selectionStart;
+    const text = input.value.slice(0, start);
+    const selected = start !== input.selectionEnd;
+    const scroll = input.scrollLeft;
+    if (caret.hidden !== selected) caret.hidden = selected;
+    if (track.textContent !== text) track.textContent = text;
+    if (scroll !== lastScroll) {
+      track.style.translate = `${-scroll}px`;
+      lastScroll = scroll;
+    }
+    if (document.activeElement === input && !input.disabled) frame = requestAnimationFrame(update);
+  }
+
+  input.addEventListener("focus", update);
+  input.addEventListener("blur", () => {
+    cancelAnimationFrame(frame);
+    caret.hidden = true;
+    track.textContent = "";
+  });
+}
+
 export function createSubmission({ config, ballot, byCode, onBack, onSent }) {
   const YEAR = config.year;
   const { state: selection } = ballot;
@@ -54,23 +82,27 @@ export function createSubmission({ config, ballot, byCode, onBack, onSent }) {
       <h2>這是你心中的 ${YEAR} 司法大事</h2>
       <ul class="mylist">${selection.picks.map(c => `<li>${STAMP()}<span>${esc(byCode[c].title)}<small>${dateOf(byCode[c])}</small></span></li>`).join("")}</ul>
       <label class="email-field" for="voterEmail">Email</label>
-      <input class="email-input" id="voterEmail" type="text" inputmode="email" autocomplete="email" placeholder="請填寫您的 Email" aria-required="true" aria-describedby="emailHint emailError">
-      <p class="email-hint" id="emailHint">請留下 Email，供司改會核對投票資料。</p>
+      <div class="email-entry" dir="ltr">
+        <input class="email-input" id="voterEmail" type="text" inputmode="email" autocomplete="email" placeholder="請填寫您的 Email" aria-required="true" aria-describedby="emailHint emailError">
+        <span class="email-caret" aria-hidden="true" hidden><span></span></span>
+      </div>
+      <p class="email-hint" id="emailHint">您的 Email 僅用於核對是否重複投票，以及於票選結果公布時寄送通知，不會作為其他用途。若重複提交，將以首次投票結果為準，不會重新計票。</p>
       <p class="email-error" id="emailError" aria-live="polite"></p>
       <p class="draft-note">送出後無法修改。你的選擇會在 ${config.announce} 和司改會的評選一起公布。</p>
       <div class="dlg-actions">
-        <button class="btn btn-primary" id="doSend" disabled>送出我的清單</button>
-        <button class="btn btn-ghost" id="dlgBack">重新篩選</button>
+        <button class="btn btn-primary" id="doSend" disabled>送出我的結果</button>
+        <button class="btn btn-ghost" id="dlgBack">再確認一次</button>
       </div>`);
     $("#dlgBack").onclick = onBack;
-    $("#voterEmail").oninput = () => {
-      const input = $("#voterEmail");
+    const input = $("#voterEmail");
+    input.oninput = () => {
       $("#doSend").disabled = ballot.sending || !input.value.trim();
       input.removeAttribute?.("aria-invalid");
       if ($("#emailError")) $("#emailError").textContent = "";
     };
     $("#doSend").onclick = sendList;
-    $("#voterEmail").focus();
+    showEmailCaret(input);
+    input.focus();
   }
 
   /* ---------- 送出：在網站內填寫 Email，直接傳送到 Google 表單 ---------- */
@@ -119,7 +151,7 @@ export function createSubmission({ config, ballot, byCode, onBack, onSent }) {
       ballot.sending = false;
       input.disabled = false;
       btn.disabled = !input.value.trim();
-      btn.textContent = "送出我的清單";
+      btn.textContent = "送出我的結果";
     }
   }
   return { confirmList, sendList };

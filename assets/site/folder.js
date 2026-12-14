@@ -21,8 +21,8 @@ export function createFolder(ballot, byCode, confirmList, scrollToResult) {
           ${canEdit ? `<button class="pick-remove folder-remove" type="button" data-folder-remove="${esc(code)}" aria-label="移除 ${esc(event.title)}">移除</button>` : ""}</li>`;
       }).join("")}</ul>` : `<p>讀到覺得重要的事件時，點「加入候選清單」就會出現在這裡。</p>`}
       <div class="dlg-actions">
-        ${canEdit ? `<button type="button" class="btn btn-primary" id="folderSubmit" ${ballot.hasValidPickCount ? "" : "disabled"}>送出我的清單</button>` : ""}
-        <button type="button" class="btn btn-ghost" id="folderClose">${selection.sent ? "查看我的結果" : "回到新聞球"}</button>
+        ${canEdit ? `<button type="button" class="btn btn-primary" id="folderSubmit" ${ballot.hasValidPickCount ? "" : "disabled"}>下一步</button>` : ""}
+        <button type="button" class="btn btn-ghost" id="folderClose">${selection.sent ? "查看我的結果" : "返回瀏覽"}</button>
       </div>`);
     if (canEdit) $("#folderSubmit").onclick = confirmList;
     $("#folderClose").onclick = () => {
