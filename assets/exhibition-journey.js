@@ -56,7 +56,7 @@ function mount(root, sphere, changeReady) {
     const goingLive = next >= readyAt;
     const move = (name, value) => stage.style.setProperty(name, value.toFixed(4));
     const depart = ease(range(next, .47, .60));
-    const arrival = ease(range(next, .72, .95));
+    const arrival = ease(range(next, .52, .95));
     const reveal = (start, end, exitStart, exitEnd) =>
       Math.min(ease(range(next, start, end)), 1 - ease(range(next, exitStart, exitEnd)));
     move("--curtain-lift", ease(range(next, 0, .115)));

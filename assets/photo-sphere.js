@@ -83,25 +83,29 @@ function mount(surface, initialAngles = { pitch: -.12, yaw: .24 }) {
         const direction = index % 2 ? 1 : -1;
         const fromX = direction * (opening.viewportWidth * .66 + stagger * 68);
         const fromY = (stagger - .5) * opening.viewportHeight * 1.35;
-        if (formation < .70) {
-          // Only the opening photographs enter here. They depart in separate directions.
+        const departureEnd = .57 + stagger * .035;
+        if (cover && formation < departureEnd) {
           const arrive = ease(formation, .14 + stagger * .14, .26 + stagger * .13);
-          const depart = ease(formation, .46 + stagger * .03, .57 + stagger * .035);
-          const centerX = opening.x + (cover?.[0] || 0) * opening.width;
-          const centerY = opening.y + (cover?.[1] || 0) * opening.height;
+          const depart = ease(formation, .46 + stagger * .03, departureEnd);
+          const [offsetX, offsetY, coverScale] = cover;
+          const centerX = opening.x + offsetX * opening.width;
+          const centerY = opening.y + offsetY * opening.height;
           sceneX = centerX + (1 - arrive) * direction * opening.width * .23 + depart * fromX;
           sceneY = centerY + (1 - arrive) * opening.height * .30 + depart * fromY;
-          scale = (cover?.[2] || 1) * (opening.compact ? .79 : 1) * (.82 + arrive * .18 + depart * .1);
-          opacity = cover ? arrive * (1 - depart) : 0;
+          scale = coverScale * (opening.compact ? .79 : 1) * (.82 + arrive * .18 + depart * .1);
+          opacity = arrive * (1 - depart);
           turn = 0;
           order += 210;
         } else {
-          const t = ease(formation, .72 + stagger * .11, .91 + stagger * .045);
+          // Let the other photos enter before the opening group has fully cleared.
+          const arrivalStart = cover ? departureEnd : .45 + stagger * .09;
+          const t = ease(formation, arrivalStart, .91 + stagger * .045);
           const arc = Math.sin(Math.PI * t);
-          sceneX = fromX + (sceneX - fromX) * t;
+          const entryX = direction * (opening.viewportWidth * .52 + stagger * 28);
+          sceneX = entryX + (sceneX - entryX) * t;
           sceneY = fromY + (sceneY - fromY) * t - arc * radius * .23;
           scale = scale * (.60 + .40 * t);
-          opacity *= clamp(t * 1.6);
+          opacity *= ease(formation, arrivalStart, arrivalStart + .16);
           roll = direction * (1 - t) * 52;
         }
       }

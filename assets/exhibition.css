@@ -80,10 +80,10 @@ body[data-page="home"] footer { border-top: 1px solid var(--line); }
   font-size: clamp(15px, 1.4vw, 22px); line-height: 1.5;
 }
 .exhibit-hero-start {
-  display: inline-flex; justify-content: center; align-items: center; gap: .55em;
-  inline-size: min(100%, 29rem); padding: 8px 16px;
-  color: var(--bg); background: var(--ink); border-color: var(--ink);
-  font-size: clamp(16px, 1.55vw, 24px); font-weight: 800; line-height: 1.4;
+  display: inline-flex; justify-content: center; align-items: center; gap: 16px;
+  max-inline-size: 100%; padding: 8px 16px;
+  color: var(--ex-accent-ink); background: var(--ex-accent); border-color: var(--ex-accent);
+  font-size: clamp(16px, 1.35vw, 18px); font-weight: 700; line-height: 1.4;
 }
 .exhibit-hero-start span { font-size: 1.15em; }
 .exhibit-cover {
