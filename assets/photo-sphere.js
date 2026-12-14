@@ -13,6 +13,12 @@ const ease = (value, start, end) => {
   return t * t * (3 - 2 * t);
 };
 
+function coverLayersOverlap(a, b) {
+  const gap = 10;
+  return Math.abs(a.x - b.x) < a.halfWidth + b.halfWidth + gap &&
+    Math.abs(a.y - b.y) < a.halfHeight + b.halfHeight + gap;
+}
+
 function mount(surface, initialAngles = { pitch: -.12, yaw: .24 }) {
   const photos = [...surface.querySelectorAll(".sphere-position")];
   const ring = surface.querySelector(".sphere-rings");
@@ -36,8 +42,35 @@ function mount(surface, initialAngles = { pitch: -.12, yaw: .24 }) {
   let targetPitch = pitch, targetYaw = yaw, radius = 0, frame = 0, drag, suppressClick = false;
   let hoverPitch = 0, hoverYaw = 0;
   let touchTitles = touch.matches, centerPhoto;
-  let lastCoverFrame;
+  let lastCoverFrame, coverWidth = 0, coverHeight = 0;
+  let coverOrder = [];
   surface.classList.toggle("touch-titles", touchTitles);
+
+  function stackCoverPhotos(layers) {
+    coverOrder = coverOrder.filter(photo => layers.has(photo));
+    for (const [photo, layer] of layers) {
+      if (coverOrder.includes(photo)) continue;
+      const ahead = coverOrder.findIndex(other => layers.get(other).depth > layer.depth);
+      coverOrder.splice(ahead === -1 ? coverOrder.length : ahead, 0, photo);
+    }
+
+    // Swap only adjacent, separated photos so an overlapping pair keeps its
+    // relative order even when a third photo moves between their depths.
+    for (let i = 1; i < coverOrder.length; i++) {
+      const photo = coverOrder[i];
+      const layer = layers.get(photo);
+      let j = i;
+      while (j > 0) {
+        const behind = coverOrder[j - 1];
+        const other = layers.get(behind);
+        if (other.depth <= layer.depth || coverLayersOverlap(other, layer)) break;
+        coverOrder[j] = behind;
+        j--;
+      }
+      coverOrder[j] = photo;
+    }
+    coverOrder.forEach((photo, index) => { photo.style.zIndex = String(310 + index); });
+  }
 
   function draw(now) {
     frame = 0;
@@ -61,6 +94,7 @@ function mount(surface, initialAngles = { pitch: -.12, yaw: .24 }) {
     const showCenterTitle = touchTitles && formation >= .96 && !surface.inert && !surface.hidden;
     const animateCover = !document.hidden && !motion.matches;
     const coverStep = animateCover && lastCoverFrame !== undefined ? Math.min(now - lastCoverFrame, 50) : 0;
+    const coverLayers = new Map();
     let coverMoving = false;
     let frontPhoto, frontDepth = -Infinity;
     points.forEach(([x, y, z], index) => {
@@ -82,7 +116,7 @@ function mount(surface, initialAngles = { pitch: -.12, yaw: .24 }) {
       let opacity = .50 + (depth + 1) * .25;
       let turn = side * 8;
       let roll = 0;
-      let order = Math.round((depth + 1) * 100 + 1);
+      const order = Math.round((depth + 1) * 100 + 1);
       if (formation < .96 && opening) {
         const cover = openingPhotos.get(photo.dataset.event);
         const stagger = ((index * 11) % 19) / 19;
@@ -113,7 +147,12 @@ function mount(surface, initialAngles = { pitch: -.12, yaw: .24 }) {
           scale = coverScale * (opening.compact ? .79 : 1) * (.82 + arrive * .18 + depart * .1) * (1 + coverDepth * .30);
           opacity = arrive * (1 - depart) * (.85 + coverDepth * .16);
           turn = 0;
-          order = 311 + Math.round(100 * coverDepth);
+          if (opacity > 0) {
+            coverLayers.set(photo, {
+              x: sceneX, y: sceneY, depth: coverDepth,
+              halfWidth: coverWidth * scale / 2, halfHeight: coverHeight * scale / 2
+            });
+          }
         } else {
           // Let the other photos enter before the opening group has fully cleared.
           const arrivalStart = cover ? departureEnd : .45 + stagger * .09;
@@ -128,12 +167,13 @@ function mount(surface, initialAngles = { pitch: -.12, yaw: .24 }) {
         }
       }
       photo.style.transform = `translate3d(${sceneX}px,${sceneY}px,0) translate(-50%,-50%) rotate(${roll}deg) scale(${scale})`;
-      photo.style.zIndex = String(order);
+      if (!coverLayers.has(photo)) photo.style.zIndex = String(order);
       photo.style.setProperty("--depth", opacity.toFixed(2));
       photo.style.setProperty("--photo-turn", `${turn}deg`);
       const tipSide = side < -.35 ? "left" : side > .35 ? "right" : "middle";
       if (photo.dataset.tipSide !== tipSide) photo.dataset.tipSide = tipSide;
     });
+    if (coverLayers.size || coverOrder.length) stackCoverPhotos(coverLayers);
     if (frontPhoto !== centerPhoto) {
       centerPhoto?.removeAttribute("data-center-title");
       frontPhoto?.setAttribute("data-center-title", "");
@@ -196,8 +236,9 @@ function mount(surface, initialAngles = { pitch: -.12, yaw: .24 }) {
     ringSize = ring.offsetWidth;
     fullRadius = Math.min(width * .70, height * .78);
     // Leave room for the enlarged foreground tile and its neighbors.
-    const tile = photos[0]?.offsetWidth || 0;
-    topicFit = Math.max(32, Math.min(width / 2 - tile * .76, height / 2 - tile * .48) * .90);
+    coverWidth = photos[0]?.offsetWidth || 0;
+    coverHeight = photos[0]?.offsetHeight || 0;
+    topicFit = Math.max(32, Math.min(width / 2 - coverWidth * .76, height / 2 - coverWidth * .48) * .90);
     if (!radius) radius = fullRadius * sphereScale;
     schedule();
   });
