@@ -36,7 +36,7 @@ function markup({ events, tags, year, announce, max, esc, firstKey, monthLabel, 
         </div>
         <ol class="exhibit-guide" role="list" aria-label="票選方式">
           <li><span class="exhibit-guide-number" aria-hidden="true">1</span><div><b>回顧</b><p>瀏覽今年的司法大事，想知道更多就點開完整版。</p></div></li>
-          <li><span class="exhibit-guide-number" aria-hidden="true">2</span><div><b>圈選</b><p>把覺得重要的事件加入資料夾，送出前選定 ${max} 件。</p></div></li>
+          <li><span class="exhibit-guide-number" aria-hidden="true">2</span><div><b>圈選</b><p>把覺得重要的事件加入候選清單，送出前選定 ${max} 件。</p></div></li>
           <li><span class="exhibit-guide-number" aria-hidden="true">3</span><div><b>分享結果</b><p>儲存你的專屬圖卡並分享出去，讓更多人來投票</p></div></li>
         </ol>
       </div>

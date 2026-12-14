@@ -18,8 +18,8 @@ export function createFolder(ballot, byCode, confirmList, scrollToResult) {
         const event = byCode[code], thumb = eventThumbnail(event);
         return `<li><button class="folder-item" type="button" data-open="${esc(code)}" data-folder-item>
           ${thumb ? `<img src="${esc(thumb)}" alt="" width="72" height="48">` : ""}<span>${esc(event.title)}</span></button>
-          ${canEdit ? `<button class="folder-remove" type="button" data-folder-remove="${esc(code)}" aria-label="移除 ${esc(event.title)}">移除</button>` : ""}</li>`;
-      }).join("")}</ul>` : `<p>讀到覺得重要的事件時，點「加入資料夾」就會出現在這裡。</p>`}
+          ${canEdit ? `<button class="pick-remove folder-remove" type="button" data-folder-remove="${esc(code)}" aria-label="移除 ${esc(event.title)}">移除</button>` : ""}</li>`;
+      }).join("")}</ul>` : `<p>讀到覺得重要的事件時，點「加入候選清單」就會出現在這裡。</p>`}
       <div class="dlg-actions">
         ${canEdit ? `<button type="button" class="btn btn-primary" id="folderSubmit" ${count !== maxPicks ? "disabled" : ""}>送出我的清單</button>` : ""}
         <button type="button" class="btn btn-ghost" id="folderClose">${selection.sent ? "查看我的結果" : "回到新聞球"}</button>

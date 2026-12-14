@@ -1,4 +1,4 @@
-import { $, esc } from "./ui.js";
+import { $, esc, STAMP } from "./ui.js";
 import { openDialog } from "./dialog.js";
 import { dateOf, fmtD } from "./event-dates.js";
 
@@ -18,6 +18,7 @@ export function createEventDetail({ data, yearData, devPreview, ballot, eventMar
     const origin = trigger?.getBoundingClientRect();
     const canPick = detailsYear === yearData && ballot.editable;
     const on = selection.picks.includes(code);
+    const pickLabel = on ? "移除" : exhibit ? "加入候選清單" : "圈選";
     openDialog(`
       <div class="d-meta">${tagsHTML(event, exhibit ? "detail" : false, exhibit?.snapshot().tag)}<span>${dateOf(event)}</span></div>
       <h2 class="d-title">${esc(event.title)}</h2>
@@ -31,16 +32,30 @@ export function createEventDetail({ data, yearData, devPreview, ballot, eventMar
           <span class="h">${esc(n.title)}</span><span class="media" style="${mediaStyle(n.media)}">${esc(n.media)}</span>
         </${n.url ? "a" : "div"}></li>`).join("")}</ol>
       <div class="dlg-actions" style="margin-top:24px">
-        ${canPick ? `<button class="btn ${on ? "btn-ghost" : "btn-primary"}" id="dlgPick">${exhibit ? (on ? "移出資料夾" : "加入資料夾") : (on ? "取消圈選" : "圈選")}</button>` : ""}
+        ${canPick ? `<span class="detail-pick-action">
+          <button type="button" class="btn ${on ? "pick-remove" : "btn-primary"}" id="dlgPick">${pickLabel}</button>
+          ${exhibit && !on ? `<span class="detail-pick-stamp" id="dlgPickStamp" hidden>${STAMP()}</span>` : ""}
+        </span>` : ""}
         <button class="btn btn-ghost" id="dlgBack">${fromFolder ? "返回資料夾" : "關閉"}</button>
       </div>`);
     $("#dlgBack").onclick = fromFolder ? openFolder : () => $("#dlg").close();
-    const pb = $("#dlgPick");
-    if (pb) pb.onclick = () => {
+    const pickButton = $("#dlgPick");
+    if (pickButton) pickButton.onclick = async () => {
+      if (pickButton.disabled || !ballot.editable) return;
+      pickButton.disabled = true;
       togglePick(code);
+      const added = !on && selection.picks.includes(code);
+      const stamp = added && exhibit ? $("#dlgPickStamp") : null;
+      if (stamp) {
+        stamp.hidden = false;
+        const animations = stamp.getAnimations();
+        if (animations.length) await Promise.allSettled(animations.map(animation => animation.finished));
+      }
+      const dialog = $("#dlg");
+      if (!dialog.open || !pickButton.isConnected) return;
       if (fromFolder) openFolder();
-      else $("#dlg").close();
-      if (!on && selection.picks.includes(code)) getExhibit()?.file(event, origin);
+      else dialog.close();
+      if (added) getExhibit()?.file(event, origin);
     };
   }
 
