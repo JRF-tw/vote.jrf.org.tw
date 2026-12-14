@@ -232,6 +232,24 @@ body[data-page="home"] .topbar .brand-title { display: block; }
 .exhibit-static .exhibition { border: 0; background: none; }
 .exhibit-static .exhibit-gallery { border: 0; overflow: clip; }
 
+@media (width > 700px) {
+  .exhibit-flow .exhibit-gallery {
+    --folder-right-offset: max(0px, calc(var(--ex-gutter) - 20px));
+  }
+  .exhibit-flow .exhibit-gallery:has(> :is(.exhibit-months, .exhibit-topics):not([hidden])) > .exhibit-folder {
+    right: calc(-1 * var(--folder-right-offset));
+  }
+  .exhibit-flow :is(.exhibit-months, .exhibit-topics) {
+    right: max(110px, 11vw, calc(13rem - var(--folder-right-offset)));
+  }
+  .exhibit-static .exhibit-gallery:has(> :is(.exhibit-months, .exhibit-topics):not([hidden])) {
+    display: grid; grid-template-columns: minmax(0, 1fr) max-content; column-gap: 16px;
+  }
+  .exhibit-static .exhibit-gallery:has(> :is(.exhibit-months, .exhibit-topics):not([hidden])) > .exhibit-folder {
+    align-self: end; margin: 0;
+  }
+}
+
 .exhibit-more {
   position: relative; overflow: clip; padding: clamp(62px, 11vw, 155px) 0;
   background: radial-gradient(ellipse at bottom, color-mix(in srgb,var(--ex-accent) 5%, transparent), transparent 56%);
