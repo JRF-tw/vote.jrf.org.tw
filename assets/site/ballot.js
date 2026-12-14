@@ -26,7 +26,10 @@ export function createBallot(config, yearData, byCode, now = () => Date.now()) {
   }
 
   return {
-    state: selection, closed, deadline, hasEnded, maxPicks: config.maxPicks,
+    state: selection, closed, deadline, hasEnded, minPicks: config.minPicks, maxPicks: config.maxPicks,
+    get hasValidPickCount() {
+      return selection.picks.length >= config.minPicks && selection.picks.length <= config.maxPicks;
+    },
     sending: false,
     get editable() { return !selection.sent && !closed && !this.sending; },
     toggle(code) {
@@ -46,7 +49,7 @@ export function createSubmission({ config, ballot, byCode, onBack, onSent }) {
   const YEAR = config.year;
   const { state: selection } = ballot;
   function confirmList() {
-    if (selection.sent || ballot.sending || selection.picks.length !== config.maxPicks) return;
+    if (selection.sent || ballot.sending || !ballot.hasValidPickCount) return;
     openDialog(`
       <h2>這是你心中的 ${YEAR} 司法大事</h2>
       <ul class="mylist">${selection.picks.map(c => `<li>${STAMP()}<span>${esc(byCode[c].title)}<small>${dateOf(byCode[c])}</small></span></li>`).join("")}</ul>
@@ -73,10 +76,9 @@ export function createSubmission({ config, ballot, byCode, onBack, onSent }) {
   /* ---------- 送出：在網站內填寫 Email，直接傳送到 Google 表單 ---------- */
   const form = config.googleForm || {};
   async function sendList() {
-    if (ballot.sending || selection.sent) return;
+    if (ballot.sending || selection.sent || !ballot.hasValidPickCount) return;
     const input = $("#voterEmail");
     const email = input.value.trim();
-    if (selection.picks.length !== config.maxPicks) return;
     if (!email) {
       $("#doSend").disabled = true;
       input.focus();

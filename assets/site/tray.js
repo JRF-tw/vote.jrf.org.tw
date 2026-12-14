@@ -1,6 +1,8 @@
 import { $, esc } from "./ui.js";
 
-export function createTray({ state: selection, closed, maxPicks }, byCode) {
+export function createTray(ballot, byCode) {
+  const { state: selection, closed, minPicks, maxPicks } = ballot;
+
   function trayLayout(count = selection.picks.length) {
     const slots = $("#traySlots"), css = getComputedStyle(slots);
     const width = slots.clientWidth;
@@ -8,35 +10,37 @@ export function createTray({ state: selection, closed, maxPicks }, byCode) {
     const small = parseFloat(css.getPropertyValue("--tray-small-size")) || 32;
     const gap = parseFloat(css.gap) || 8;
     const perRow = size => Math.max(1, Math.floor((width + gap) / (size + gap)));
-    const normalColumns = perRow(normal), capacity = perRow(small) * 2;
+    const normalColumns = perRow(normal);
     const compact = count > normalColumns;
-    const columns = compact ? Math.max(perRow(small), Math.ceil(count / 2)) : normalColumns;
-    return { capacity, columns, size: compact ? Math.min(small, (width - gap * (columns - 1)) / columns) : normal,
+    const columns = compact ? perRow(small) : normalColumns;
+    return { columns, size: compact ? small : normal, scrollable: count > columns * 2,
       displaySlots: Math.max(count, Math.min(10, normalColumns)) };
   }
 
   function renderTray() {
     const n = selection.picks.length, max = maxPicks, over = n > max;
-    const { columns, size, displaySlots } = trayLayout(n);
-    $("#traySlots").style.setProperty("--tray-size", `${size}px`);
-    $("#traySlots").style.setProperty("--tray-columns", columns);
+    const { columns, size, displaySlots, scrollable } = trayLayout(n);
+    const slots = $("#traySlots");
+    slots.style.setProperty("--tray-size", `${size}px`);
+    slots.style.setProperty("--tray-columns", columns);
+    slots.classList.toggle("scrollable", scrollable);
     let html = selection.picks.map((c, i) => `<span class="pick-wrap">
-        <button class="pick-chip ${i >= max ? "extra" : ""}" data-unpick="${c}" aria-label="取消圈選 ${c}：${esc(byCode[c].title)}">${c}</button>
-        <span class="tip"><button class="tip-box" data-open="${c}"><span class="tt">${esc(byCode[c].title)}</span><small>點標題看完整回顧，點編號取消圈選</small></button></span>
+        <button class="pick-chip ${i >= max ? "extra" : ""}" data-unpick="${c}" aria-label="取消圈選 ${c}：${esc(byCode[c].title)}" ${scrollable ? `title="${esc(byCode[c].title)}"` : ""}>${c}</button>
+        ${scrollable ? "" : `<span class="tip"><button class="tip-box" data-open="${c}"><span class="tt">${esc(byCode[c].title)}</span><small>點標題看完整回顧，點編號取消圈選</small></button></span>`}
       </span>`).join("");
     for (let i = n; i < displaySlots; i++) {
       const slotType = i < max ? "available" : "preview";
       html += `<span class="tray-slot ${slotType}" aria-label="${slotType === "available" ? "可投票空格" : "示意空格，不列入投票"}"></span>`;
     }
-    $("#traySlots").innerHTML = html;
+    slots.innerHTML = html;
     const number = value => `<span class="tray-number">${value}</span>`;
     $("#trayText").innerHTML = n === 0
-      ? `<b>我的年度大事</b><br>讀到覺得重要的事件，就在右邊蓋章`
+      ? `<b>我的年度大事</b><br>圈選 ${minPicks}～${max} 件即可送出`
       : over
-        ? `<b class="warn">已圈 ${number(n)} 件</b><br>送出需要剛好 ${number(max)} 件，請再取消 ${number(n - max)} 件`
-        : `<b>已圈 ${number(n)} 件</b><br>${n < max ? `還可以再圈 ${number(max - n)} 件才能送出` : "圈滿了！完成你的年度大事清單吧"}`;
+        ? `<b class="warn">已圈 ${number(n)} 件</b><br>請取消 ${number(n - max)} 件再送出`
+        : `<b>已圈 ${number(n)} 件</b><br>可以送出你的清單`;
     $("#tray").classList.toggle("over", over);
-    $("#submitBtn").disabled = n !== max;
+    $("#submitBtn").disabled = !ballot.hasValidPickCount;
     $("#tray").classList.toggle("hide", selection.sent || closed);
     $("#tray").inert = selection.sent || closed;
   }

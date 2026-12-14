@@ -49,7 +49,7 @@ function groupTimeline(events) {
   return [...months.values()];
 }
 
-export function createReview({ year: YEAR, maxPicks, closed, state: selection, catalog, eventMarkup, tags }) {
+export function createReview({ year: YEAR, pickRange, closed, state: selection, catalog, eventMarkup, tags }) {
   const { events, byCode, tagsOf, tagCounts, rankedTags, tagClass } = catalog;
   const { tagsHTML, hasPic, imgBtn, mediaStyle, paras } = eventMarkup;
   let months;
@@ -92,7 +92,7 @@ export function createReview({ year: YEAR, maxPicks, closed, state: selection, c
     main(`
       <div class="wrap page-head">
         <h1 class="page-title">票選${YEAR}年司法大事</h1>
-        <p class="page-sub">依時間順序回顧今年的 ${events.length} 件司法大事。讀到覺得重要的，就在右邊蓋個章，最後選出最重要的 ${maxPicks} 件送出。</p>
+        <p class="page-sub">依時間順序回顧今年的 ${events.length} 件司法大事。讀到覺得重要的，就在右邊蓋個章，最後選出 ${pickRange} 件送出。</p>
       </div>
       <section style="padding-top:24px"><div class="wrap">
         ${notice}

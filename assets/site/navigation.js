@@ -1,4 +1,4 @@
-import { $, esc, STAMP, toast } from "./ui.js";
+import { $, esc, STAMP } from "./ui.js";
 import { renderChrome } from "./shell.js";
 import { openDialog } from "./dialog.js";
 import { firstKey, monthLabel } from "./event-dates.js";
@@ -20,7 +20,8 @@ export function createSite({ config, data, media, tags, now }) {
   const ballot = createBallot(config, yearData, byCode, now);
   const selection = ballot.state;
   const eventMarkup = createEventMarkup(config.devPreview, media, catalog);
-  const review = createReview({ year: YEAR, maxPicks: config.maxPicks, closed: ballot.closed, state: selection, catalog, eventMarkup, tags });
+  const pickRange = `${ballot.minPicks}～${ballot.maxPicks}`;
+  const review = createReview({ year: YEAR, pickRange, closed: ballot.closed, state: selection, catalog, eventMarkup, tags });
   const tray = createTray(ballot, byCode);
   let currentPage = "home";
   let exhibit, exhibitState;
@@ -162,7 +163,7 @@ export function createSite({ config, data, media, tags, now }) {
 
   function pageHome() {
     main(gallery.markup({
-      events, tags: rankedTags, year: YEAR, announce: config.announce, max: config.maxPicks,
+      events, tags: rankedTags, year: YEAR, announce: config.announce, pickRange,
       esc, firstKey, monthLabel: date => monthLabel(date, YEAR), stamp: STAMP, tagClass, tagsOf
     }));
     exhibit = gallery.mount($("#main"), {
@@ -175,9 +176,6 @@ export function createSite({ config, data, media, tags, now }) {
 
   function togglePick(code) {
     if (!ballot.editable) return;
-    if (currentPage === "review" && !selection.picks.includes(code) && selection.picks.length >= tray.layout().capacity) {
-      return toast("圈選清單的兩列已滿，請先取消部分事件再新增");
-    }
     ballot.toggle(code);
     review.updatePick(code);
     if (currentPage === "review") tray.render();

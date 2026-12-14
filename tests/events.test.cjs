@@ -310,33 +310,36 @@ test('missing news URLs, image credits, images and full reviews use supported fa
   assert.ok(html.includes('<p>以摘要作為回顧</p>'));
 });
 
-test('tray shrinks circles into two rows and rejects new picks at its visible capacity', () => {
+test('review tray accepts every pick and enables submission only for one through seven', () => {
   const { test: app, element, events } = setup();
   element('#traySlots').clientWidth = 208;
   app.go('review');
   const normal = app.trayLayout();
   assert.equal(normal.columns, 4);
   assert.equal(normal.size, 42);
-  assert.equal(normal.capacity, 10);
-  for (const event of events.slice(0, 10)) app.togglePick(event.code);
+  assert.equal(element('#submitBtn').disabled, true);
+  app.togglePick(events[0].code);
+  assert.equal(element('#submitBtn').disabled, false);
+  for (const event of events.slice(1, 7)) app.togglePick(event.code);
+  assert.equal(element('#submitBtn').disabled, false);
+  app.togglePick(events[7].code);
+  assert.equal(element('#submitBtn').disabled, true);
+  for (const event of events.slice(8)) app.togglePick(event.code);
   const compact = app.trayLayout();
   assert.equal(compact.size, 32);
   assert.equal(compact.columns, 5);
-  assert.equal(Math.ceil(app.st.picks.length / compact.columns), 2);
-  assert.match(element('#trayText').innerHTML, /已圈 <span class="tray-number">10<\/span> 件/);
-  app.togglePick(events[10].code);
-  assert.equal(app.st.picks.length, 10);
-  assert.match(element('#toast').textContent, /兩列已滿/);
-  app.togglePick(events[0].code);
-  app.togglePick(events[10].code);
-  assert.equal(app.st.picks.length, 10);
-  assert.ok(app.st.picks.includes(events[10].code));
-  // A smaller window keeps existing picks and still fits them into two rows.
+  assert.equal(compact.scrollable, true);
+  assert.equal(app.st.picks.length, events.length);
+  assert.equal((element('#traySlots').innerHTML.match(/data-unpick=/g) || []).length, events.length);
+  assert.match(element('#trayText').innerHTML, /請取消 .*21.* 件再送出/);
   element('#traySlots').clientWidth = 100;
   app.renderTray();
-  assert.equal(app.st.picks.length, 10);
-  assert.equal(app.trayLayout().columns, 5);
-  assert.ok(app.trayLayout().size < 32);
+  assert.equal(app.st.picks.length, events.length);
+  assert.equal(app.trayLayout().columns, 2);
+  assert.equal(app.trayLayout().size, 32);
+  for (const event of events.slice(7)) app.togglePick(event.code);
+  assert.equal(app.st.picks.length, 7);
+  assert.equal(element('#submitBtn').disabled, false);
 });
 
 test('updated topic membership gives filters and event tags matching color families', () => {

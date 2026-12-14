@@ -6,7 +6,7 @@ const folderIcon = '<svg viewBox="0 0 48 42" fill="none" aria-hidden="true"><pat
 const arrow = '<span aria-hidden="true">↗</span>';
 const dropdownChevron = '<svg aria-hidden="true" focusable="false" width="20" height="20" viewBox="0 0 20 20" fill="none"><path d="m5 7.5 5 5 5-5" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 
-function markup({ events, tags, year, announce, max, esc, firstKey, monthLabel, stamp, tagClass = () => "", tagsOf = e => e.tags || [] }) {
+function markup({ events, tags, year, announce, pickRange, esc, firstKey, monthLabel, stamp, tagClass = () => "", tagsOf = e => e.tags || [] }) {
   const months = new Map();
   for (const event of events) {
     const month = monthLabel(firstKey(event));
@@ -29,14 +29,14 @@ function markup({ events, tags, year, announce, max, esc, firstKey, monthLabel, 
         <div class="exhibit-hero-grid">
           <div class="exhibit-intro">
             <h2 class="exhibit-callout" id="exhibit-callout"><span>新聞會過去，</span><span>但重要的事</span><span class="exhibit-title-underline">不該被遺忘</span></h2>
-            <p class="exhibit-lead">${events.length} 個司法新聞，${max} 個你的選擇。<br>一起回顧這一年讓我們在乎的事，<br>讓改變可以持續發生。</p>
+            <p class="exhibit-lead">${events.length} 個司法新聞，選出你在乎的 ${pickRange} 件。<br>一起回顧這一年讓我們在乎的事，<br>讓改變可以持續發生。</p>
             <a class="btn exhibit-hero-start" href="#exhibition" data-exhibit-jump>開始回顧與票選 <span aria-hidden="true">↓</span></a>
           </div>
           <div class="exhibit-cover" aria-hidden="true"><div class="cover-reticle"></div></div>
         </div>
         <ol class="exhibit-guide" role="list" aria-label="票選方式">
           <li><span class="exhibit-guide-number" aria-hidden="true">1</span><div><b>回顧</b><p>瀏覽今年的司法大事，想知道更多就點開完整版。</p></div></li>
-          <li><span class="exhibit-guide-number" aria-hidden="true">2</span><div><b>圈選</b><p>把覺得重要的事件加入候選清單，送出前選定 ${max} 件。</p></div></li>
+          <li><span class="exhibit-guide-number" aria-hidden="true">2</span><div><b>圈選</b><p>把覺得重要的事件加入候選清單，送出前選定 ${pickRange} 件。</p></div></li>
           <li><span class="exhibit-guide-number" aria-hidden="true">3</span><div><b>分享結果</b><p>儲存你的專屬圖卡並分享出去，讓更多人來投票</p></div></li>
         </ol>
       </div>

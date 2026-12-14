@@ -7,7 +7,7 @@ before(async () => {
   ({ createBallot, createSubmission } = await import('../assets/site/ballot.js'));
 });
 
-const eventCodes = ['01', '02', '03', '04', '05', '06'];
+const eventCodes = ['01', '02', '03', '04', '05', '06', '07', '08'];
 
 function setup(fetchImpl = async () => ({}), count = 5) {
   const elements = Object.fromEntries(['#voterEmail', '#doSend', '#dlgBack', '#dlg', '#dlgInner', '#toast', '#emailError'].map(id => [id, {
@@ -15,7 +15,7 @@ function setup(fetchImpl = async () => ({}), count = 5) {
   }]));
   const requests = [], messages = [], saved = [];
   elements['#toast'].classList = { add() { messages.push(elements['#toast'].textContent); } };
-  const C = { year: 2026, deadline: '2026-12-31T23:59:59+08:00', maxPicks: 5, announce: '2027 年 1 月', googleForm: {
+  const C = { year: 2026, deadline: '2026-12-31T23:59:59+08:00', minPicks: 1, maxPicks: 7, announce: '2027 年 1 月', googleForm: {
     action: 'https://example.com/formResponse', picksEntry: 'entry.picks', emailEntry: 'entry.email'
   } };
   const context = { C, now: Date.parse(C.deadline) - 60000 };
@@ -122,8 +122,20 @@ test('basic Email format rejects missing parts, spaces, and repeated @ without s
   }
 });
 
-test('only exactly five picks can open the confirmation or send a request', async () => {
-  for (const count of [0, 4, 6]) {
+test('one through seven picks can open the confirmation and send all selected codes', async () => {
+  for (let count = 1; count <= 7; count++) {
+    const { context, elements, requests } = setup(undefined, count);
+    assert.match(context.dialog, /id="doSend"/);
+    elements['#voterEmail'].value = 'voter@example.com';
+    await context.sendList();
+    assert.equal(requests.length, 1);
+    assert.deepEqual(requests[0][1].body.getAll('entry.picks'), eventCodes.slice(0, count));
+    assert.equal(context.st.sent, true);
+  }
+});
+
+test('zero or more than seven picks cannot open the confirmation or send a request', async () => {
+  for (const count of [0, 8]) {
     const { context, elements, requests } = setup(undefined, count);
     assert.equal(context.dialog, undefined);
     elements['#voterEmail'].value = 'voter@example.com';

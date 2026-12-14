@@ -50,7 +50,7 @@ export function aboutMarkup(config, deadline, embedded = false) {
           <p>事件由民間司改會依當年度新聞整理。回顧之後，你也可以圈出心中最重要的幾件。大家的選擇會在 ${config.announce} 與司改會評選一起公布，看看彼此關心的地方。</p></div>
         <div class="card" style="margin-top:18px"><h2>參與方式與隱私</h2>
           <ol class="rules">
-            <li>每人選定 ${config.maxPicks} 件後可送出，送出後無法修改。</li>
+            <li>每人可圈選多件， ${config.minPicks} 件即可送出，最多可圈選 ${config.maxPicks} 件，送出後無法修改。</li>
             <li>在網站填寫 Email 後即可送出，不需要登入 Google 帳號；同一個瀏覽器送出後無法再次投票。</li>
             <li>電子郵件只用來核對投票資料，不公開、不另作他用，只有負責統計的司改會同仁看得到，結果公布後刪除。想查詢或刪除自己的資料，請透過司改會官網與我們聯絡。</li>
             <li>圈選到 ${fmtDate(deadline)} 截止，結果在 ${config.announce} 公布。</li>
