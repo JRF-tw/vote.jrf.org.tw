@@ -244,7 +244,7 @@ body[data-page="home"] footer { border-top: 1px solid var(--line); }
 .exhibit-picked {
   display: none; flex: none; width: 24px; height: 24px;
 }
-.is-saved > .exhibit-picked, .is-saved > .exhibit-topic-news-thumb > .exhibit-picked { display: block; }
+.is-saved > .exhibit-picked { display: block; }
 .sphere-position[data-opening-photo] .sphere-photo > .sphere-picked { display: none; }
 
 .exhibit-folder {
@@ -392,25 +392,8 @@ body[data-page="home"] footer { border-top: 1px solid var(--line); }
 .exhibit-topic-back:hover { border-color: var(--ex-accent); }
 .exhibit-topic-news-head h4 { margin: 0; font-size: clamp(20px, 2.4vw, 30px); }
 .exhibit-topic-news-head h4:focus { outline: none; }
-.exhibit-topic-news-grid { display: grid; grid-template-columns: 1fr; gap: 22px; }
-.exhibit-topic-news-item {
-  display: flex; align-items: flex-start; gap: clamp(14px, 2.5vw, 24px);
-  width: 100%; padding: 0; border: 0; background: transparent; color: var(--ink);
-  text-align: left; cursor: pointer; font: inherit;
-}
-.exhibit-topic-news-thumb { display: block; flex: none; width: clamp(132px, 26%, 224px); aspect-ratio: 3 / 2; position: relative; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
-.exhibit-topic-news-thumb img { display: block; width: 100%; height: 100%; object-fit: cover; }
-.exhibit-topic-news-meta { display: grid; gap: 4px; min-width: 0; padding-top: 2px; }
-.exhibit-topic-news-date { font-size: 14px; font-weight: 700; color: var(--stamp-foreground); }
-.exhibit-topic-news-title {
-  font-size: clamp(19px, 2.2vw, 25px); font-weight: 700; line-height: 1.45;
-  display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden;
-}
-.exhibit-topic-news-summary {
-  font-size: clamp(15px, 1.5vw, 17.5px); line-height: 1.6; color: var(--muted);
-  display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden;
-}
-.exhibit-topic-news-item:hover .exhibit-topic-news-title { text-decoration: underline; text-underline-offset: 3px; }
+/* 主題新聞沿用月份清單形式（.exhibit-month / .exhibit-month-item），不另設卡片樣式 */
+.exhibit-topic-news-section .exhibit-month:first-child { padding-top: 0; }
 .folder-summary, .email-error { color: var(--stamp-foreground); }
 .email-error:empty { display: none; }
 .folder-items li { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 8px 0; border-top: 1px solid var(--line); }
@@ -557,9 +540,6 @@ body[data-page="home"] dialog[open] { animation: exhibit-dialog .25s ease-out bo
   .sphere-title { width: 138px; }
   .exhibit-folder { margin-right: 8px; bottom: 9px; }
   .exhibit-months { padding-inline: 12px; }
-  .exhibit-topic-news-thumb { width: 118px; }
-  .exhibit-topic-news-title { font-size: 19px; }
-  .exhibit-topic-news-summary { font-size: 15px; -webkit-line-clamp: 2; }
   .exhibit-month { grid-template-columns: 55px 1fr; }
   .exhibit-links { grid-template-columns: 1fr; gap: 4px; }
   .result-feature { grid-template-columns: minmax(0, 1fr); }

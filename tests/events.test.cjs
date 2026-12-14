@@ -4,11 +4,12 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { setBrowserGlobals } = require('./browser-globals.cjs');
 const root = path.join(__dirname, '..');
-let createSite, createTimelineImages, configuration, records, topics;
+let createSite, createTimelineImages, configuration, records, topics, exhibitMarkup, firstKeyOf, monthLabelOf;
 before(async () => {
-  [{ createSite }, { createTimelineImages }, { config: configuration }, records, topics] = await Promise.all([
+  [{ createSite }, { createTimelineImages }, { config: configuration }, records, topics, { markup: exhibitMarkup }, { firstKey: firstKeyOf, monthLabel: monthLabelOf }] = await Promise.all([
     import('../assets/site/navigation.js'), import('../assets/site/review.js'),
-    import('../assets/config.js'), import('../data/events.js'), import('../assets/event-topics.js')
+    import('../assets/config.js'), import('../data/events.js'), import('../assets/event-topics.js'),
+    import('../assets/exhibition.js'), import('../assets/site/event-dates.js')
   ]);
 });
 const escape = text => String(text).replace(/[&<>"]/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[char]));
@@ -465,6 +466,40 @@ test('card tag filtering keeps event 5 below the sticky header when enabling and
   assert.equal(scrolls.length, 2);
   app.toggleFilter(event.tags[0]);
   assert.equal(scrolls.length, 2, 'toolbar filtering does not anchor to an event');
+});
+
+test('topic news uses the same month-list form as month browsing', () => {
+  const { events, JRF_CONFIG, JRF_TAGS } = setup();
+  const html = exhibitMarkup({
+    events, tags: JRF_TAGS, year: JRF_CONFIG.year, announce: '公布日', pickRange: '1～7',
+    esc: escape, firstKey: firstKeyOf, monthLabel: date => monthLabelOf(date, JRF_CONFIG.year),
+    stamp: () => '<svg class="stamp-svg"></svg>', tagsHTML: () => '', tagClass: () => '', tagsOf: event => event.tags
+  });
+  assert.ok(!html.includes('exhibit-topic-news-item'));
+  assert.ok(!html.includes('exhibit-topic-news-summary'));
+  const totalPicks = JRF_TAGS.reduce((n, tag) => n + events.filter(event => event.tags.includes(tag)).length, 0);
+  assert.equal((html.match(/data-pick="/g) || []).length, events.length + totalPicks);
+  const markers = [...html.matchAll(/data-topic-section="([^"]+)"/g)];
+  assert.equal(markers.length, JRF_TAGS.length);
+  markers.forEach((marker, index) => {
+    const tag = JRF_TAGS[index];
+    const end = index + 1 < markers.length ? markers[index + 1].index : html.indexOf('class="exhibit-folder"');
+    const section = html.slice(marker.index, end);
+    const matching = events.filter(event => event.tags.includes(tag));
+    assert.equal((section.match(/class="exhibit-month-item"/g) || []).length, matching.length, tag);
+    assert.equal((section.match(/exhibit-month-photo-open/g) || []).length, matching.filter(event => event.image).length, tag);
+    assert.deepEqual(
+      [...section.matchAll(/data-pick="(\d+)"/g)].map(match => match[1]).sort((a, b) => a - b),
+      matching.map(event => event.code).sort((a, b) => a - b), tag);
+    assert.deepEqual(
+      [...section.matchAll(/<h3>([^<]+)<\/h3>/g)].map(match => match[1]),
+      [...new Set(matching.map(event => monthLabelOf(firstKeyOf(event), JRF_CONFIG.year)))], tag);
+    for (const event of matching) {
+      assert.ok(section.includes(`data-open="${event.code}"`), tag);
+      assert.ok(section.includes('看完整回顧'), tag);
+      assert.ok(!section.includes(escape(event.summary)), tag);
+    }
+  });
 });
 
 test('repeat cards show the current news headline and open their event without a separate review button or image credit', () => {

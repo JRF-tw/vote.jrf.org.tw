@@ -8,12 +8,15 @@ const arrow = '<span aria-hidden="true">↗</span>';
 const dropdownChevron = '<svg aria-hidden="true" focusable="false" width="20" height="20" viewBox="0 0 20 20" fill="none"><path d="m5 7.5 5 5 5-5" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 
 function markup({ events, tags, year, announce, pickRange, esc, firstKey, monthLabel, stamp, tagsHTML, tagClass = () => "", tagsOf = e => e.tags || [] }) {
-  const months = new Map();
-  for (const event of events) {
-    const month = monthLabel(firstKey(event));
-    if (!months.has(month)) months.set(month, []);
-    months.get(month).push(event);
-  }
+  const groupByMonth = list => {
+    const grouped = new Map();
+    for (const event of list) {
+      const month = monthLabel(firstKey(event));
+      if (!grouped.has(month)) grouped.set(month, []);
+      grouped.get(month).push(event);
+    }
+    return grouped;
+  };
   const topicEntries = new Map(tags.map(tag => [tag, events.filter(event => tagsOf(event).includes(tag))]));
 
   function monthItem(event) {
@@ -34,6 +37,9 @@ function markup({ events, tags, year, announce, pickRange, esc, firstKey, monthL
     </li>`;
   }
 
+  /* 依月份與依主題共用同一種分月清單形式 */
+  const monthSections = list => [...groupByMonth(list)].map(([month, entries]) => `<section class="exhibit-month"><h3>${esc(month)}</h3><ul>${entries.map(monthItem).join("")}</ul></section>`).join("");
+
   return `
     <div class="exhibit-journey" data-sc-act="pin" data-sc-span="3.65">
       <div class="exhibit-stage" data-sc-stage>
@@ -43,6 +49,7 @@ function markup({ events, tags, year, announce, pickRange, esc, firstKey, monthL
             <h1 id="exhibit-title">年度司法 <span>大事紀</span></h1>
             <p><span>${year}</span> 發生哪些司法大事？<br>馬上選出你心中的年度司法新聞！</p>
           </div>
+          <span class="exhibit-scroll-cue" aria-hidden="true"><span></span><span></span></span>
         </section>
     <section class="exhibit-hero" aria-labelledby="exhibit-callout">
       <div class="wrap">
@@ -95,7 +102,7 @@ function markup({ events, tags, year, announce, pickRange, esc, firstKey, monthL
             </button></div>`).join("")}
           </div>
           <div class="exhibit-months" id="exhibit-months" hidden>
-            ${[...months].map(([month, entries]) => `<section class="exhibit-month"><h3>${esc(month)}</h3><ul>${entries.map(monthItem).join("")}</ul></section>`).join("")}
+            ${monthSections(events)}
           </div>
           <div class="exhibit-topics" id="exhibit-topics" hidden>
             <div class="exhibit-topic-wall" data-topic-wall>
@@ -109,8 +116,7 @@ function markup({ events, tags, year, announce, pickRange, esc, firstKey, monthL
                 <button type="button" class="exhibit-topic-back" data-topic-back>← 返回主題列表</button>
                 <h4 tabindex="-1" data-topic-news-title></h4>
               </div>
-              ${tags.map(tag => `<section class="exhibit-topic-news-section" data-topic-section="${esc(tag)}" hidden><div class="exhibit-topic-news-grid">${topicEntries.get(tag).map(event =>
-                `<button type="button" class="exhibit-topic-news-item" data-open="${esc(event.code)}" aria-label="${esc(event.title)}"><span class="exhibit-topic-news-thumb"><img src="${esc(thumb(event))}" alt="" width="420" height="280" decoding="async" loading="lazy">${stamp("exhibit-picked sphere-picked")}</span><span class="exhibit-topic-news-meta"><span class="exhibit-topic-news-date">${esc(monthLabel(firstKey(event)))}</span><span class="exhibit-topic-news-title">${esc(event.title)}</span><span class="exhibit-topic-news-summary">${esc(event.summary || "")}</span></span></button>`).join("")}</div></section>`).join("")}
+              ${tags.map(tag => `<section class="exhibit-topic-news-section" data-topic-section="${esc(tag)}" hidden>${monthSections(topicEntries.get(tag))}</section>`).join("")}
             </div>
           </div>
           <button type="button" class="exhibit-folder" data-exhibit-folder aria-haspopup="dialog">
@@ -158,7 +164,7 @@ function mount(root, { events, tagsOf, onReturnToDetail }, previous = {}) {
   /* 主題篩選只作用於新聞球；依月份瀏覽一律顯示全部新聞 */
   const tiles = [...gallery.querySelectorAll(".sphere-position[data-event]")];
   const picked = [...gallery.querySelectorAll("[data-open]")];
-  const monthPicks = [...months.querySelectorAll("[data-pick]")];
+  const pickButtons = [...gallery.querySelectorAll("[data-pick]")];
   const titles = new Map(events.map(event => [event.code, event.title]));
   const sphere = mountSphere(area, previous.angles);
   let ready = true;
@@ -224,7 +230,7 @@ function mount(root, { events, tagsOf, onReturnToDetail }, previous = {}) {
     topicNewsTitle.focus({ preventScroll: true });
   }
 
-  /* 主題檢視的空白處退回：新聞牆 → 主題牆；三種檢視各自為最上層，不互退 */
+  /* 主題檢視的空白處退回：新聞牆 → 主題牆（清單卡片表面除外）；三種檢視各自為最上層，不互退 */
   function backFromTopics() {
     if (topicLevel === "news") showTopicsWall();
     else setTagsOpen(false);
@@ -353,9 +359,9 @@ function mount(root, { events, tagsOf, onReturnToDetail }, previous = {}) {
       showTopicsWall(true);
       return;
     }
-    if (view === "topics" && gallery.contains(event.target) && !event.target.closest("button, .exhibit-filter")) {
+    if (view === "topics" && gallery.contains(event.target) && !event.target.closest("button, .exhibit-filter, .exhibit-month-item")) {
       backFromTopics();
-    } else if (gallery.contains(event.target) && !event.target.closest("button, .exhibit-months, .exhibit-filter")) {
+    } else if (gallery.contains(event.target) && !event.target.closest("button, .exhibit-months, .exhibit-filter, .exhibit-month-item")) {
       if (returnCode && lockedTag !== allTopics && onReturnToDetail) {
         const code = returnCode;
         returnCode = null;
@@ -406,7 +412,7 @@ function mount(root, { events, tagsOf, onReturnToDetail }, previous = {}) {
         if (saved) button.setAttribute("aria-description", "已收藏");
         else button.removeAttribute("aria-description");
       });
-      monthPicks.forEach(button => {
+      pickButtons.forEach(button => {
         const code = button.dataset.pick;
         const saved = picks.includes(code);
         button.disabled = !editable;
