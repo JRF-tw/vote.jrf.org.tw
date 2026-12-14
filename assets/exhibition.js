@@ -1,12 +1,13 @@
 import { mount as mountSphere } from "./photo-sphere.js";
 import { mount as mountJourney } from "./exhibition-journey.js";
+import { fmtD } from "./site/event-dates.js";
 
 const thumb = event => event.image?.replace(/(images\/\d+\/)(\d+)(\.png)$/i, "$1thumbs/$2.jpg");
 const folderIcon = '<svg viewBox="0 0 48 42" fill="none" aria-hidden="true"><path class="folder-back" d="M3 12V5h16l6 6h20v7H3Z"/><path class="folder-front" d="M3 15h42v23H3z"/><path d="M8 23h14" stroke="currentColor" stroke-width="2"/></svg>';
 const arrow = '<span aria-hidden="true">↗</span>';
 const dropdownChevron = '<svg aria-hidden="true" focusable="false" width="20" height="20" viewBox="0 0 20 20" fill="none"><path d="m5 7.5 5 5 5-5" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 
-function markup({ events, tags, year, announce, pickRange, esc, firstKey, monthLabel, stamp, tagClass = () => "", tagsOf = e => e.tags || [] }) {
+function markup({ events, tags, year, announce, pickRange, esc, firstKey, monthLabel, stamp, tagsHTML, tagClass = () => "", tagsOf = e => e.tags || [] }) {
   const months = new Map();
   for (const event of events) {
     const month = monthLabel(firstKey(event));
@@ -14,6 +15,24 @@ function markup({ events, tags, year, announce, pickRange, esc, firstKey, monthL
     months.get(month).push(event);
   }
   const topicEntries = new Map(tags.map(tag => [tag, events.filter(event => tagsOf(event).includes(tag))]));
+
+  function monthItem(event) {
+    const date = firstKey(event);
+    const photo = thumb(event);
+    return `<li class="exhibit-month-item">
+      ${photo ? `<button type="button" class="exhibit-month-photo-open" data-open="${esc(event.code)}" aria-label="開啟新聞：${esc(event.title)}">
+        <img class="exhibit-month-photo" src="${esc(photo)}" alt="" width="420" height="280" loading="lazy" decoding="async">
+      </button>` : ""}
+      <div class="exhibit-month-story">
+        <div class="exhibit-month-meta">${tagsHTML(event)}<time datetime="${esc(date.replaceAll("/", "-"))}">${fmtD(date)}</time></div>
+        <button type="button" class="exhibit-month-title" data-open="${esc(event.code)}"><span>${esc(event.title)}</span></button>
+      </div>
+      <button type="button" class="exhibit-month-pick" data-pick="${esc(event.code)}" aria-pressed="false" aria-label="圈選：${esc(event.title)}">
+        <span class="exhibit-month-ring">${stamp()}</span>
+      </button>
+    </li>`;
+  }
+
   return `
     <div class="exhibit-journey" data-sc-act="pin" data-sc-span="3.65">
       <div class="exhibit-stage" data-sc-stage>
@@ -75,8 +94,7 @@ function markup({ events, tags, year, announce, pickRange, esc, firstKey, monthL
             </button></div>`).join("")}
           </div>
           <div class="exhibit-months" id="exhibit-months" hidden>
-            ${[...months].map(([month, entries]) => `<section class="exhibit-month"><h3>${esc(month)}</h3><ul>${entries.map(event =>
-              `<li data-event="${esc(event.code)}"><button type="button" data-open="${esc(event.code)}">${esc(event.title)}<span class="exhibit-month-arrow" aria-hidden="true">↗</span>${stamp("exhibit-picked")}</button></li>`).join("")}</ul></section>`).join("")}
+            ${[...months].map(([month, entries]) => `<section class="exhibit-month"><h3>${esc(month)}</h3><ul>${entries.map(monthItem).join("")}</ul></section>`).join("")}
           </div>
           <div class="exhibit-topics" id="exhibit-topics" hidden>
             <div class="exhibit-topic-wall" data-topic-wall>
@@ -139,6 +157,8 @@ function mount(root, { events, tagsOf, onReturnToDetail }, previous = {}) {
   /* 主題篩選只作用於新聞球；依月份瀏覽一律顯示全部新聞 */
   const tiles = [...gallery.querySelectorAll(".sphere-position[data-event]")];
   const picked = [...gallery.querySelectorAll("[data-open]")];
+  const monthPicks = [...months.querySelectorAll("[data-pick]")];
+  const titles = new Map(events.map(event => [event.code, event.title]));
   const sphere = mountSphere(area, previous.angles);
   let ready = true;
   const listeners = new AbortController();
@@ -369,7 +389,7 @@ function mount(root, { events, tagsOf, onReturnToDetail }, previous = {}) {
     clearReturn: () => { returnCode = null; },
     jump: journey.jump,
     refreshLayout: journey.refresh,
-    refresh(picks, sent) {
+    refresh(picks, sent, editable) {
       if (pickCount !== undefined && picks.length !== pickCount) {
         const status = root.querySelector("[data-exhibit-selection]");
         status.textContent = `資料夾已有 ${picks.length} 件事件`;
@@ -383,6 +403,13 @@ function mount(root, { events, tagsOf, onReturnToDetail }, previous = {}) {
         button.classList.toggle("is-saved", saved);
         if (saved) button.setAttribute("aria-description", "已收藏");
         else button.removeAttribute("aria-description");
+      });
+      monthPicks.forEach(button => {
+        const code = button.dataset.pick;
+        const saved = picks.includes(code);
+        button.disabled = !editable;
+        button.setAttribute("aria-pressed", String(saved));
+        button.setAttribute("aria-label", `${saved ? "取消圈選" : "圈選"}：${titles.get(code)}`);
       });
     },
     file(event, source) {

@@ -242,6 +242,7 @@ body[data-page="home"] .topbar .brand-title { display: block; }
   .exhibit-flow :is(.exhibit-months, .exhibit-topics) {
     right: max(110px, 11vw, calc(13rem - var(--folder-right-offset)));
   }
+  .exhibit-flow .exhibit-months { left: clamp(16px, calc(35vw - 240px), max(110px, 11vw)); }
   .exhibit-static .exhibit-gallery:has(> :is(.exhibit-months, .exhibit-topics):not([hidden])) {
     display: grid; grid-template-columns: minmax(0, 1fr) max-content; column-gap: 16px;
   }

@@ -40,7 +40,7 @@ export function createEventDetail({ data, yearData, devPreview, ballot, eventMar
       <div class="dlg-actions" style="margin-top:24px">
         ${canPick && !stickyDetail ? `<span class="detail-pick-action">
           <button type="button" class="btn ${on ? "pick-remove" : "btn-primary"}" id="dlgPick">${pickLabel}</button>
-          ${exhibit && !on ? `<span class="detail-pick-stamp" id="dlgPickStamp" hidden>${STAMP()}</span>` : ""}
+          ${!on ? `<span class="detail-pick-stamp is-stamping" id="dlgPickStamp" hidden>${STAMP()}</span>` : ""}
         </span>` : ""}
         <button class="btn btn-ghost" id="dlgBack">${fromFolder ? "返回資料夾" : "關閉"}</button>
       </div>`);
@@ -51,10 +51,9 @@ export function createEventDetail({ data, yearData, devPreview, ballot, eventMar
         const pickRing = $("#dlgPickRing");
         pickRing.onclick = () => {
           if (!ballot.editable) return;
-          togglePick(code);
+          togglePick(code, pickRing);
           const picked = selection.picks.includes(code);
           pickRing.setAttribute("aria-pressed", String(picked));
-          pickRing.classList.toggle("is-stamping", picked);
           pickRing.title = picked ? "取消圈選" : "加入候選清單";
         };
       }
@@ -66,10 +65,10 @@ export function createEventDetail({ data, yearData, devPreview, ballot, eventMar
       pickButton.disabled = true;
       togglePick(code);
       const added = !on && selection.picks.includes(code);
-      const stamp = added && exhibit ? $("#dlgPickStamp") : null;
+      const stamp = added ? $("#dlgPickStamp") : null;
       if (stamp) {
         stamp.hidden = false;
-        const animations = stamp.getAnimations();
+        const animations = stamp.querySelector(".stamp-svg").getAnimations();
         if (animations.length) await Promise.allSettled(animations.map(animation => animation.finished));
       }
       const dialog = $("#dlg");

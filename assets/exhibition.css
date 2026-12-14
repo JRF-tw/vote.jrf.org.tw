@@ -271,13 +271,68 @@ body[data-page="home"] footer { border-top: 1px solid var(--line); }
 .exhibit-month + .exhibit-month { border-top: 1px solid var(--line); }
 .exhibit-month h3 { margin: 0; font-size: clamp(23px, 3vw, 30px); line-height: 1.25; color: var(--ex-accent); }
 .exhibit-month ul, .folder-items { list-style: none; margin: 0; padding: 0; }
-.exhibit-month li button {
-  display: flex; align-items: center; justify-content: space-between; gap: 8px;
-  min-height: 44px; padding: 8px 0; width: 100%; border: 0;
+.exhibit-month-item { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: 6px; }
+.exhibit-month-story { grid-column: 1; min-width: 0; }
+.exhibit-month-title {
+  min-height: 44px; padding: 8px 0; border: 0;
   background: transparent; color: var(--ink); text-align: left; font-weight: 600;
 }
-.exhibit-month li button:hover { text-decoration: underline; text-underline-offset: 4px; }
-.exhibit-month li button.is-saved .exhibit-month-arrow { display: none; }
+.exhibit-month-title:hover { text-decoration: underline; text-underline-offset: 4px; }
+.exhibit-month-photo-open, .exhibit-month-meta { display: none; }
+.exhibit-month-pick {
+  grid-column: 2; display: grid; place-items: center;
+  min-width: 44px; min-height: 44px; padding: 4px; border: 0;
+  background: transparent; color: var(--vote-stamp-red);
+}
+.exhibit-month-ring {
+  position: relative; display: grid; place-items: center; width: 30px; aspect-ratio: 1;
+  border: 2px dashed currentColor; border-radius: 50%;
+}
+.exhibit-month-ring .stamp-svg {
+  color: inherit; visibility: hidden;
+}
+.exhibit-month-pick[aria-pressed="true"] .exhibit-month-ring { border-color: transparent; }
+.exhibit-month-pick[aria-pressed="true"] .stamp-svg { visibility: visible; }
+:root[data-theme="dark"] .exhibit-month-pick {
+  color: color-mix(in srgb, var(--vote-stamp-red), var(--ink) 56%);
+}
+.exhibit-month-pick:disabled { cursor: default; }
+.exhibit-month-pick:disabled[aria-pressed="false"] { opacity: .45; }
+@media (width > 700px) {
+  .exhibit-month > h3 { position: sticky; top: calc(84px + env(safe-area-inset-top, 0px)); align-self: start; }
+  .exhibit-flow .exhibit-month > h3 { top: 12px; }
+  .exhibit-month-item {
+    grid-template-columns: clamp(72px, 12vw, 172px) minmax(0, 1fr) auto;
+    grid-template-rows: minmax(0, 1fr); block-size: 10.5rem;
+    gap: clamp(8px, 1.4vw, 20px); margin-block-end: 12px;
+    border: 1px solid var(--line); border-radius: 4px; background: var(--surface);
+  }
+  .exhibit-month-photo-open {
+    display: block; grid-column: 1; width: 100%; height: 100%;
+    padding: 0; border: 0; border-radius: 3px 0 0 3px; background: transparent;
+  }
+  .exhibit-month-photo { width: 100%; height: 100%; object-fit: cover; border-radius: inherit; }
+  .exhibit-month-story { grid-column: 2; align-self: start; padding: 10px 0; }
+  .exhibit-month-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
+  .exhibit-month-meta time { color: var(--muted); font-size: 13px; white-space: nowrap; }
+  .exhibit-month-title { font-size: clamp(16px, 1.55vw, 21px); line-height: 1.45; }
+  .exhibit-month-title > span {
+    display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3;
+    overflow: hidden; overflow-wrap: anywhere;
+  }
+  .exhibit-month-pick {
+    grid-column: 3; align-self: stretch; align-items: start;
+    padding-block-start: 12px; padding-inline: clamp(7px, 1.25vw, 18px);
+    border-left: 2px dashed var(--line);
+  }
+  .exhibit-month-pick[aria-pressed="true"] { background: var(--stamp-soft); border-color: currentColor; }
+  .exhibit-month-ring { width: clamp(34px, 3.25vw, 48px); }
+}
+@media (700px < width <= 1000px) {
+  .exhibit-month-item { block-size: 12rem; }
+  .exhibit-month-meta { gap: 3px 6px; line-height: 1.35; }
+  .exhibit-month-meta .tag { padding: 1px 6px; font-size: 12px; }
+}
 .exhibit-topics { padding: 24px clamp(16px, 4vw, 40px) 32px; }
 .exhibit-topic-wall { container: topic-wall / inline-size; max-inline-size: 42rem; margin-inline: auto; }
 .exhibit-topics-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px 20px; margin-bottom: 18px; }
@@ -385,20 +440,24 @@ dialog:has(.detail-sticky-header) > .dlg-close { display: none; }
   color: color-mix(in srgb, var(--vote-stamp-red), var(--ink) 56%);
 }
 .detail-pick-ring .stamp-svg {
-  position: absolute; top: 50%; left: 50%; translate: -50% -50%;
-  /* The stamp artwork has its own margins inside the SVG. */
-  width: 110%; max-width: none; height: auto;
-  color: inherit; visibility: hidden; pointer-events: none;
+  color: inherit; visibility: hidden;
 }
+:is(.exhibit-month-ring, .detail-pick-ring, .ev-pick .ring) > .stamp-svg {
+  position: absolute; top: 50%; left: 50%; translate: -50% -50%;
+  /* Compensate for the artwork's inset and the 2px border on each side. */
+  width: calc(110% + 5px); max-width: none; height: auto; pointer-events: none;
+}
+.detail-pick-ring[aria-pressed="true"] { border-color: transparent; }
 .detail-pick-ring[aria-pressed="true"] .stamp-svg { visibility: visible; }
 @media (prefers-reduced-motion: no-preference) {
-  .detail-pick-ring.is-stamping .stamp-svg { animation: detail-pick-imprint .34s ease-out; }
+  .is-stamping[aria-pressed="true"] .stamp-svg,
+  .detail-pick-stamp.is-stamping .stamp-svg { animation: detail-pick-imprint .34s ease-out both; }
 }
 @keyframes detail-pick-imprint {
   from { transform: translateY(-12px) rotate(-13deg) scale(1.55); opacity: 0; }
   58% { transform: rotate(2deg) scale(.93); opacity: 1; }
   79% { transform: rotate(-1deg) scale(1.04); }
-  to { transform: none; opacity: 1; }
+  to { opacity: 1; }
 }
 .detail-pick-action { position: relative; display: inline-flex; }
 .detail-pick-stamp {
@@ -408,9 +467,6 @@ dialog:has(.detail-sticky-header) > .dlg-close { display: none; }
 .detail-pick-stamp .stamp-svg { display: block; width: 100%; color: var(--vote-stamp-red); }
 :root[data-theme="dark"] .detail-pick-stamp .stamp-svg {
   color: color-mix(in srgb, var(--vote-stamp-red), var(--ink) 48%);
-}
-@media (prefers-reduced-motion: no-preference) {
-  .detail-pick-stamp { animation: thump .35s cubic-bezier(.2, 1.8, .4, 1) both; }
 }
 body[data-page="home"] dialog[open] { animation: exhibit-dialog .25s ease-out both; }
 .exhibit-result { padding: clamp(32px, 6vw, 82px) 0 0; }

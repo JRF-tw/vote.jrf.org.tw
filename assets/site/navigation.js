@@ -32,7 +32,7 @@ export function createSite({ config, data, media, tags, now }) {
     onBack: () => exhibit ? openFolder() : $("#dlg").close(),
     onSent() {
       if (!exhibit) return go("result");
-      exhibit.refresh(selection.picks, selection.sent);
+      exhibit.refresh(selection.picks, selection.sent, ballot.editable);
       results.render(true);
       results.scrollToResult();
     }
@@ -156,7 +156,7 @@ export function createSite({ config, data, media, tags, now }) {
       return;
     }
     const u = ev.target.closest("[data-unpick]"); if (u) return togglePick(u.dataset.unpick);
-    const p = ev.target.closest("[data-pick]"); if (p) return togglePick(p.dataset.pick);
+    const p = ev.target.closest("[data-pick]"); if (p) return togglePick(p.dataset.pick, p);
     const o = ev.target.closest("[data-open]"); if (o) return openDetail(o.dataset.open, o.dataset.year, o);
     const f = ev.target.closest("[data-f]"); if (f) review.toggleFilter(f.dataset.f, f.closest("[data-event-code]")?.dataset.eventCode);
   }
@@ -164,22 +164,23 @@ export function createSite({ config, data, media, tags, now }) {
   function pageHome() {
     main(gallery.markup({
       events, tags: rankedTags, year: YEAR, announce: config.announce, pickRange,
-      esc, firstKey, monthLabel: date => monthLabel(date, YEAR), stamp: STAMP, tagClass, tagsOf
+      esc, firstKey, monthLabel: date => monthLabel(date, YEAR), stamp: STAMP, tagsHTML: eventMarkup.tagsHTML, tagClass, tagsOf
     }));
     exhibit = gallery.mount($("#main"), {
       events, tagsOf,
       onReturnToDetail: code => openDetail(code, undefined, undefined, { backToAll: true })
     }, exhibitState);
-    exhibit.refresh(selection.picks, selection.sent);
+    exhibit.refresh(selection.picks, selection.sent, ballot.editable);
     if (selection.sent) results.render(true);
   }
 
-  function togglePick(code) {
+  function togglePick(code, source) {
     if (!ballot.editable) return;
     ballot.toggle(code);
     review.updatePick(code);
     if (currentPage === "review") tray.render();
-    exhibit?.refresh(selection.picks, selection.sent);
+    exhibit?.refresh(selection.picks, selection.sent, ballot.editable);
+    source?.classList.toggle("is-stamping", selection.picks.includes(code));
   }
 
   function start() {
@@ -192,6 +193,11 @@ export function createSite({ config, data, media, tags, now }) {
     $("#submitBtn").onclick = confirmList;
     document.addEventListener("click", navigateOnClick);
     document.addEventListener("click", handleAction);
+    document.addEventListener("animationend", event => {
+      if (event.animationName === "detail-pick-imprint") {
+        event.target.closest("button.is-stamping")?.classList.remove("is-stamping");
+      }
+    });
     window.addEventListener("popstate", event => {
       const { page, params } = event.state || {};
       go(page || pageFromHash(), params, true);

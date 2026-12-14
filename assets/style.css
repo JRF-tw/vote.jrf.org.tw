@@ -121,13 +121,12 @@ section{padding:28px 0 56px}
 .sum p:last-child{margin-bottom:0}
 .more{background:none;border:0;padding:0;font-size:15px;text-decoration:underline;text-underline-offset:4px;color:var(--ink);text-align:left}
 .ev-pick{border:0;border-left:2px dashed var(--line);background:var(--surface-2);display:flex;flex-direction:column;align-items:center;justify-content:flex-start;padding-top:24px;gap:6px;font-size:14px;color:var(--muted)}
-.ev-pick .ring{width:62px;height:62px;border-radius:50%;border:2px dashed color-mix(in srgb,var(--muted) 60%,transparent);display:grid;place-items:center}
+.ev-pick .ring{position:relative;width:62px;height:62px;border-radius:50%;border:2px dashed color-mix(in srgb,var(--muted) 60%,transparent);display:grid;place-items:center}
 .ev-pick:hover .ring{border-color:var(--stamp-foreground)}
-.ev-pick .stamp-svg{width:62px;height:62px;transform:rotate(-8deg) scale(0);opacity:0}
+.ev-pick .stamp-svg{transform:rotate(-8deg) scale(0);opacity:0}
 .ev.picked .ev-pick{background:var(--stamp-soft);color:var(--stamp-foreground)}
 .ev.picked .ev-pick .ring{border-color:transparent}
-.ev.picked .ev-pick .stamp-svg{opacity:1;transform:rotate(-8deg) scale(1);animation:thump .35s cubic-bezier(.2,1.8,.4,1)}
-@keyframes thump{0%{transform:rotate(-20deg) scale(1.9);opacity:0}100%{transform:rotate(-8deg) scale(1);opacity:1}}
+.ev.picked .ev-pick .stamp-svg{opacity:1;transform:rotate(-8deg) scale(1)}
 .ev-pick[disabled]{cursor:default}
 .locked-list .ev:not(.picked) .ev-pick{opacity:.45}
 
@@ -284,7 +283,7 @@ dialog .draft-note{font-size:14px;color:var(--muted);border-left:3px solid var(-
   .ev{grid-template-columns:1fr 82px}
   .ev-body{padding:18px 16px}
   .nav{padding-right:28px;-webkit-mask-image:linear-gradient(to right,#000 calc(100% - 28px),transparent);mask-image:linear-gradient(to right,#000 calc(100% - 28px),transparent)}
-  .ev-pick .ring,.ev-pick .stamp-svg{width:54px;height:54px}
+  .ev-pick .ring{width:54px;height:54px}
   .brand small{display:none}
   .brand-logo{max-width:120px;height:34px}
   .brand span{display:none}
@@ -457,7 +456,7 @@ a.source-tag:hover{text-decoration:underline;text-underline-offset:3px}
   .ev.repeat{grid-template-columns:96px 1fr 72px;grid-template-areas:"img body pick"}
   .ev.repeat .ev-image{padding:10px}
   .ev.repeat .ev-body{padding:10px 8px 10px 0}
-  .ev.repeat .ev-pick .ring,.ev.repeat .ev-pick .stamp-svg{width:44px;height:44px}
+  .ev.repeat .ev-pick .ring{width:44px;height:44px}
 }
 
 .tl .nolink{display:block;padding:8px 12px;border-radius:10px}
