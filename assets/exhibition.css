@@ -361,6 +361,45 @@ body[data-page="home"] footer { border-top: 1px solid var(--line); }
   color: var(--stamp-foreground); background: transparent; font-weight: 700;
 }
 .folder-remove { flex: none; min-inline-size: 52px; padding: 4px 9px; }
+dialog:has(.detail-sticky-header) > .dlg-close { display: none; }
+.detail-sticky-header {
+  position: sticky; top: 0; z-index: 2;
+  display: flex; align-items: flex-start; gap: clamp(8px, 2vw, 14px);
+  margin: -28px -26px 22px; padding: 14px clamp(12px, 3vw, 26px);
+  background: var(--surface); border-bottom: 1px solid var(--line);
+}
+.detail-sticky-header .d-title {
+  flex: 1; min-width: 0; align-self: center; overflow-wrap: anywhere;
+  margin: 0 !important; font-size: clamp(17px, 3.5vw, 24px) !important; line-height: 1.35 !important;
+}
+.detail-sticky-header .detail-sticky-close {
+  position: static; flex: none; width: 44px; height: 44px; color: var(--ink);
+}
+.detail-sticky-header + .d-meta + .d-pic { margin-top: 16px; }
+.detail-pick-ring {
+  position: relative; flex: none; width: clamp(54px, 8vw, 64px); aspect-ratio: 1; padding: 0;
+  border: 2px dashed currentColor; border-radius: 50%;
+  color: var(--vote-stamp-red); background: var(--surface);
+}
+:root[data-theme="dark"] .detail-pick-ring {
+  color: color-mix(in srgb, var(--vote-stamp-red), var(--ink) 56%);
+}
+.detail-pick-ring .stamp-svg {
+  position: absolute; top: 50%; left: 50%; translate: -50% -50%;
+  /* The stamp artwork has its own margins inside the SVG. */
+  width: 110%; max-width: none; height: auto;
+  color: inherit; visibility: hidden; pointer-events: none;
+}
+.detail-pick-ring[aria-pressed="true"] .stamp-svg { visibility: visible; }
+@media (prefers-reduced-motion: no-preference) {
+  .detail-pick-ring.is-stamping .stamp-svg { animation: detail-pick-imprint .34s ease-out; }
+}
+@keyframes detail-pick-imprint {
+  from { transform: translateY(-12px) rotate(-13deg) scale(1.55); opacity: 0; }
+  58% { transform: rotate(2deg) scale(.93); opacity: 1; }
+  79% { transform: rotate(-1deg) scale(1.04); }
+  to { transform: none; opacity: 1; }
+}
 .detail-pick-action { position: relative; display: inline-flex; }
 .detail-pick-stamp {
   position: absolute; inset: -18px -12px auto auto; z-index: 1;

@@ -16,12 +16,18 @@ export function createEventDetail({ data, yearData, devPreview, ballot, eventMar
     if (!detailBackToAll) exhibit?.clearReturn();
     const fromFolder = trigger?.hasAttribute("data-folder-item");
     const origin = trigger?.getBoundingClientRect();
+    const stickyDetail = exhibit && !fromFolder;
     const canPick = detailsYear === yearData && ballot.editable;
     const on = selection.picks.includes(code);
     const pickLabel = on ? "移除" : exhibit ? "加入候選清單" : "圈選";
+    const title = `<h2 class="d-title">${esc(event.title)}</h2>`;
+    const meta = `<div class="d-meta">${tagsHTML(event, exhibit ? "detail" : false, exhibit?.snapshot().tag)}<span>${dateOf(event)}</span></div>`;
     openDialog(`
-      <div class="d-meta">${tagsHTML(event, exhibit ? "detail" : false, exhibit?.snapshot().tag)}<span>${dateOf(event)}</span></div>
-      <h2 class="d-title">${esc(event.title)}</h2>
+      ${stickyDetail ? `<div class="detail-sticky-header">
+        ${canPick ? `<button type="button" class="detail-pick-ring" id="dlgPickRing" aria-label="圈選這則新聞" aria-pressed="${on}" title="${on ? "取消圈選" : "加入候選清單"}">${STAMP()}</button>` : ""}
+        ${title}
+        <button type="button" class="dlg-close detail-sticky-close" id="dlgDetailClose" aria-label="關閉">×</button>
+      </div>${meta}` : `${meta}${title}`}
       ${hasPic(event) ? `<div class="d-pic">${picHTML(event, true)}${picCredit(event)}</div>` : ""}
       <h3 class="d-sec">事件回顧</h3>
       <div class="full">${event.full ? paras(event.full) : paras(event.summary) + (devPreview ? `<p class="draft-note" style="text-indent:0">詳細版撰寫中，目前先顯示簡短版。</p>` : "")}</div>
@@ -32,13 +38,28 @@ export function createEventDetail({ data, yearData, devPreview, ballot, eventMar
           <span class="h">${esc(n.title)}</span><span class="media" style="${mediaStyle(n.media)}">${esc(n.media)}</span>
         </${n.url ? "a" : "div"}></li>`).join("")}</ol>
       <div class="dlg-actions" style="margin-top:24px">
-        ${canPick ? `<span class="detail-pick-action">
+        ${canPick && !stickyDetail ? `<span class="detail-pick-action">
           <button type="button" class="btn ${on ? "pick-remove" : "btn-primary"}" id="dlgPick">${pickLabel}</button>
           ${exhibit && !on ? `<span class="detail-pick-stamp" id="dlgPickStamp" hidden>${STAMP()}</span>` : ""}
         </span>` : ""}
         <button class="btn btn-ghost" id="dlgBack">${fromFolder ? "返回資料夾" : "關閉"}</button>
       </div>`);
     $("#dlgBack").onclick = fromFolder ? openFolder : () => $("#dlg").close();
+    if (stickyDetail) {
+      $("#dlgDetailClose").onclick = $("#dlgBack").onclick;
+      if (canPick) {
+        const pickRing = $("#dlgPickRing");
+        pickRing.onclick = () => {
+          if (!ballot.editable) return;
+          togglePick(code);
+          const picked = selection.picks.includes(code);
+          pickRing.setAttribute("aria-pressed", String(picked));
+          pickRing.classList.toggle("is-stamping", picked);
+          pickRing.title = picked ? "取消圈選" : "加入候選清單";
+        };
+      }
+      return;
+    }
     const pickButton = $("#dlgPick");
     if (pickButton) pickButton.onclick = async () => {
       if (pickButton.disabled || !ballot.editable) return;
