@@ -94,7 +94,8 @@ export function createSite({ config, data, media, tags, now }) {
     $("#tray").classList.add("hide");
     $("#tray").inert = true;
     pages[currentPage](params);
-    window.scrollTo(0, fromHistory && currentPage === "home" ? history.state?.scroll || 0 : 0);
+    if (exhibit && fromHistory && history.state?.scroll) exhibit.restore(history.state.scroll);
+    else window.scrollTo(0, 0);
     if (currentPage === "home" && location.hash === "#exhibition") requestAnimationFrame(() => exhibit?.jump(true));
   }
 

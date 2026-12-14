@@ -1,15 +1,18 @@
-/* One scroll playhead for the continuous transition from opening to live exhibit. */
+/* Scroll chooses a scene. The clock plays the transition to it. */
 
 const clamp = value => Math.min(1, Math.max(0, value));
 const range = (value, start, end) => clamp((value - start) / (end - start));
 const ease = value => value * value * (3 - 2 * value);
-const readyAt = .96;
 const assemblyEnd = .80;
+const sceneStops = [0, .42 * assemblyEnd, assemblyEnd];
+const sceneDurations = [1250, 1550];
+const gesturePause = 180;
 
 function mount(root, sphere, changeReady) {
   const world = root.querySelector(".exhibit-journey");
   const stage = root.querySelector(".exhibit-stage");
   const cover = root.querySelector(".exhibit-cover");
+  const curtain = root.querySelector(".exhibit-curtain");
   const intro = root.querySelector(".exhibit-intro");
   const topbar = document.querySelector(".topbar");
   const area = root.querySelector(".sphere-area");
@@ -17,7 +20,9 @@ function mount(root, sphere, changeReady) {
   const settings = matchMedia("(prefers-reduced-motion: reduce)");
   const events = new AbortController();
   const closeAct = root.querySelector(".exhibit-more");
-  let engine, progress = -1, ready, focusAfterScroll = false;
+  let engine, progress = -1, ready;
+  let scene = 0, transition, frame, beyondStage = false;
+  let lastWheel = -Infinity, lastNativeScroll = -Infinity, touch;
   let geometry;
 
   function measure() {
@@ -47,13 +52,12 @@ function mount(root, sphere, changeReady) {
     changeReady(value);
   }
 
-  function paint(force = false) {
+  function paint(raw, force = false) {
     if (!engine || !geometry) return;
-    const raw = engine.acts[0].p;
     if (raw === progress && !force) return;
     progress = raw;
     const next = Math.min(1, raw / assemblyEnd);
-    const goingLive = next >= readyAt;
+    const goingLive = raw >= assemblyEnd && !transition;
     const move = (name, value) => stage.style.setProperty(name, value.toFixed(4));
     const depart = ease(range(next, .47, .60));
     const arrival = ease(range(next, .52, .95));
@@ -80,30 +84,162 @@ function mount(root, sphere, changeReady) {
     move("--folder-in", folder);
     move("--folder-pop", Math.sin(Math.PI * folder) * .21);
     move("--ring-in", arrival);
-    intro.inert = next < .22 || next > .53;
+    intro.inert = scene !== 1 || !!transition;
+    curtain.inert = next >= .115;
     if (ready !== goingLive) {
       setReady(goingLive);
       measure();
     }
     sphere.entrance(next, geometry, ease(range(raw, .86, 1)));
-    if (focusAfterScroll && goingLive) {
-      focusAfterScroll = false;
-      root.querySelector("#exhibit-filter-toggle").focus({ preventScroll: true });
-    }
   }
 
-  const observer = new MutationObserver(() => paint());
+  function sceneTop(index) {
+    const act = engine.acts[0];
+    return act.top + Math.max(1, act.height - innerHeight) * sceneStops[index];
+  }
+
+  function scrollTo(top) {
+    window.scrollTo({ top, behavior: "instant" });
+  }
+
+  function exitProgress(top) {
+    const act = engine.acts[0];
+    return clamp((top - act.top) / Math.max(1, act.height - innerHeight));
+  }
+
+  function cancelTransition() {
+    cancelAnimationFrame(frame);
+    transition = null;
+  }
+
+  function settle(target, focus = false) {
+    cancelTransition();
+    scene = target;
+    beyondStage = false;
+    // Native fragment positioning can follow our own scroll on page load.
+    lastNativeScroll = performance.now();
+    scrollTo(sceneTop(scene));
+    paint(sceneStops[scene], true);
+    if (focus) root.querySelector("#exhibit-filter-toggle").focus({ preventScroll: true });
+  }
+
+  function play(target, focus = false) {
+    if (scene === target) return settle(target, focus);
+    cancelTransition();
+    const from = sceneStops[scene];
+    const to = sceneStops[target];
+    const duration = sceneDurations[Math.min(scene, target)];
+    const start = performance.now();
+    transition = true;
+    paint(from, true);
+
+    function step(now) {
+      const elapsed = clamp((now - start) / duration);
+      if (elapsed === 1) {
+        settle(target, focus);
+      } else {
+        paint(from + (to - from) * elapsed);
+        frame = requestAnimationFrame(step);
+      }
+    }
+    frame = requestAnimationFrame(step);
+  }
+
+  function syncScroll() {
+    if (!engine) return;
+    const top = window.scrollY;
+    const anchor = sceneTop(scene);
+    if (!transition && scene === 2 && top > anchor + 2) {
+      beyondStage = true;
+      paint(exitProgress(top));
+      return;
+    }
+    if (Math.abs(top - anchor) <= 2 && !beyondStage) return;
+
+    const now = performance.now();
+    const fresh = now - lastNativeScroll > gesturePause;
+    lastNativeScroll = now;
+    if (beyondStage) {
+      lastWheel = now;
+      if (touch) touch.used = true;
+      settle(2);
+      return;
+    }
+    scrollTo(anchor);
+    const target = scene + Math.sign(top - anchor);
+    if (!transition && fresh && !touch && now - lastWheel > gesturePause && sceneStops[target] !== undefined) play(target);
+  }
+
+  function handlesSceneInput(target) {
+    if (!engine || document.querySelector("dialog[open]")) return false;
+    if (transition) return true;
+    return !beyondStage && window.scrollY <= sceneTop(2) + 2 &&
+      !target.closest?.(".exhibit-months, .exhibit-topics");
+  }
+
+  function advance(direction, fresh) {
+    if (transition) return true;
+    const target = scene + direction;
+    if (sceneStops[target] === undefined) return scene === 2 && !fresh;
+    if (fresh) play(target);
+    return true;
+  }
+
+  function wheel(event) {
+    if (event.defaultPrevented || event.ctrlKey || event.metaKey || !event.deltaY ||
+      Math.abs(event.deltaX) > Math.abs(event.deltaY) || !engine) return;
+    const now = performance.now();
+    const fresh = now - lastWheel > gesturePause;
+    lastWheel = now;
+    if (handlesSceneInput(event.target) && advance(Math.sign(event.deltaY), fresh)) event.preventDefault();
+  }
+
+  function keydown(event) {
+    if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey ||
+      event.target.closest?.("input, textarea, select, [contenteditable]")) return;
+    const direction = { ArrowUp: -1, PageUp: -1, ArrowDown: 1, PageDown: 1 }[event.key] ||
+      (event.key === " " && !event.target.closest?.("button, a") ? (event.shiftKey ? -1 : 1) : 0);
+    if (direction && handlesSceneInput(event.target) && advance(direction, !event.repeat)) event.preventDefault();
+  }
+
+  function touchStart(event) {
+    if (!engine || event.touches.length !== 1) {
+      touch = null;
+      return;
+    }
+    const { clientX, clientY } = event.touches[0];
+    touch = { x: clientX, y: clientY, used: !!transition };
+  }
+
+  function touchMove(event) {
+    if (!touch || event.touches.length !== 1 || event.defaultPrevented ||
+      !handlesSceneInput(event.target) || event.target.closest?.(".sphere-area:not([inert])")) return;
+    const { clientX, clientY } = event.touches[0];
+    const dy = touch.y - clientY;
+    if (transition || touch.used) {
+      touch.used = true;
+      event.preventDefault();
+      return;
+    }
+    if (Math.abs(dy) <= Math.abs(touch.x - clientX) || (scene === 2 && dy > 0) || (scene === 0 && dy < 0)) return;
+    event.preventDefault();
+    if (Math.abs(dy) < 32) return;
+    touch.used = true;
+    advance(Math.sign(dy), true);
+  }
+
   const resize = new ResizeObserver(() => {
-    measure();
-    paint(true);
+    refresh();
   });
 
   function initialize() {
-    observer.disconnect();
     resize.disconnect();
+    cancelTransition();
     engine?.destroy();
     engine = null;
     progress = -1;
+    scene = 0;
+    beyondStage = false;
     const staticView = settings.matches || !window.ScrollCraft;
     world.classList.toggle("exhibit-static", staticView);
     root.classList.toggle("exhibit-flow", !staticView);
@@ -111,6 +247,7 @@ function mount(root, sphere, changeReady) {
     if (staticView) {
       topbar.inert = false;
       world.style.removeProperty("height");
+      curtain.inert = false;
       intro.inert = false;
       setReady(true);
       sphere.entrance(1);
@@ -121,8 +258,7 @@ function mount(root, sphere, changeReady) {
     world.dataset.scSpan = world.clientWidth <= 700 ? "3.35" : "3.65";
     engine = window.ScrollCraft.mount(root);
     measure();
-    paint(true);
-    observer.observe(world, { attributes: true, attributeFilter: ["style"] });
+    settle(0);
     resize.observe(stage);
     resize.observe(area);
   }
@@ -131,14 +267,23 @@ function mount(root, sphere, changeReady) {
     if (!engine) return;
     engine.layout();
     measure();
-    paint(true);
+    if (!beyondStage && Math.abs(window.scrollY - sceneTop(scene)) > 2) scrollTo(sceneTop(scene));
+    paint(beyondStage ? exitProgress(window.scrollY) : Math.max(0, progress), true);
   }
 
   initialize();
+  window.addEventListener("scroll", syncScroll, { passive: true, signal: events.signal });
+  window.addEventListener("wheel", wheel, { passive: false, signal: events.signal });
+  window.addEventListener("keydown", keydown, { signal: events.signal });
+  window.addEventListener("touchstart", touchStart, { passive: true, signal: events.signal });
+  window.addEventListener("touchmove", touchMove, { passive: false, signal: events.signal });
+  for (const type of ["touchend", "touchcancel"]) {
+    window.addEventListener(type, () => { touch = null; }, { passive: true, signal: events.signal });
+  }
   settings.addEventListener("change", initialize, { signal: events.signal });
   root.addEventListener("focusin", event => {
     // Reaching the end of the intro by Tab should also offer the live controls.
-    if (!engine || progress >= readyAt * assemblyEnd || !closeAct.contains(event.target)) return;
+    if (!engine || scene === 2 || !closeAct.contains(event.target)) return;
     if (!event.target.matches(":focus-visible")) return;
     event.target.blur();
     jump(true);
@@ -150,23 +295,32 @@ function mount(root, sphere, changeReady) {
       root.querySelector(".exhibition").scrollIntoView({ block: "start", behavior: "instant" });
       return;
     }
-    const act = engine.acts[0];
-    focusAfterScroll = focus;
-    // Keep the live surface pinned after direct navigation.
-    window.scrollTo({ top: act.top + (act.height - innerHeight) * assemblyEnd, behavior: instant ? "instant" : "smooth" });
-    if (ready && focus) {
-      focusAfterScroll = false;
-      root.querySelector("#exhibit-filter-toggle").focus({ preventScroll: true });
+    if (instant || scene === 0 || beyondStage) settle(2, focus);
+    else play(2, focus);
+  }
+
+  function restore(top) {
+    if (!engine) return scrollTo(top);
+    if (top > sceneTop(2) + 2) {
+      settle(2);
+      beyondStage = true;
+      scrollTo(top);
+      paint(exitProgress(top), true);
+    } else {
+      const closest = [0, 1, 2].reduce((best, index) =>
+        Math.abs(sceneTop(index) - top) < Math.abs(sceneTop(best) - top) ? index : best, 0);
+      settle(closest);
     }
   }
 
   return {
     jump,
+    restore,
     refresh,
     destroy() {
       events.abort();
-      observer.disconnect();
       resize.disconnect();
+      cancelTransition();
       engine?.destroy();
       root.classList.remove("exhibit-flow");
       topbar.classList.remove("exhibit-header-reveal");

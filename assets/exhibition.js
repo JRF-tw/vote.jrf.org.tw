@@ -388,6 +388,7 @@ function mount(root, { events, tagsOf, onReturnToDetail }, previous = {}) {
     enterTopic,
     clearReturn: () => { returnCode = null; },
     jump: journey.jump,
+    restore: journey.restore,
     refreshLayout: journey.refresh,
     refresh(picks, sent, editable) {
       if (pickCount !== undefined && picks.length !== pickCount) {

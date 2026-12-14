@@ -208,7 +208,7 @@ body[data-page="home"] .topbar .brand-title { display: block; }
 }
 .exhibit-flow :is(.exhibit-months, .exhibit-topics) {
   position: absolute; inset: calc(clamp(83px, 12svh, 123px) + 82px) 0 clamp(16px, 3svh, 28px);
-  overflow: auto; padding: 12px 6px; scrollbar-width: thin;
+  overflow: auto; padding: 12px 6px; scrollbar-width: thin; overscroll-behavior-y: contain;
 }
 .exhibit-flow .exhibit-live :is(.exhibit-gallery, .sphere-area, .exhibit-view, .exhibit-filter, .exhibit-folder, .exhibit-months, .exhibit-topics) {
   pointer-events: auto;
