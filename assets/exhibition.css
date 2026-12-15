@@ -435,12 +435,20 @@ dialog:has(.detail-sticky-header) > .dlg-close { display: none; }
 }
 .detail-sticky-header + .d-meta + .d-pic { margin-top: 16px; }
 .detail-pick-ring {
+  --detail-pick-neutral: #555;
   position: relative; flex: none; width: clamp(54px, 8vw, 64px); aspect-ratio: 1; padding: 0;
+  display: grid; place-items: center;
   border: 2px dashed currentColor; border-radius: 50%;
   color: var(--vote-stamp-red); background: var(--surface);
 }
 :root[data-theme="dark"] .detail-pick-ring {
+  --detail-pick-neutral: #bebebe;
   color: color-mix(in srgb, var(--vote-stamp-red), var(--ink) 56%);
+}
+.detail-pick-label {
+  color: color-mix(in srgb, currentColor 50%, var(--detail-pick-neutral));
+  font-size: clamp(10px, 1.2vw, 12px); font-weight: 700; line-height: 1.2;
+  text-align: center; white-space: nowrap;
 }
 .detail-pick-ring .stamp-svg {
   color: inherit; visibility: hidden;
@@ -451,6 +459,7 @@ dialog:has(.detail-sticky-header) > .dlg-close { display: none; }
   width: calc(110% + 5px); max-width: none; height: auto; pointer-events: none;
 }
 .detail-pick-ring[aria-pressed="true"] { border-color: transparent; }
+.detail-pick-ring[aria-pressed="true"] .detail-pick-label { visibility: hidden; }
 .detail-pick-ring[aria-pressed="true"] .stamp-svg { visibility: visible; }
 @media (prefers-reduced-motion: no-preference) {
   .is-stamping[aria-pressed="true"] .stamp-svg,

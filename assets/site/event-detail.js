@@ -24,7 +24,9 @@ export function createEventDetail({ data, yearData, devPreview, ballot, eventMar
     const meta = `<div class="d-meta">${tagsHTML(event, exhibit ? "detail" : false, exhibit?.snapshot().tag)}<span>${dateOf(event)}</span></div>`;
     openDialog(`
       ${stickyDetail ? `<div class="detail-sticky-header">
-        ${canPick ? `<button type="button" class="detail-pick-ring" id="dlgPickRing" aria-label="圈選這則新聞" aria-pressed="${on}" title="${on ? "取消圈選" : "加入候選清單"}">${STAMP()}</button>` : ""}
+        ${canPick ? `<button type="button" class="detail-pick-ring" id="dlgPickRing" aria-label="圈選這則新聞" aria-pressed="${on}" title="${on ? "取消圈選" : "加入候選清單"}">
+          <span class="detail-pick-label" aria-hidden="true">點此<br>圈選</span>${STAMP()}
+        </button>` : ""}
         ${title}
         <button type="button" class="dlg-close detail-sticky-close" id="dlgDetailClose" aria-label="關閉">×</button>
       </div>${meta}` : `${meta}${title}`}
