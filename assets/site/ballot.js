@@ -102,7 +102,6 @@ export function createSubmission({ config, ballot, byCode, onBack, onSent }) {
     };
     $("#doSend").onclick = sendList;
     showEmailCaret(input);
-    input.focus();
   }
 
   /* ---------- 送出：在網站內填寫 Email，直接傳送到 Google 表單 ---------- */
