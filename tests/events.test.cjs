@@ -362,19 +362,32 @@ test('updated topic membership gives filters and event tags matching color famil
   }
 });
 
-test('personas weight events equally, deduplicate groups and handle ties independently of pick order', () => {
-  const { JRF_EVENT_TOPICS: topics, test: app, events } = setup();
+test('one or two picks always give the focused persona and keep their topics', () => {
+  const { test: app, events } = setup();
+  assert.equal(app.personaOf([]), null);
+  for (const event of events) assert.equal(app.personaOf([event.code]).name, '重點關注者');
+  for (const picks of [['3'], ['1', '5'], ['1', '3']]) {
+    const persona = app.personaOf(picks);
+    assert.equal(persona.name, '重點關注者');
+    assert.equal(persona.text, '你選擇關注最有感的司法事件，期待重要的問題被看見與回應。');
+    assert.equal(persona.topics.reduce((sum, topic) => sum + topic.score, 0), picks.length);
+  }
+});
+
+test('with three or more picks, personas weight events equally and resolve ties independently of pick order', () => {
+  const { JRF_EVENT_TOPICS: topics } = setup();
   const [first, second] = topics.groups.filter(group => group.tags.length);
   const persona = topics.personaOf;
-  assert.equal(persona([]), null);
-  assert.equal(persona([{ tags: [first.tags[0], first.tags[0]] }]).name, first.name);
-  const multi = [{ tags: [first.tags[0], first.tags[0], second.tags[0]] }];
-  assert.equal(persona(multi).name, '多元關注者');
-  assert.equal(persona(multi).topics[0].score, 0.5);
-  const choices = [...multi, { tags: [second.tags[0]] }];
+  const multi = { tags: [first.tags[0], first.tags[0], second.tags[0]] };
+  const firstOnly = { tags: [first.tags[0]] };
+  const secondOnly = { tags: [second.tags[0]] };
+  const tie = [multi, firstOnly, secondOnly];
+  assert.equal(persona(tie).name, '多元關注者');
+  assert.equal(persona([...tie].reverse()).name, '多元關注者');
+  assert.deepEqual(persona(tie).topics.map(topic => topic.score), [1.5, 1.5]);
+  const choices = [multi, secondOnly, secondOnly];
   assert.equal(persona(choices).name, second.name);
   assert.equal(persona([...choices].reverse()).name, second.name);
-  for (const event of events) assert.ok(app.personaOf([event.code]).name);
 });
 
 test('topic filters sort by event count, counting repeated timeline appearances only once', () => {
