@@ -107,7 +107,7 @@ body[data-page="home"] footer { border-top: 1px solid var(--line); }
 }
 .exhibit-guide li {
   display: grid; grid-template-columns: var(--step-size) minmax(0, 1fr);
-  align-items: start; gap: clamp(8px, 1.7vw, 22px);
+  align-content: start; align-items: start; gap: clamp(8px, 1.7vw, 22px);
 }
 .exhibit-guide-number {
   display: grid; place-items: center; aspect-ratio: 1; border-radius: 50%;
