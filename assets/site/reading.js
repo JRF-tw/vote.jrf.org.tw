@@ -79,7 +79,7 @@ export function donateMarkup(embedded = false) {
         <p>民間司法改革基金會成立於 1995 年，是臺灣歷史最悠久的民間司法改革組織。從創立之初「反貪汙、反干涉、反草率」的三大主張出發，我們始終致力於結合民間力量，推動司法制度改革、監督司法運作、救援冤錯案件，建立公平、正義、值得人民信賴的司法。</p>
         <p>走過三十一年，隨著社會演進，司法改革的內涵也不斷拓展。我們在既有的改革基礎上，深化人權保障、推動性別平權、扎根法治教育、拓展在地連結，透過跨領域合作與多元對話，讓司法改革更貼近人民的生活與需求。</p>
         <p>我們始終相信，改革必須「由下而上」、「實質改變」、「擴大影響力」。從世代傳承到開創新的改革藍圖，我們期待凝聚更多民間力量，讓司法改革不只是法律人的事，而是每一個人都能參與的社會實踐。</p>
-        <div class="donate-action"><a class="btn btn-ghost" href="https://www.jrf.org.tw/keywords/92">閱讀工作報告</a></div>
+        <div class="donate-action"><a class="btn btn-primary" href="https://www.jrf.org.tw/keywords/92">閱讀工作報告</a></div>
       </div>
     </div></section>`;
 }
