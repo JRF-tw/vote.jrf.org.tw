@@ -468,7 +468,7 @@ test('card tag filtering keeps event 5 below the sticky header when enabling and
   assert.equal(scrolls.length, 2, 'toolbar filtering does not anchor to an event');
 });
 
-test('topic news uses the same month-list form as month browsing', () => {
+test('topic news and month browsing share cards with different review controls', () => {
   const { events, JRF_CONFIG, JRF_TAGS } = setup();
   const html = exhibitMarkup({
     events, tags: JRF_TAGS, year: JRF_CONFIG.year, announce: '公布日', pickRange: '1～7',
@@ -477,6 +477,9 @@ test('topic news uses the same month-list form as month browsing', () => {
   });
   assert.ok(!html.includes('exhibit-topic-news-item'));
   assert.ok(!html.includes('exhibit-topic-news-summary'));
+  const months = html.slice(html.indexOf('id="exhibit-months"'), html.indexOf('id="exhibit-topics"'));
+  assert.equal((months.match(/class="exhibit-month-title" data-open=/g) || []).length, events.length);
+  assert.ok(!months.includes('exhibit-month-review'));
   const totalPicks = JRF_TAGS.reduce((n, tag) => n + events.filter(event => event.tags.includes(tag)).length, 0);
   assert.equal((html.match(/data-pick="/g) || []).length, events.length + totalPicks);
   const markers = [...html.matchAll(/data-topic-section="([^"]+)"/g)];

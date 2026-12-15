@@ -19,7 +19,7 @@ function markup({ events, tags, year, announce, pickRange, esc, firstKey, monthL
   };
   const topicEntries = new Map(tags.map(tag => [tag, events.filter(event => tagsOf(event).includes(tag))]));
 
-  function monthItem(event) {
+  function monthItem(event, showReview) {
     const date = firstKey(event);
     const photo = thumb(event);
     return `<li class="exhibit-month-item">
@@ -29,7 +29,7 @@ function markup({ events, tags, year, announce, pickRange, esc, firstKey, monthL
       <div class="exhibit-month-story">
         <div class="exhibit-month-meta">${tagsHTML(event)}<time datetime="${esc(date.replaceAll("/", "-"))}">${fmtD(date)}</time></div>
         <button type="button" class="exhibit-month-title" data-open="${esc(event.code)}"><span>${esc(event.title)}</span></button>
-        <button type="button" class="btn btn-small exhibit-month-review" data-open="${esc(event.code)}" aria-label="看完整回顧：${esc(event.title)}">看完整回顧</button>
+        ${showReview ? `<button type="button" class="btn btn-small exhibit-month-review" data-open="${esc(event.code)}" aria-label="看完整回顧：${esc(event.title)}">看完整回顧</button>` : ""}
       </div>
       <button type="button" class="exhibit-month-pick" data-pick="${esc(event.code)}" aria-pressed="false" aria-label="圈選：${esc(event.title)}">
         <span class="exhibit-month-ring">${stamp()}</span>
@@ -38,7 +38,9 @@ function markup({ events, tags, year, announce, pickRange, esc, firstKey, monthL
   }
 
   /* 依月份與依主題共用同一種分月清單形式 */
-  const monthSections = list => [...groupByMonth(list)].map(([month, entries]) => `<section class="exhibit-month"><h3>${esc(month)}</h3><ul>${entries.map(monthItem).join("")}</ul></section>`).join("");
+  const monthSections = (list, { showReview = false } = {}) => [...groupByMonth(list)].map(([month, entries]) =>
+    `<section class="exhibit-month"><h3>${esc(month)}</h3><ul>${entries.map(event => monthItem(event, showReview)).join("")}</ul></section>`
+  ).join("");
 
   return `
     <div class="exhibit-journey" data-sc-act="pin" data-sc-span="3.65">
@@ -115,7 +117,7 @@ function markup({ events, tags, year, announce, pickRange, esc, firstKey, monthL
                 <button type="button" class="exhibit-topic-back" data-topic-back>← 返回主題列表</button>
                 <h4 tabindex="-1" data-topic-news-title></h4>
               </div>
-              ${tags.map(tag => `<section class="exhibit-topic-news-section" data-topic-section="${esc(tag)}" hidden>${monthSections(topicEntries.get(tag))}</section>`).join("")}
+              ${tags.map(tag => `<section class="exhibit-topic-news-section" data-topic-section="${esc(tag)}" hidden>${monthSections(topicEntries.get(tag), { showReview: true })}</section>`).join("")}
             </div>
           </div>
           <button type="button" class="exhibit-folder" data-exhibit-folder aria-haspopup="dialog">
