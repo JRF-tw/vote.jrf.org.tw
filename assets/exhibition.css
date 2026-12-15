@@ -435,19 +435,19 @@ dialog:has(.detail-sticky-header) > .dlg-close { display: none; }
 }
 .detail-sticky-header + .d-meta + .d-pic { margin-top: 16px; }
 .detail-pick-ring {
-  --detail-pick-neutral: #555;
+  --detail-pick-neutral: #999;
   position: relative; flex: none; width: clamp(54px, 8vw, 64px); aspect-ratio: 1; padding: 0;
   display: grid; place-items: center;
   border: 2px dashed currentColor; border-radius: 50%;
   color: var(--vote-stamp-red); background: var(--surface);
 }
 :root[data-theme="dark"] .detail-pick-ring {
-  --detail-pick-neutral: #bebebe;
+  --detail-pick-neutral: #a3a3a3;
   color: color-mix(in srgb, var(--vote-stamp-red), var(--ink) 56%);
 }
 .detail-pick-label {
   color: color-mix(in srgb, currentColor 50%, var(--detail-pick-neutral));
-  font-size: clamp(10px, 1.2vw, 12px); font-weight: 700; line-height: 1.2;
+  font-size: clamp(12px, 1.4vw, 14px); font-weight: 700; line-height: 1.2;
   text-align: center; white-space: nowrap;
 }
 .detail-pick-ring .stamp-svg {
