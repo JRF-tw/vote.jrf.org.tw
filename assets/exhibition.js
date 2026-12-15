@@ -197,6 +197,7 @@ function mount(root, { events, tagsOf, onReturnToDetail }, previous = {}) {
 
   function setView(nextView) {
     view = nextView;
+    gallery.classList.toggle("exhibit-gallery-list", ready && view !== "sphere");
     area.hidden = ready && view !== "sphere";
     months.hidden = !ready || view !== "months";
     topicsPanel.hidden = !ready || view !== "topics";
