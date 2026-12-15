@@ -97,8 +97,8 @@ function markup({ events, tags, year, announce, pickRange, esc, firstKey, monthL
             ${events.map(event => `<div class="sphere-position" data-event="${esc(event.code)}"><button type="button" class="sphere-photo" data-open="${esc(event.code)}" aria-label="${esc(event.title)}">
               <img src="${esc(thumb(event))}" alt="" width="420" height="280" decoding="async">
               ${stamp("exhibit-picked sphere-picked")}
-              <span class="sphere-title" aria-hidden="true">${esc(event.title)}</span>
             </button></div>`).join("")}
+            <span class="sphere-title" aria-hidden="true" hidden></span>
           </div>
           <div class="exhibit-months" id="exhibit-months" hidden>
             ${monthSections(events)}
