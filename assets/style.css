@@ -241,7 +241,7 @@ section{padding:28px 0 56px}
 
 /* ===== 捐款支持 ===== */
 .donate-content{padding-top:16px}
-.donate-content .card p:last-child{margin-bottom:0}
+.donate-content .card+.card{margin-top:18px}
 .donate-action{display:flex;justify-content:center;margin-top:24px}
 :root .donate-action .btn{border-radius:999px}
 
