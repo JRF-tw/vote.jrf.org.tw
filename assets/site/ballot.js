@@ -85,6 +85,7 @@ export function createSubmission({ config, ballot, byCode, onBack, onSent }) {
       <div class="email-entry" dir="ltr">
         <input class="email-input" id="voterEmail" type="text" inputmode="email" autocomplete="email" placeholder="請填寫您的 Email" aria-required="true" aria-describedby="emailHint emailError">
         <span class="email-caret" aria-hidden="true" hidden><span></span></span>
+        <div class="toast email-format-toast" id="emailFormatToast" aria-hidden="true"></div>
       </div>
       <p class="email-hint" id="emailHint">您的 Email 僅用於核對是否重複投票，以及於票選結果公布時寄送通知，不會作為其他用途。若重複提交，將以首次投票結果為準，不會重新計票。</p>
       <p class="email-error" id="emailError" aria-live="polite"></p>
@@ -99,6 +100,7 @@ export function createSubmission({ config, ballot, byCode, onBack, onSent }) {
       $("#doSend").disabled = ballot.sending || !input.value.trim();
       input.removeAttribute?.("aria-invalid");
       if ($("#emailError")) $("#emailError").textContent = "";
+      $("#emailFormatToast").classList.remove("show");
     };
     $("#doSend").onclick = sendList;
     showEmailCaret(input);
@@ -121,7 +123,9 @@ export function createSubmission({ config, ballot, byCode, onBack, onSent }) {
       const message = "請填寫正確的 Email 格式，例如 name@example.com";
       const error = $("#emailError");
       if (error) error.textContent = message;
-      return toast(message);
+      toast(message, $("#emailFormatToast"));
+      input.scrollIntoView({ block: "center", behavior: "instant" });
+      return;
     }
     if (ballot.hasEnded()) return toast("圈選已截止，謝謝你的關注");
     if (!form.action || !form.picksEntry || !form.emailEntry) return toast("送出功能尚未設定完成，請稍後再試");
