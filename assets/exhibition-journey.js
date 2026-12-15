@@ -14,12 +14,17 @@ function mount(root, sphere, changeReady) {
   const cover = root.querySelector(".exhibit-cover");
   const curtain = root.querySelector(".exhibit-curtain");
   const intro = root.querySelector(".exhibit-intro");
+  const introHeading = root.querySelector("#exhibit-callout");
   const topbar = document.querySelector(".topbar");
   const area = root.querySelector(".sphere-area");
   const controls = [...root.querySelectorAll(".exhibit-view, .exhibit-filter, .sphere-area, .exhibit-months, .exhibit-topics, .exhibit-folder")];
   const settings = matchMedia("(prefers-reduced-motion: reduce)");
   const events = new AbortController();
   const closeAct = root.querySelector(".exhibit-more");
+  const headerBackground = new IntersectionObserver(([entry]) => {
+    topbar.classList.toggle("exhibit-header-solid", entry.isIntersecting);
+  });
+  headerBackground.observe(closeAct);
   let engine, progress = -1, ready;
   let scene = 0, transition, frame, beyondStage = false;
   let lastWheel = -Infinity, lastNativeScroll = -Infinity, touch;
@@ -112,7 +117,7 @@ function mount(root, sphere, changeReady) {
     transition = null;
   }
 
-  function settle(target, focus = false) {
+  function settle(target, focusTarget) {
     cancelTransition();
     scene = target;
     beyondStage = false;
@@ -120,11 +125,11 @@ function mount(root, sphere, changeReady) {
     lastNativeScroll = performance.now();
     scrollTo(sceneTop(scene));
     paint(sceneStops[scene], true);
-    if (focus) root.querySelector("#exhibit-filter-toggle").focus({ preventScroll: true });
+    focusTarget?.focus({ preventScroll: true });
   }
 
-  function play(target, focus = false) {
-    if (scene === target) return settle(target, focus);
+  function play(target, focusTarget) {
+    if (scene === target) return settle(target, focusTarget);
     cancelTransition();
     const from = sceneStops[scene];
     const to = sceneStops[target];
@@ -136,7 +141,7 @@ function mount(root, sphere, changeReady) {
     function step(now) {
       const elapsed = clamp((now - start) / duration);
       if (elapsed === 1) {
-        settle(target, focus);
+        settle(target, focusTarget);
       } else {
         paint(from + (to - from) * elapsed);
         frame = requestAnimationFrame(step);
@@ -290,13 +295,25 @@ function mount(root, sphere, changeReady) {
   }, { signal: events.signal });
 
   function jump(instant = false, focus = true) {
+    const focusTarget = focus ? root.querySelector("#exhibit-filter-toggle") : null;
     if (!engine) {
-      if (focus) root.querySelector("#exhibit-filter-toggle").focus({ preventScroll: true });
+      focusTarget?.focus({ preventScroll: true });
       root.querySelector(".exhibition").scrollIntoView({ block: "start", behavior: "instant" });
       return;
     }
-    if (instant || scene === 0 || beyondStage) settle(2, focus);
-    else play(2, focus);
+    if (instant || scene === 0 || beyondStage) settle(2, focusTarget);
+    else play(2, focusTarget);
+  }
+
+  function jumpToIntro(instant = false) {
+    if (!engine) {
+      introHeading.focus({ preventScroll: true });
+      introHeading.scrollIntoView({ block: "start", behavior: "instant" });
+    } else if (instant) {
+      settle(1, introHeading);
+    } else if (!transition) {
+      play(1, introHeading);
+    }
   }
 
   function restore(top) {
@@ -315,15 +332,17 @@ function mount(root, sphere, changeReady) {
 
   return {
     jump,
+    jumpToIntro,
     restore,
     refresh,
     destroy() {
       events.abort();
       resize.disconnect();
+      headerBackground.disconnect();
       cancelTransition();
       engine?.destroy();
       root.classList.remove("exhibit-flow");
-      topbar.classList.remove("exhibit-header-reveal");
+      topbar.classList.remove("exhibit-header-reveal", "exhibit-header-solid");
       topbar.inert = false;
     }
   };

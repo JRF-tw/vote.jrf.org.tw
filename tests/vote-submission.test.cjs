@@ -10,11 +10,13 @@ before(async () => {
 const eventCodes = ['01', '02', '03', '04', '05', '06', '07', '08'];
 
 function setup(fetchImpl = async () => ({}), count = 5) {
-  const elements = Object.fromEntries(['#voterEmail', '#doSend', '#dlgBack', '#dlg', '#dlgInner', '#toast', '#emailError'].map(id => [id, {
-    value: '', disabled: false, focus() {}, close() {}, showModal() { this.open = true; }
+  const elements = Object.fromEntries(['#voterEmail', '#doSend', '#dlgBack', '#dlg', '#dlgInner', '#toast', '#emailError', '#emailFormatToast'].map(id => [id, {
+    value: '', disabled: false, focus() {}, scrollIntoView() {}, close() {}, showModal() { this.open = true; }
   }]));
   const requests = [], messages = [], saved = [];
-  elements['#toast'].classList = { add() { messages.push(elements['#toast'].textContent); } };
+  for (const id of ['#toast', '#emailFormatToast']) {
+    elements[id].classList = { add() { messages.push({ id, text: elements[id].textContent }); }, remove() {} };
+  }
   const C = { year: 2026, deadline: '2026-12-31T23:59:59+08:00', minPicks: 1, maxPicks: 7, announce: '2027 年 1 月', googleForm: {
     action: 'https://example.com/formResponse', picksEntry: 'entry.picks', emailEntry: 'entry.email'
   } };
@@ -117,7 +119,8 @@ test('basic Email format rejects missing parts, spaces, and repeated @ without s
     await context.sendList();
     assert.equal(requests.length, 0, email);
     assert.equal(context.st.sent, false);
-    assert.match(messages.at(-1), /Email 格式/);
+    assert.deepEqual(messages.at(-1), { id: '#emailFormatToast', text: elements['#emailError'].textContent });
+    assert.match(messages.at(-1).text, /Email 格式/);
     assert.equal(elements['#doSend'].disabled, false);
   }
 });

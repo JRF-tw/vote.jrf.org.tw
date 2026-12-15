@@ -96,7 +96,12 @@ export function createSite({ config, data, media, tags, now }) {
     pages[currentPage](params);
     if (exhibit && fromHistory && history.state?.scroll) exhibit.restore(history.state.scroll);
     else window.scrollTo(0, 0);
-    if (currentPage === "home" && location.hash === "#exhibition") requestAnimationFrame(() => exhibit?.jump(true));
+    if (currentPage === "home") {
+      if (location.hash === "#exhibition") requestAnimationFrame(() => exhibit?.jump(true));
+      if (location.hash === "#exhibit-callout" && !(fromHistory && history.state?.scroll)) {
+        requestAnimationFrame(() => exhibit?.jumpToIntro(true));
+      }
+    }
   }
 
   function jumpToExhibition(focus) {
@@ -120,6 +125,17 @@ export function createSite({ config, data, media, tags, now }) {
     const toggle = ev.target.closest("[data-toggle-tags]");
     if (toggle) { review.toggleTagList(toggle.dataset.toggleTags); return; }
     if (ev.metaKey || ev.ctrlKey || ev.shiftKey || ev.altKey) return;
+    const introLink = ev.target.closest(".exhibit-scroll-cue");
+    if (introLink && exhibit) {
+      ev.preventDefault();
+      exhibit.jumpToIntro();
+      if (location.hash !== introLink.hash) {
+        try { history.pushState({ page: "home" }, "", introLink.hash); } catch {
+          // Some previews restrict history updates.
+        }
+      }
+      return;
+    }
     const reading = ev.target.closest("[data-exhibit-reading]");
     if (reading && currentPage === "home" && Object.hasOwn(readingPages, reading.dataset.exhibitReading)) {
       ev.preventDefault();

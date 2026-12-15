@@ -362,19 +362,43 @@ test('updated topic membership gives filters and event tags matching color famil
   }
 });
 
-test('personas weight events equally, deduplicate groups and handle ties independently of pick order', () => {
-  const { JRF_EVENT_TOPICS: topics, test: app, events } = setup();
+test('one pick and pairs without a unique shared-tag group get the focused persona', () => {
+  const { test: app, events } = setup();
+  assert.equal(app.personaOf([]), null);
+  for (const event of events) assert.equal(app.personaOf([event.code]).name, '重點關注者');
+  for (const picks of [['3'], ['1', '3'], ['5', '26'], ['6', '17']]) {
+    const persona = app.personaOf(picks);
+    assert.equal(persona.name, '重點關注者');
+    assert.equal(persona.text, '你選擇關注最有感的司法事件，期待重要的問題被看見與回應。');
+    const total = persona.topics.reduce((sum, topic) => sum + topic.score, 0);
+    assert.ok(Math.abs(total - picks.length) < 1e-9);
+  }
+});
+
+test('two picks with shared tags for one group get that persona regardless of pick order', () => {
+  const { test: app } = setup();
+  for (const picks of [['1', '5'], ['1', '21'], ['5', '1']]) {
+    const persona = app.personaOf(picks);
+    assert.equal(persona.name, '憲政觀察者');
+    assert.equal(persona.text, '你關心憲法法庭、權力分立與民主制度如何運作。');
+    assert.deepEqual(persona.topics, [{ topic: '憲政與民主', score: 2 }]);
+  }
+});
+
+test('with three or more picks, personas weight events equally and resolve ties independently of pick order', () => {
+  const { JRF_EVENT_TOPICS: topics } = setup();
   const [first, second] = topics.groups.filter(group => group.tags.length);
   const persona = topics.personaOf;
-  assert.equal(persona([]), null);
-  assert.equal(persona([{ tags: [first.tags[0], first.tags[0]] }]).name, first.name);
-  const multi = [{ tags: [first.tags[0], first.tags[0], second.tags[0]] }];
-  assert.equal(persona(multi).name, '多元關注者');
-  assert.equal(persona(multi).topics[0].score, 0.5);
-  const choices = [...multi, { tags: [second.tags[0]] }];
+  const multi = { tags: [first.tags[0], first.tags[0], second.tags[0]] };
+  const firstOnly = { tags: [first.tags[0]] };
+  const secondOnly = { tags: [second.tags[0]] };
+  const tie = [multi, firstOnly, secondOnly];
+  assert.equal(persona(tie).name, '多元關注者');
+  assert.equal(persona([...tie].reverse()).name, '多元關注者');
+  assert.deepEqual(persona(tie).topics.map(topic => topic.score), [1.5, 1.5]);
+  const choices = [multi, secondOnly, secondOnly];
   assert.equal(persona(choices).name, second.name);
   assert.equal(persona([...choices].reverse()).name, second.name);
-  for (const event of events) assert.ok(app.personaOf([event.code]).name);
 });
 
 test('topic filters sort by event count, counting repeated timeline appearances only once', () => {
@@ -468,7 +492,7 @@ test('card tag filtering keeps event 5 below the sticky header when enabling and
   assert.equal(scrolls.length, 2, 'toolbar filtering does not anchor to an event');
 });
 
-test('topic news uses the same month-list form as month browsing', () => {
+test('topic news and month browsing share cards without a separate review button', () => {
   const { events, JRF_CONFIG, JRF_TAGS } = setup();
   const html = exhibitMarkup({
     events, tags: JRF_TAGS, year: JRF_CONFIG.year, announce: '公布日', pickRange: '1～7',
@@ -477,6 +501,9 @@ test('topic news uses the same month-list form as month browsing', () => {
   });
   assert.ok(!html.includes('exhibit-topic-news-item'));
   assert.ok(!html.includes('exhibit-topic-news-summary'));
+  const months = html.slice(html.indexOf('id="exhibit-months"'), html.indexOf('id="exhibit-topics"'));
+  assert.equal((months.match(/class="exhibit-month-title" data-open=/g) || []).length, events.length);
+  assert.ok(!html.includes('exhibit-month-review'));
   const totalPicks = JRF_TAGS.reduce((n, tag) => n + events.filter(event => event.tags.includes(tag)).length, 0);
   assert.equal((html.match(/data-pick="/g) || []).length, events.length + totalPicks);
   const markers = [...html.matchAll(/data-topic-section="([^"]+)"/g)];
@@ -496,7 +523,6 @@ test('topic news uses the same month-list form as month browsing', () => {
       [...new Set(matching.map(event => monthLabelOf(firstKeyOf(event), JRF_CONFIG.year)))], tag);
     for (const event of matching) {
       assert.ok(section.includes(`data-open="${event.code}"`), tag);
-      assert.ok(section.includes('看完整回顧'), tag);
       assert.ok(!section.includes(escape(event.summary)), tag);
     }
   });

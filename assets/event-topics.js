@@ -71,10 +71,20 @@ function personaOf(events) {
     // 每件事件總權重相同；同面向的多個標籤不重複加分。
     indices.forEach(i => { scores[i] += 1 / indices.length; });
   });
-  const max = Math.max(...scores);
-  const leaders = groups.filter((g, i) => max > 0 && Math.abs(scores[i] - max) < 1e-9);
   const topics = groups.map((g, i) => ({ topic: g.topic, score: scores[i] }))
     .filter(g => g.score > 0).sort((a, b) => b.score - a.score);
+  if (events.length === 2) {
+    const [first, second] = events.map(tagsOf);
+    const sharedTags = first.filter(tag => second.includes(tag));
+    const sharedGroups = groups.filter(group => group.tags.some(tag => sharedTags.includes(tag)));
+    if (sharedGroups.length === 1) return { ...sharedGroups[0], topics };
+  }
+  if (events.length <= 2) return {
+    name: "重點關注者", emoji: "🎯",
+    text: "你選擇關注最有感的司法事件，期待重要的問題被看見與回應。", topics
+  };
+  const max = Math.max(...scores);
+  const leaders = groups.filter((g, i) => max > 0 && Math.abs(scores[i] - max) < 1e-9);
   if (leaders.length === 1) return { ...leaders[0], topics };
   return { name: "多元關注者", emoji: "🧭", text: leaders.length
     ? `你同樣關注${leaders.map(g => `「${g.topic}」`).join("、")}，從多個面向看待今年的司法事件。`

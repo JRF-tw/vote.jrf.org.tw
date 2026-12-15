@@ -22,7 +22,10 @@ function coverLayersOverlap(a, b) {
 function mount(surface, initialAngles = { pitch: -.12, yaw: .24 }) {
   const photos = [...surface.querySelectorAll(".sphere-position")];
   const ring = surface.querySelector(".sphere-rings");
+  const title = surface.querySelector(".sphere-title");
   const world = surface.closest(".exhibit-journey");
+  const topbar = document.querySelector(".topbar");
+  const viewport = window.visualViewport;
   const motion = matchMedia("(prefers-reduced-motion: reduce)");
   const touch = matchMedia("(hover: none) and (pointer: coarse)");
   const coverTimes = new Map();
@@ -45,6 +48,37 @@ function mount(surface, initialAngles = { pitch: -.12, yaw: .24 }) {
   let lastCoverFrame, coverWidth = 0, coverHeight = 0;
   let coverOrder = [];
   surface.classList.toggle("touch-titles", touchTitles);
+
+  function placeTitle() {
+    const button = !surface.inert && !surface.hidden && (
+      surface.querySelector(".sphere-position:not(.filtered) .sphere-photo:focus-visible") ||
+      (touchTitles ? centerPhoto?.querySelector(".sphere-photo") :
+        surface.querySelector(".sphere-position:not(.filtered) .sphere-photo:hover"))
+    );
+    title.hidden = !button;
+    if (!button) return;
+
+    const text = button.getAttribute("aria-label");
+    if (title.textContent !== text) title.textContent = text;
+    const bounds = surface.getBoundingClientRect();
+    const photo = button.getBoundingClientRect();
+    const gap = 8;
+    const viewLeft = viewport?.offsetLeft ?? 0;
+    const viewTop = viewport?.offsetTop ?? 0;
+    const right = Math.min(bounds.right, viewLeft + (viewport?.width ?? document.documentElement.clientWidth)) - gap;
+    const left = Math.max(bounds.left, viewLeft) + gap;
+    title.style.maxWidth = `${Math.max(0, right - left)}px`;
+    const width = title.offsetWidth;
+    const height = title.offsetHeight;
+    const bottom = Math.min(bounds.bottom, viewTop + (viewport?.height ?? document.documentElement.clientHeight)) - gap;
+    const top = Math.max(bounds.top, viewTop, Math.min(topbar?.getBoundingClientRect().bottom ?? 0, bottom - height - gap)) + gap;
+    const below = photo.bottom + gap;
+    const above = photo.top - gap - height;
+    const preferred = below + height <= bottom ? below : above >= top ? above : below;
+    const x = Math.max(left, Math.min((photo.left + photo.right - width) / 2, right - width));
+    const y = Math.max(top, Math.min(preferred, bottom - height));
+    title.style.translate = `${x - bounds.left}px ${y - bounds.top}px`;
+  }
 
   function stackCoverPhotos(layers) {
     coverOrder = coverOrder.filter(photo => layers.has(photo));
@@ -171,8 +205,6 @@ function mount(surface, initialAngles = { pitch: -.12, yaw: .24 }) {
       if (!coverLayers.has(photo)) photo.style.zIndex = String(order);
       photo.style.setProperty("--depth", opacity.toFixed(2));
       photo.style.setProperty("--photo-turn", `${turn}deg`);
-      const tipSide = side < -.35 ? "left" : side > .35 ? "right" : "middle";
-      if (photo.dataset.tipSide !== tipSide) photo.dataset.tipSide = tipSide;
     });
     if (coverLayers.size || coverOrder.length) stackCoverPhotos(coverLayers);
     if (frontPhoto !== centerPhoto) {
@@ -180,6 +212,7 @@ function mount(surface, initialAngles = { pitch: -.12, yaw: .24 }) {
       frontPhoto?.setAttribute("data-center-title", "");
       centerPhoto = frontPhoto;
     }
+    placeTitle();
     ring.style.setProperty("--bearing", `${-22 + Math.sin(yaw) * 24}deg`);
     lastCoverFrame = coverMoving ? now : undefined;
     if (coverMoving || Math.abs(desiredPitch - pitch) + Math.abs(desiredYaw - yaw) > .001 || Math.abs(desiredRadius - radius) > .1) schedule();
@@ -292,6 +325,17 @@ function mount(surface, initialAngles = { pitch: -.12, yaw: .24 }) {
     schedule();
   });
   listen(surface, "pointerleave", clearHover);
+  for (const type of ["pointerover", "pointerout", "focusin", "focusout", "transitionend"]) {
+    listen(surface, type, schedule);
+  }
+  const repositionTitle = () => {
+    if (!title.hidden) schedule();
+  };
+  listen(window, "scroll", repositionTitle, { passive: true });
+  if (viewport) {
+    listen(viewport, "scroll", repositionTitle);
+    listen(viewport, "resize", repositionTitle);
+  }
   listen(document, "visibilitychange", () => {
     lastCoverFrame = undefined;
     schedule();

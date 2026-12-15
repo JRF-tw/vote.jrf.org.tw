@@ -5,10 +5,12 @@ body[data-page="home"] {
   --sc-accent: var(--ex-accent);
   --sc-accent-ink: var(--ex-accent-ink);
 }
+body[data-page="home"] #main { isolation: isolate; }
 body[data-page="home"] .topbar {
   position: fixed; inset: env(safe-area-inset-top, 0px) 0 auto; background: transparent;
   pointer-events: none;
 }
+body[data-page="home"] .topbar.exhibit-header-solid { background: var(--bg); }
 body[data-page="home"] .topbar .wrap {
   border-bottom-color: var(--ex-wire); pointer-events: none;
 }
@@ -116,19 +118,25 @@ body[data-page="home"] .topbar .brand-title { display: block; }
 .exhibit-curtain p span { font-size: 1.24em; }
 .exhibit-scroll-cue {
   position: absolute; left: 50%; bottom: calc(clamp(20px, 5svh, 48px) + env(safe-area-inset-bottom, 0px));
-  width: clamp(34px, 5vw, 54px); height: clamp(32px, 4.6vw, 50px);
-  color: var(--accent-lime); translate: -50% 0; pointer-events: none;
+  display: grid; place-items: center; min-width: 44px; min-height: 44px;
+  color: var(--accent-lime); translate: -50% 0; pointer-events: auto;
 }
-.exhibit-scroll-cue > span { position: absolute; inset: 8% 0 auto; }
-.exhibit-scroll-cue > span + span { top: 43%; }
-.exhibit-scroll-cue > span::before, .exhibit-scroll-cue > span::after {
+.exhibit-scroll-cue:focus-visible { outline-color: currentColor; }
+.exhibit-scroll-icon {
+  position: relative;
+  width: clamp(34px, 5vw, 54px); height: clamp(32px, 4.6vw, 50px);
+  pointer-events: none;
+}
+.exhibit-scroll-icon > span { position: absolute; inset: 8% 0 auto; }
+.exhibit-scroll-icon > span + span { top: 43%; }
+.exhibit-scroll-icon > span::before, .exhibit-scroll-icon > span::after {
   content: ""; position: absolute; top: 0; width: 72%; height: clamp(4px, .55vw, 7px);
   border-radius: 999px; background: currentColor;
 }
-.exhibit-scroll-cue > span::before { left: 0; transform: rotate(45deg); transform-origin: 3px center; }
-.exhibit-scroll-cue > span::after { right: 0; transform: rotate(-45deg); transform-origin: calc(100% - 3px) center; }
+.exhibit-scroll-icon > span::before { left: 0; transform: rotate(45deg); transform-origin: 3px center; }
+.exhibit-scroll-icon > span::after { right: 0; transform: rotate(-45deg); transform-origin: calc(100% - 3px) center; }
 @media (prefers-reduced-motion: no-preference) {
-  .exhibit-curtain:not([inert]) .exhibit-scroll-cue { animation: exhibit-scroll-nudge 1.6s ease-in-out infinite; }
+  .exhibit-curtain:not([inert]) .exhibit-scroll-icon { animation: exhibit-scroll-nudge 1.6s ease-in-out infinite; }
 }
 @keyframes exhibit-scroll-nudge {
   0%, 65%, 100% { transform: translateY(0); }
@@ -146,6 +154,7 @@ body[data-page="home"] .topbar .brand-title { display: block; }
   line-height: 1.11; letter-spacing: -.065em;
 }
 .exhibit-callout > span { display: block; }
+.exhibit-callout:focus { outline: none; }
 .exhibit-callout .exhibit-callout-sub { font-size: .62em; line-height: 1.25; letter-spacing: -.03em; }
 .exhibit-flow .exhibit-callout {
   opacity: var(--intro-title);
@@ -229,7 +238,7 @@ body[data-page="home"] .topbar .brand-title { display: block; }
 }
 .exhibit-flow :is(.exhibit-months, .exhibit-topics) {
   position: absolute; inset: calc(clamp(83px, 12svh, 123px) + 82px) 0 clamp(16px, 3svh, 28px);
-  overflow: auto; padding: 12px 6px; scrollbar-width: thin; overscroll-behavior-y: contain;
+  overflow: auto; padding: 12px 6px; scrollbar-width: thin; scrollbar-gutter: stable; overscroll-behavior-y: contain;
 }
 .exhibit-flow .exhibit-live :is(.exhibit-gallery, .sphere-area, .exhibit-view, .exhibit-filter, .exhibit-folder, .exhibit-months, .exhibit-topics) {
   pointer-events: auto;
@@ -247,21 +256,21 @@ body[data-page="home"] .topbar .brand-title { display: block; }
 .exhibit-static .exhibition { border: 0; background: none; }
 .exhibit-static .exhibit-gallery { border: 0; overflow: clip; }
 
-@media (width > 700px) {
+@media (min-width: 701px) and (min-height: 491px), (min-width: 701px) and (pointer: fine) {
   .exhibit-flow .exhibit-gallery {
     --folder-right-offset: max(0px, calc(var(--ex-gutter) - 20px));
   }
-  .exhibit-flow .exhibit-gallery:has(> :is(.exhibit-months, .exhibit-topics):not([hidden])) > .exhibit-folder {
+  .exhibit-flow .exhibit-gallery-list > .exhibit-folder {
     right: calc(-1 * var(--folder-right-offset));
   }
   .exhibit-flow :is(.exhibit-months, .exhibit-topics) {
     right: calc(13rem - var(--folder-right-offset));
   }
-  .exhibit-static .exhibit-gallery:has(> :is(.exhibit-months, .exhibit-topics):not([hidden])) {
+  .exhibit-static .exhibit-gallery-list {
     display: grid; grid-template-columns: minmax(0, 1fr) max-content; column-gap: 16px;
   }
   .exhibit-static :is(.exhibit-months, .exhibit-topics) { padding-inline: 6px; }
-  .exhibit-static .exhibit-gallery:has(> :is(.exhibit-months, .exhibit-topics):not([hidden])) > .exhibit-folder {
+  .exhibit-static .exhibit-gallery-list > .exhibit-folder {
     align-self: end; margin: 0;
   }
 }
@@ -271,17 +280,13 @@ body[data-page="home"] .topbar .brand-title { display: block; }
   background: radial-gradient(ellipse at bottom, color-mix(in srgb,var(--ex-accent) 5%, transparent), transparent 56%);
 }
 .exhibit-result:not([hidden]) + .exhibit-more { padding-top: clamp(28px, 4vw, 56px); }
-.exhibit-flow .exhibit-result .persona {
-  --arrive: clamp(0, (var(--sc-p, 1) - .04) / .30, 1);
-  opacity: var(--arrive); translate: calc(-26px * (1 - var(--arrive))) 0;
-  animation: none;
+@media (prefers-reduced-motion: no-preference) {
+  html:has(#exhibit-result:not([hidden]) .result-feature) { scroll-snap-type: y proximity; }
+  #exhibit-result :is(.page-title, .result-card, .mylist, .announce) {
+    scroll-snap-align: start;
+    scroll-margin-block-start: 16px;
+  }
 }
-.exhibit-flow .exhibit-result .result-card {
-  --arrive: clamp(0, (var(--sc-p, 1) - .10) / .28, 1);
-  opacity: var(--arrive); scale: calc(.83 + .17 * var(--arrive));
-  transform-origin: center top;
-}
-.exhibit-flow .exhibit-result :is(.persona, .result-card):focus-within { opacity: 1; translate: none; scale: none; }
 .exhibit-flow .exhibit-more [data-exhibit-reveal] {
   --reveal: clamp(0, (var(--sc-p, 1) - .05) / .27, 1);
   clip-path: inset(0 calc(100% * (1 - var(--reveal))) 0 0);
@@ -324,14 +329,28 @@ body[data-page="home"] .topbar .brand-title { display: block; }
   #exhibit-filter-toggle span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .exhibit-flow .exhibit-matches { top: 132px; }
   .exhibit-flow .exhibit-folder { bottom: calc(14px + env(safe-area-inset-bottom, 0px)); max-width: 100%; }
-  .exhibit-flow .exhibit-gallery:has(> :is(.exhibit-months, .exhibit-topics):not([hidden])) {
-    display: grid; grid-template-rows: minmax(0, 1fr) auto; row-gap: 12px;
+}
+@media (max-width: 700px), (max-height: 490px) and (pointer: coarse) {
+  .exhibit-flow .exhibit-gallery-list {
+    display: flex; flex-direction: column; gap: 10px;
     padding-block: 176px calc(14px + env(safe-area-inset-bottom, 0px));
   }
-  .exhibit-flow :is(.exhibit-months, .exhibit-topics) { position: static; min-height: 0; }
-  .exhibit-flow .exhibit-gallery:has(> :is(.exhibit-months, .exhibit-topics):not([hidden])) > .exhibit-folder {
-    position: relative; inset: auto; justify-self: end;
+  .exhibit-flow .exhibit-gallery-list > :is(.exhibit-months, .exhibit-topics) {
+    position: static; flex: 1 1 0; min-height: 0;
   }
+  .exhibit-static .exhibit-gallery-list > :is(.exhibit-months, .exhibit-topics) { padding-inline: 12px; }
+  :is(.exhibit-flow, .exhibit-static) .exhibit-gallery-list > .exhibit-folder {
+    position: relative; inset: auto; flex: none; align-self: flex-end;
+    margin: 0 0 0 auto; max-width: 100%;
+  }
+}
+@media (min-width: 600px) and (max-width: 700px) and (max-height: 490px),
+       (min-width: 600px) and (max-height: 490px) and (pointer: coarse) {
+  .exhibit-flow .exhibit-gallery-list {
+    display: grid; grid-template-columns: minmax(0, 1fr) max-content; grid-template-rows: minmax(0, 1fr);
+    padding-block-start: 168px;
+  }
+  .exhibit-flow .exhibit-gallery-list > .exhibit-folder { align-self: end; }
 }
 @media (max-height: 490px) and (orientation: landscape) {
   .exhibit-flow .exhibit-hero .wrap { padding-block-end: 10px; }

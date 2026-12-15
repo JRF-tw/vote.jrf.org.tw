@@ -52,15 +52,14 @@ export function aboutMarkup(config, deadline, embedded = false) {
           <ol class="rules">
             <li>每人可圈選多件， ${config.minPicks} 件即可送出，最多可圈選 ${config.maxPicks} 件，送出後無法修改。</li>
             <li>在網站填寫 Email 後即可送出，不需要登入 Google 帳號；同一個瀏覽器送出後無法再次投票。</li>
-            <li>電子郵件只用來核對投票資料，不公開、不另作他用，只有負責統計的司改會同仁看得到，結果公布後刪除。想查詢或刪除自己的資料，請透過司改會官網與我們聯絡。</li>
-            <li>圈選到 ${fmtDate(deadline)} 截止，結果在 ${config.announce} 公布。</li>
+            <li>電子郵件只用來核對投票資料，不公開、不另作他用，結果公布後刪除。想查詢或刪除自己的資料，請透過司改會官網與我們聯絡。</li>
+            <li>圈選到 ${fmtDate(deadline)}截止，結果在 ${config.announce} 公布。</li>
           </ol></div>
         <div class="card" style="margin-top:18px"><h2>注意事項</h2>
           <ol class="rules">
             <li>事件內容依公開的新聞報導、判決與官方資料整理，反映整理當時的資訊，不是法律意見。</li>
-            <li>尚未判決確定的案件，被告依法推定無罪；列入大事紀不代表司改會認定任何人有罪。</li>
+            <li>尚未判決確定的案件，被告依法推定無罪；列入大事紀不代表認定任何人有罪。</li>
             <li>事件圖片引用自各媒體報導，版權屬原媒體。</li>
-            <li>年度票選結果是參與者自願圈選的統計，不是抽樣民調。</li>
             <li>內容如有錯誤，歡迎透過司改會官網與我們聯絡。</li>
           </ol></div>
     </div></section>`;
@@ -74,7 +73,13 @@ export function donateMarkup(embedded = false) {
         <p><strong>穩定的定期定額捐款對我們是莫大的支持！</strong></p>
         <p>民間司改會沒有接受任何政府補助，一直以來無懼權勢、勇敢監督，並同時傾聽多元的聲音。</p>
         <p>我們深信改革的力量必須來自民間，請支持我們以堅定的精神及實際的行動，持續監督、推動司法改革。</p>
+        <div class="donate-action"><a class="btn btn-primary" href="https://www.jrf.org.tw/donate" target="_blank" rel="noopener">支持司改會</a></div>
       </div>
-      <div class="donate-action"><a class="btn btn-primary" href="https://www.jrf.org.tw/donate">支持司改會</a></div>
+      <div class="card">
+        <p>民間司法改革基金會成立於 1995 年，是臺灣歷史最悠久的民間司法改革組織。從創立之初「反貪汙、反干涉、反草率」的三大主張出發，我們始終致力於結合民間力量，推動司法制度改革、監督司法運作、救援冤錯案件，建立公平、正義、值得人民信賴的司法。</p>
+        <p>走過三十一年，隨著社會演進，司法改革的內涵也不斷拓展。我們在既有的改革基礎上，深化人權保障、推動性別平權、扎根法治教育、拓展在地連結，透過跨領域合作與多元對話，讓司法改革更貼近人民的生活與需求。</p>
+        <p>我們始終相信，改革必須「由下而上」、「實質改變」、「擴大影響力」。從世代傳承到開創新的改革藍圖，我們期待凝聚更多民間力量，讓司法改革不只是法律人的事，而是每一個人都能參與的社會實踐。</p>
+        <div class="donate-action"><a class="btn btn-primary" href="https://www.jrf.org.tw/keywords/92" target="_blank" rel="noopener">閱讀工作報告</a></div>
+      </div>
     </div></section>`;
 }
