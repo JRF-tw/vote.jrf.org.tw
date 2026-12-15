@@ -19,7 +19,7 @@ function markup({ events, tags, year, announce, pickRange, esc, firstKey, monthL
   };
   const topicEntries = new Map(tags.map(tag => [tag, events.filter(event => tagsOf(event).includes(tag))]));
 
-  function monthItem(event, showReview) {
+  function monthItem(event) {
     const date = firstKey(event);
     const photo = thumb(event);
     return `<li class="exhibit-month-item">
@@ -29,7 +29,6 @@ function markup({ events, tags, year, announce, pickRange, esc, firstKey, monthL
       <div class="exhibit-month-story">
         <div class="exhibit-month-meta">${tagsHTML(event)}<time datetime="${esc(date.replaceAll("/", "-"))}">${fmtD(date)}</time></div>
         <button type="button" class="exhibit-month-title" data-open="${esc(event.code)}"><span>${esc(event.title)}</span></button>
-        ${showReview ? `<button type="button" class="btn btn-small exhibit-month-review" data-open="${esc(event.code)}" aria-label="看完整回顧：${esc(event.title)}">看完整回顧</button>` : ""}
       </div>
       <button type="button" class="exhibit-month-pick" data-pick="${esc(event.code)}" aria-pressed="false" aria-label="圈選：${esc(event.title)}">
         <span class="exhibit-month-ring">${stamp()}</span>
@@ -38,8 +37,8 @@ function markup({ events, tags, year, announce, pickRange, esc, firstKey, monthL
   }
 
   /* 依月份與依主題共用同一種分月清單形式 */
-  const monthSections = (list, { showReview = false } = {}) => [...groupByMonth(list)].map(([month, entries]) =>
-    `<section class="exhibit-month"><h3>${esc(month)}</h3><ul>${entries.map(event => monthItem(event, showReview)).join("")}</ul></section>`
+  const monthSections = list => [...groupByMonth(list)].map(([month, entries]) =>
+    `<section class="exhibit-month"><h3>${esc(month)}</h3><ul>${entries.map(monthItem).join("")}</ul></section>`
   ).join("");
 
   return `
@@ -117,7 +116,7 @@ function markup({ events, tags, year, announce, pickRange, esc, firstKey, monthL
                 <button type="button" class="exhibit-topic-back" data-topic-back>← 返回主題列表</button>
                 <h4 tabindex="-1" data-topic-news-title></h4>
               </div>
-              ${tags.map(tag => `<section class="exhibit-topic-news-section" data-topic-section="${esc(tag)}" hidden>${monthSections(topicEntries.get(tag), { showReview: true })}</section>`).join("")}
+              ${tags.map(tag => `<section class="exhibit-topic-news-section" data-topic-section="${esc(tag)}" hidden>${monthSections(topicEntries.get(tag))}</section>`).join("")}
             </div>
           </div>
           <button type="button" class="exhibit-folder" data-exhibit-folder aria-haspopup="dialog">
@@ -147,6 +146,7 @@ function mount(root, { events, tagsOf, onReturnToDetail }, previous = {}) {
   const gallery = root.querySelector(".exhibit-gallery");
   const area = root.querySelector("#exhibit-sphere");
   const months = root.querySelector("#exhibit-months");
+  const monthCards = [...months.querySelectorAll(".exhibit-month-item")];
   const topicsPanel = root.querySelector("#exhibit-topics");
   const topicWall = root.querySelector("[data-topic-wall]");
   const topicNews = root.querySelector("[data-topic-news]");
@@ -176,7 +176,33 @@ function mount(root, { events, tagsOf, onReturnToDetail }, previous = {}) {
   /* 每次進入新聞球一律篩選為全部（詳情頁主題標籤進入的指定標籤狀態除外） */
   let lockedTag = allTopics, previewTag, view = "sphere", pickCount, returnCode = null;
   let topicLevel = "wall", selectedTopic = null;
+  let cardHeightFrame = 0;
   const motion = matchMedia("(prefers-reduced-motion: reduce)");
+
+  function measureCardHeight() {
+    cardHeightFrame = 0;
+    if (!ready || view === "sphere" || (view === "topics" && topicLevel !== "news")) return;
+
+    // Measure the full timeline at the current list width, even when a topic shows only a few cards.
+    if (view === "topics") {
+      months.style.inlineSize = `${topicNews.getBoundingClientRect().width}px`;
+      months.classList.add("exhibit-months-measuring");
+    }
+    gallery.style.removeProperty("--month-card-height");
+    const tallest = monthCards.reduce((height, card) => Math.max(height, card.getBoundingClientRect().height), 0);
+    if (view === "topics") {
+      months.classList.remove("exhibit-months-measuring");
+      months.style.removeProperty("inline-size");
+    }
+    gallery.style.setProperty("--month-card-height", `${Math.ceil(tallest)}px`);
+  }
+
+  function scheduleCardHeight() {
+    if (!cardHeightFrame) cardHeightFrame = requestAnimationFrame(measureCardHeight);
+  }
+
+  listen(window, "resize", scheduleCardHeight);
+  if (document.fonts) listen(document.fonts, "loadingdone", scheduleCardHeight);
 
   function applyTag() {
     const tag = previewTag || lockedTag;
@@ -204,6 +230,7 @@ function mount(root, { events, tagsOf, onReturnToDetail }, previous = {}) {
     months.hidden = !ready || view !== "months";
     topicsPanel.hidden = !ready || view !== "topics";
     views.forEach(button => button.setAttribute("aria-pressed", String(button.dataset.view === view)));
+    scheduleCardHeight();
   }
 
   function showTopicsWall(focusCard = false) {
@@ -230,6 +257,7 @@ function mount(root, { events, tagsOf, onReturnToDetail }, previous = {}) {
     topicNewsTitle.textContent = `${tag}｜${events.filter(event => matches.get(event.code).includes(tag)).length} 件事件`;
     topicsPanel.scrollTop = 0;
     topicNewsTitle.focus({ preventScroll: true });
+    scheduleCardHeight();
   }
 
   /* 主題檢視的空白處退回：新聞牆 → 主題牆（清單卡片表面除外）；三種檢視各自為最上層，不互退 */
@@ -444,7 +472,7 @@ function mount(root, { events, tagsOf, onReturnToDetail }, previous = {}) {
         }, () => image.remove());
       }
     },
-    destroy() { listeners.abort(); journey.destroy(); sphere.destroy(); }
+    destroy() { cancelAnimationFrame(cardHeightFrame); listeners.abort(); journey.destroy(); sphere.destroy(); }
   };
 }
 

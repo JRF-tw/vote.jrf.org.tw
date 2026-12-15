@@ -229,7 +229,7 @@ body[data-page="home"] .topbar .brand-title { display: block; }
 }
 .exhibit-flow :is(.exhibit-months, .exhibit-topics) {
   position: absolute; inset: calc(clamp(83px, 12svh, 123px) + 82px) 0 clamp(16px, 3svh, 28px);
-  overflow: auto; padding: 12px 6px; scrollbar-width: thin; overscroll-behavior-y: contain;
+  overflow: auto; padding: 12px 6px; scrollbar-width: thin; scrollbar-gutter: stable; overscroll-behavior-y: contain;
 }
 .exhibit-flow .exhibit-live :is(.exhibit-gallery, .sphere-area, .exhibit-view, .exhibit-filter, .exhibit-folder, .exhibit-months, .exhibit-topics) {
   pointer-events: auto;
@@ -329,6 +329,7 @@ body[data-page="home"] .topbar .brand-title { display: block; }
   .exhibit-flow .exhibit-gallery-list > :is(.exhibit-months, .exhibit-topics) {
     position: static; flex: 1 1 0; min-height: 0;
   }
+  .exhibit-static .exhibit-gallery-list > :is(.exhibit-months, .exhibit-topics) { padding-inline: 12px; }
   :is(.exhibit-flow, .exhibit-static) .exhibit-gallery-list > .exhibit-folder {
     position: relative; inset: auto; flex: none; align-self: flex-end;
     margin: 0 0 0 auto; max-width: 100%;
