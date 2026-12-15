@@ -490,13 +490,16 @@ body[data-page="home"] dialog[open] { animation: exhibit-dialog .25s ease-out bo
 .result-feature .persona .btn-ghost { color: var(--ink); border: 1px solid var(--line); }
 .result-feature .persona-topics span { border-color: var(--line); }
 .exhibit-result .mylist li, .exhibit-result .announce { border: 1px solid var(--line); border-radius: 4px; }
-.result-card { align-self: start; min-width: 0; }
+.result-card { align-self: start; min-width: 0; width: min(100%, 240px); }
+.exhibit-result .result-card[aria-busy="true"] { aspect-ratio: 9 / 16; }
 .result-card p { color: var(--muted); font-size: 14px; }
 .result-card img {
-  width: min(100%, 240px); height: auto; border: 1px solid var(--line);
-  border-radius: 4px; animation: exhibit-lift .65s ease-out both;
+  display: block; width: 100%; height: auto; border: 1px solid var(--line);
+  border-radius: 4px; animation: exhibit-lift .4s ease-out both;
 }
-.exhibit-result .acts { animation: exhibit-lift .85s .15s both; }
+.exhibit-result .result-feature .persona { animation-duration: .4s; }
+.exhibit-result .acts { animation: exhibit-lift .35s .08s both; }
+.exhibit-result .persona:focus-within, .exhibit-result .acts:focus-within { animation: none; }
 
 @media (max-width: 700px), (hover: none) and (pointer: coarse) {
   .exhibit-view { position: relative; justify-self: end; z-index: 220; }
@@ -557,7 +560,7 @@ body[data-page="home"] dialog[open] { animation: exhibit-dialog .25s ease-out bo
   .result-feature .persona { grid-template-columns: minmax(0, 1fr); padding-inline: 16px; text-align: left; }
   .result-feature .persona .emoji { margin: 0; }
   .result-feature .persona :is(.persona-topics, .acts) { justify-content: start; }
-  .result-card img { width: 100%; }
+  .result-card { width: 100%; }
 }
 @media (prefers-reduced-motion: reduce) {
   .exhibit-hero *, .exhibition *, .exhibit-result *, .exhibit-more *, body[data-page="home"] dialog[open] {

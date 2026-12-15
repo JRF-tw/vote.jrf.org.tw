@@ -271,17 +271,13 @@ body[data-page="home"] .topbar .brand-title { display: block; }
   background: radial-gradient(ellipse at bottom, color-mix(in srgb,var(--ex-accent) 5%, transparent), transparent 56%);
 }
 .exhibit-result:not([hidden]) + .exhibit-more { padding-top: clamp(28px, 4vw, 56px); }
-.exhibit-flow .exhibit-result .persona {
-  --arrive: clamp(0, (var(--sc-p, 1) - .04) / .30, 1);
-  opacity: var(--arrive); translate: calc(-26px * (1 - var(--arrive))) 0;
-  animation: none;
+@media (prefers-reduced-motion: no-preference) {
+  html:has(#exhibit-result:not([hidden]) .result-feature) { scroll-snap-type: y proximity; }
+  #exhibit-result :is(.page-title, .result-card, .mylist, .announce) {
+    scroll-snap-align: start;
+    scroll-margin-block-start: 16px;
+  }
 }
-.exhibit-flow .exhibit-result .result-card {
-  --arrive: clamp(0, (var(--sc-p, 1) - .10) / .28, 1);
-  opacity: var(--arrive); scale: calc(.83 + .17 * var(--arrive));
-  transform-origin: center top;
-}
-.exhibit-flow .exhibit-result :is(.persona, .result-card):focus-within { opacity: 1; translate: none; scale: none; }
 .exhibit-flow .exhibit-more [data-exhibit-reveal] {
   --reveal: clamp(0, (var(--sc-p, 1) - .05) / .27, 1);
   clip-path: inset(0 calc(100% * (1 - var(--reveal))) 0 0);
