@@ -50,13 +50,15 @@ function markup({ events, tags, year, announce, pickRange, esc, firstKey, monthL
             <h1 id="exhibit-title">年度司法 <span>大事紀</span></h1>
             <p>新聞會過去，但重要的事不該被遺忘。</p>
           </div>
-          <span class="exhibit-scroll-cue" aria-hidden="true"><span></span><span></span></span>
+          <a class="exhibit-scroll-cue" href="#exhibit-callout" aria-label="前往年度司法大事回顧">
+            <span class="exhibit-scroll-icon" aria-hidden="true"><span></span><span></span></span>
+          </a>
         </section>
     <section class="exhibit-hero" aria-labelledby="exhibit-callout">
       <div class="wrap">
         <div class="exhibit-hero-grid">
           <div class="exhibit-intro">
-            <h2 class="exhibit-callout" id="exhibit-callout"><span>2026 發生哪些司法大事？</span><span class="exhibit-callout-sub">選出你心中的<span class="exhibit-title-underline">年度司法新聞</span></span></h2>
+            <h2 class="exhibit-callout" id="exhibit-callout" tabindex="-1"><span>2026 發生哪些司法大事？</span><span class="exhibit-callout-sub">選出你心中的<span class="exhibit-title-underline">年度司法新聞</span></span></h2>
             <a class="btn exhibit-hero-start" href="#exhibition" data-exhibit-jump>開始回顧與圈選 <span aria-hidden="true">↓</span></a>
           </div>
           <div class="exhibit-cover" aria-hidden="true"><div class="cover-reticle"></div></div>
@@ -425,6 +427,7 @@ function mount(root, { events, tagsOf, onReturnToDetail }, previous = {}) {
     enterTopic,
     clearReturn: () => { returnCode = null; },
     jump: journey.jump,
+    jumpToIntro: journey.jumpToIntro,
     restore: journey.restore,
     refreshLayout: journey.refresh,
     refresh(picks, sent, editable) {

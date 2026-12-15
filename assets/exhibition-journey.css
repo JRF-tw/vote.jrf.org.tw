@@ -118,19 +118,25 @@ body[data-page="home"] .topbar .brand-title { display: block; }
 .exhibit-curtain p span { font-size: 1.24em; }
 .exhibit-scroll-cue {
   position: absolute; left: 50%; bottom: calc(clamp(20px, 5svh, 48px) + env(safe-area-inset-bottom, 0px));
-  width: clamp(34px, 5vw, 54px); height: clamp(32px, 4.6vw, 50px);
-  color: var(--accent-lime); translate: -50% 0; pointer-events: none;
+  display: grid; place-items: center; min-width: 44px; min-height: 44px;
+  color: var(--accent-lime); translate: -50% 0; pointer-events: auto;
 }
-.exhibit-scroll-cue > span { position: absolute; inset: 8% 0 auto; }
-.exhibit-scroll-cue > span + span { top: 43%; }
-.exhibit-scroll-cue > span::before, .exhibit-scroll-cue > span::after {
+.exhibit-scroll-cue:focus-visible { outline-color: currentColor; }
+.exhibit-scroll-icon {
+  position: relative;
+  width: clamp(34px, 5vw, 54px); height: clamp(32px, 4.6vw, 50px);
+  pointer-events: none;
+}
+.exhibit-scroll-icon > span { position: absolute; inset: 8% 0 auto; }
+.exhibit-scroll-icon > span + span { top: 43%; }
+.exhibit-scroll-icon > span::before, .exhibit-scroll-icon > span::after {
   content: ""; position: absolute; top: 0; width: 72%; height: clamp(4px, .55vw, 7px);
   border-radius: 999px; background: currentColor;
 }
-.exhibit-scroll-cue > span::before { left: 0; transform: rotate(45deg); transform-origin: 3px center; }
-.exhibit-scroll-cue > span::after { right: 0; transform: rotate(-45deg); transform-origin: calc(100% - 3px) center; }
+.exhibit-scroll-icon > span::before { left: 0; transform: rotate(45deg); transform-origin: 3px center; }
+.exhibit-scroll-icon > span::after { right: 0; transform: rotate(-45deg); transform-origin: calc(100% - 3px) center; }
 @media (prefers-reduced-motion: no-preference) {
-  .exhibit-curtain:not([inert]) .exhibit-scroll-cue { animation: exhibit-scroll-nudge 1.6s ease-in-out infinite; }
+  .exhibit-curtain:not([inert]) .exhibit-scroll-icon { animation: exhibit-scroll-nudge 1.6s ease-in-out infinite; }
 }
 @keyframes exhibit-scroll-nudge {
   0%, 65%, 100% { transform: translateY(0); }
@@ -148,6 +154,7 @@ body[data-page="home"] .topbar .brand-title { display: block; }
   line-height: 1.11; letter-spacing: -.065em;
 }
 .exhibit-callout > span { display: block; }
+.exhibit-callout:focus { outline: none; }
 .exhibit-callout .exhibit-callout-sub { font-size: .62em; line-height: 1.25; letter-spacing: -.03em; }
 .exhibit-flow .exhibit-callout {
   opacity: var(--intro-title);
