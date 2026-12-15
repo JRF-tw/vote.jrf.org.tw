@@ -135,6 +135,7 @@ body[data-page="home"] footer { border-top: 1px solid var(--line); }
   margin: 0; font-size: clamp(29px, 3.85vw, 62px); letter-spacing: -.055em; line-height: 1.24;
 }
 .exhibit-result .page-title { scroll-margin-top: 16px; }
+.exhibit-result .page-title:focus { outline: none; }
 .exhibit-title-underline { position: relative; width: fit-content; white-space: nowrap; }
 .exhibit-title-underline::after {
   content: ""; position: absolute; inset: auto -.12em -.55em -.08em;
