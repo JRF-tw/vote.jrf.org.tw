@@ -20,6 +20,10 @@ function mount(root, sphere, changeReady) {
   const settings = matchMedia("(prefers-reduced-motion: reduce)");
   const events = new AbortController();
   const closeAct = root.querySelector(".exhibit-more");
+  const headerBackground = new IntersectionObserver(([entry]) => {
+    topbar.classList.toggle("exhibit-header-solid", entry.isIntersecting);
+  });
+  headerBackground.observe(closeAct);
   let engine, progress = -1, ready;
   let scene = 0, transition, frame, beyondStage = false;
   let lastWheel = -Infinity, lastNativeScroll = -Infinity, touch;
@@ -46,7 +50,6 @@ function mount(root, sphere, changeReady) {
     if (ready === value) return;
     ready = value;
     world.classList.toggle("exhibit-live", value);
-    topbar.classList.toggle("exhibit-header-solid", value);
     const focusLost = !value && controls.some(control => control.contains(document.activeElement));
     controls.forEach(control => { control.inert = !value; });
     if (focusLost) topbar.querySelector(".brand")?.focus({ preventScroll: true });
@@ -321,6 +324,7 @@ function mount(root, sphere, changeReady) {
     destroy() {
       events.abort();
       resize.disconnect();
+      headerBackground.disconnect();
       cancelTransition();
       engine?.destroy();
       root.classList.remove("exhibit-flow");
