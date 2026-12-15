@@ -73,6 +73,12 @@ function personaOf(events) {
   });
   const topics = groups.map((g, i) => ({ topic: g.topic, score: scores[i] }))
     .filter(g => g.score > 0).sort((a, b) => b.score - a.score);
+  if (events.length === 2) {
+    const [first, second] = events.map(tagsOf);
+    const sharedTags = first.filter(tag => second.includes(tag));
+    const sharedGroups = groups.filter(group => group.tags.some(tag => sharedTags.includes(tag)));
+    if (sharedGroups.length === 1) return { ...sharedGroups[0], topics };
+  }
   if (events.length <= 2) return {
     name: "重點關注者", emoji: "🎯",
     text: "你選擇關注最有感的司法事件，期待重要的問題被看見與回應。", topics

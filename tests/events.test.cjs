@@ -362,15 +362,26 @@ test('updated topic membership gives filters and event tags matching color famil
   }
 });
 
-test('one or two picks always give the focused persona and keep their topics', () => {
+test('one pick and pairs without a unique shared-tag group get the focused persona', () => {
   const { test: app, events } = setup();
   assert.equal(app.personaOf([]), null);
   for (const event of events) assert.equal(app.personaOf([event.code]).name, '重點關注者');
-  for (const picks of [['3'], ['1', '5'], ['1', '3']]) {
+  for (const picks of [['3'], ['1', '3'], ['5', '26'], ['6', '17']]) {
     const persona = app.personaOf(picks);
     assert.equal(persona.name, '重點關注者');
     assert.equal(persona.text, '你選擇關注最有感的司法事件，期待重要的問題被看見與回應。');
-    assert.equal(persona.topics.reduce((sum, topic) => sum + topic.score, 0), picks.length);
+    const total = persona.topics.reduce((sum, topic) => sum + topic.score, 0);
+    assert.ok(Math.abs(total - picks.length) < 1e-9);
+  }
+});
+
+test('two picks with shared tags for one group get that persona regardless of pick order', () => {
+  const { test: app } = setup();
+  for (const picks of [['1', '5'], ['1', '21'], ['5', '1']]) {
+    const persona = app.personaOf(picks);
+    assert.equal(persona.name, '憲政觀察者');
+    assert.equal(persona.text, '你關心憲法法庭、權力分立與民主制度如何運作。');
+    assert.deepEqual(persona.topics, [{ topic: '憲政與民主', score: 2 }]);
   }
 });
 
