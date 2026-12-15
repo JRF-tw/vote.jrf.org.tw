@@ -5,10 +5,12 @@ body[data-page="home"] {
   --sc-accent: var(--ex-accent);
   --sc-accent-ink: var(--ex-accent-ink);
 }
+body[data-page="home"] #main { isolation: isolate; }
 body[data-page="home"] .topbar {
   position: fixed; inset: env(safe-area-inset-top, 0px) 0 auto; background: transparent;
   pointer-events: none;
 }
+body[data-page="home"] .topbar.exhibit-header-solid { background: var(--bg); }
 body[data-page="home"] .topbar .wrap {
   border-bottom-color: var(--ex-wire); pointer-events: none;
 }

@@ -46,6 +46,7 @@ function mount(root, sphere, changeReady) {
     if (ready === value) return;
     ready = value;
     world.classList.toggle("exhibit-live", value);
+    topbar.classList.toggle("exhibit-header-solid", value);
     const focusLost = !value && controls.some(control => control.contains(document.activeElement));
     controls.forEach(control => { control.inert = !value; });
     if (focusLost) topbar.querySelector(".brand")?.focus({ preventScroll: true });
@@ -323,7 +324,7 @@ function mount(root, sphere, changeReady) {
       cancelTransition();
       engine?.destroy();
       root.classList.remove("exhibit-flow");
-      topbar.classList.remove("exhibit-header-reveal");
+      topbar.classList.remove("exhibit-header-reveal", "exhibit-header-solid");
       topbar.inert = false;
     }
   };
