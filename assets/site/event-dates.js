@@ -9,4 +9,10 @@ export const dateOf = e => {
   const ds = keyNews(e).map(n => n.date).sort();
   return ds.map((d, i) => { const x = ymd(d), p = i ? ymd(ds[i - 1]) : null; return p && p.y === x.y ? `${x.m}月${x.d}日` : fmtD(d); }).join("、");
 };
-export const fmtDate = t => { const d = new Date(t); return `${d.getFullYear()}/${d.getMonth() + 1}/${d.getDate()}`; };
+export const fmtDate = t => {
+  const parts = new Intl.DateTimeFormat("zh-TW", {
+    calendar: "gregory", timeZone: "Asia/Taipei", year: "numeric", month: "numeric", day: "numeric"
+  }).formatToParts(t);
+  const { year, month, day } = Object.fromEntries(parts.map(({ type, value }) => [type, value]));
+  return `${year} 年 ${month} 月 ${day} 日`;
+};

@@ -53,7 +53,7 @@ export function aboutMarkup(config, deadline, embedded = false) {
             <li>每人可圈選多件， ${config.minPicks} 件即可送出，最多可圈選 ${config.maxPicks} 件，送出後無法修改。</li>
             <li>在網站填寫 Email 後即可送出，不需要登入 Google 帳號；同一個瀏覽器送出後無法再次投票。</li>
             <li>電子郵件只用來核對投票資料，不公開、不另作他用，結果公布後刪除。想查詢或刪除自己的資料，請透過司改會官網與我們聯絡。</li>
-            <li>圈選到 ${fmtDate(deadline)} 截止，結果在 ${config.announce} 公布。</li>
+            <li>圈選到 ${fmtDate(deadline)}截止，結果在 ${config.announce} 公布。</li>
           </ol></div>
         <div class="card" style="margin-top:18px"><h2>注意事項</h2>
           <ol class="rules">
