@@ -1,3 +1,4 @@
+import { voteButton } from "./site/ui.js";
 import { mount as mountSphere } from "./photo-sphere.js";
 import { mount as mountJourney } from "./exhibition-journey.js";
 import { fmtD } from "./site/event-dates.js";
@@ -7,7 +8,8 @@ const folderIcon = '<svg viewBox="0 0 48 42" fill="none" aria-hidden="true"><pat
 const arrow = '<span aria-hidden="true">↗</span>';
 const dropdownChevron = '<svg aria-hidden="true" focusable="false" width="20" height="20" viewBox="0 0 20 20" fill="none"><path d="m5 7.5 5 5 5-5" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 
-function markup({ events, tags, year, announce, pickRange, esc, firstKey, monthLabel, stamp, tagsHTML, tagClass = () => "", tagsOf = e => e.tags || [] }) {
+function markup({ events, tags, year, announce, pickRange, esc, firstKey, monthLabel, stamp, tagsHTML, tagClass = () => "", tagsOf = e => e.tags || [], eventNumbers }) {
+  eventNumbers ??= new Map(events.map((event, index) => [event.code, index + 1]));
   const groupByMonth = list => {
     const grouped = new Map();
     for (const event of list) {
@@ -22,17 +24,18 @@ function markup({ events, tags, year, announce, pickRange, esc, firstKey, monthL
   function monthItem(event) {
     const date = firstKey(event);
     const photo = thumb(event);
+    const number = eventNumbers.get(event.code);
     return `<li class="exhibit-month-item">
       ${photo ? `<button type="button" class="exhibit-month-photo-open" data-open="${esc(event.code)}" aria-label="開啟新聞：${esc(event.title)}">
         <img class="exhibit-month-photo" src="${esc(photo)}" alt="" width="420" height="280" loading="lazy" decoding="async">
       </button>` : ""}
       <div class="exhibit-month-story">
-        <div class="exhibit-month-meta">${tagsHTML(event)}<time datetime="${esc(date.replaceAll("/", "-"))}">${fmtD(date)}</time></div>
+        <div class="exhibit-month-meta">
+          ${tagsHTML(event)}<time datetime="${esc(date.replaceAll("/", "-"))}">${fmtD(date)}</time>
+        </div>
         <button type="button" class="exhibit-month-title" data-open="${esc(event.code)}"><span>${esc(event.title)}</span></button>
       </div>
-      <button type="button" class="exhibit-month-pick" data-pick="${esc(event.code)}" aria-pressed="false" aria-label="圈選：${esc(event.title)}">
-        <span class="exhibit-month-ring">${stamp()}</span>
-      </button>
+      <div class="vote-cell">${voteButton(event, number)}</div>
     </li>`;
   }
 
@@ -168,7 +171,6 @@ function mount(root, { events, tagsOf, onReturnToDetail }, previous = {}) {
   const tiles = [...gallery.querySelectorAll(".sphere-position[data-event]")];
   const picked = [...gallery.querySelectorAll("[data-open]")];
   const pickButtons = [...gallery.querySelectorAll("[data-pick]")];
-  const titles = new Map(events.map(event => [event.code, event.title]));
   const sphere = mountSphere(area, previous.angles);
   let ready = true;
   const listeners = new AbortController();
@@ -179,7 +181,6 @@ function mount(root, { events, tagsOf, onReturnToDetail }, previous = {}) {
   let lockedTag = allTopics, previewTag, view = "sphere", pickCount, returnCode = null;
   let topicLevel = "wall", selectedTopic = null;
   let cardHeightFrame = 0;
-  const motion = matchMedia("(prefers-reduced-motion: reduce)");
 
   function measureCardHeight() {
     cardHeightFrame = 0;
@@ -450,30 +451,8 @@ function mount(root, { events, tagsOf, onReturnToDetail }, previous = {}) {
         const saved = picks.includes(code);
         button.disabled = !editable;
         button.setAttribute("aria-pressed", String(saved));
-        button.setAttribute("aria-label", `${saved ? "取消圈選" : "圈選"}：${titles.get(code)}`);
+        button.querySelector(".vote-btn__label--off").textContent = editable ? "點此圈選" : "未圈選";
       });
-    },
-    file(event, source) {
-      const bounds = folder.getBoundingClientRect();
-      if (!motion.matches && source && bounds.top < innerHeight && bounds.bottom > 0 && thumb(event)) {
-        const image = new Image();
-        image.src = thumb(event);
-        image.alt = "";
-        image.className = "exhibit-flying";
-        image.style.left = `${source.left + source.width / 2}px`;
-        image.style.top = `${source.top + source.height / 2}px`;
-        document.body.append(image);
-        const x = bounds.left + bounds.width / 2 - (source.left + source.width / 2);
-        const y = bounds.top + bounds.height / 2 - (source.top + source.height / 2);
-        image.animate([
-          { transform: "translate(-50%, -50%) rotate(-8deg) scale(1)", opacity: 1 },
-          { transform: `translate(calc(-50% + ${x * .58}px),calc(-50% + ${y * .45 - 60}px)) rotate(8deg) scale(.78)`, opacity: 1 },
-          { transform: `translate(calc(-50% + ${x}px),calc(-50% + ${y}px)) rotate(19deg) scale(.12)`, opacity: 0 }
-        ], { duration: 520, easing: "cubic-bezier(.25,.6,.3,1)" }).finished.then(() => {
-          image.remove();
-          if (folder.isConnected) folder.animate([{scale: 1}, {scale: 1.09}, {scale: 1}], 250);
-        }, () => image.remove());
-      }
     },
     destroy() { cancelAnimationFrame(cardHeightFrame); listeners.abort(); journey.destroy(); sphere.destroy(); }
   };

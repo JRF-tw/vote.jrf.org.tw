@@ -2,7 +2,7 @@ import { $, esc } from "./ui.js";
 import { openDialog } from "./dialog.js";
 import { thumb as eventThumbnail } from "../exhibition.js";
 
-export function createFolder(ballot, byCode, confirmList, scrollToResult) {
+export function createFolder(ballot, byCode, eventNumbers, confirmList, scrollToResult) {
   const { state: selection, closed, minPicks, maxPicks } = ballot;
   function openFolder() {
     const count = selection.picks.length;
@@ -16,9 +16,11 @@ export function createFolder(ballot, byCode, confirmList, scrollToResult) {
     openDialog(`
       <h2>我的重大新聞</h2>
       <p class="folder-summary" role="status">${summary}</p>
-      ${count ? `<ul class="folder-items">${selection.picks.map(code => {
+      ${count ? `<ul class="folder-items">${[...selection.picks].sort((a, b) => eventNumbers.get(a) - eventNumbers.get(b)).map(code => {
         const event = byCode[code], thumb = eventThumbnail(event);
+        const number = eventNumbers.get(code);
         return `<li><button class="folder-item" type="button" data-open="${esc(code)}" data-folder-item>
+          <span class="event-number" aria-label="第 ${number} 號事件">${String(number).padStart(2, "0")}</span>
           ${thumb ? `<img src="${esc(thumb)}" alt="" width="72" height="48">` : ""}<span>${esc(event.title)}</span></button>
           ${canEdit ? `<button class="pick-remove folder-remove" type="button" data-folder-remove="${esc(code)}" aria-label="移除 ${esc(event.title)}">移除</button>` : ""}</li>`;
       }).join("")}</ul>` : `<p>讀到覺得重要的事件時圈選新聞，就會出現在這裡。</p>`}
