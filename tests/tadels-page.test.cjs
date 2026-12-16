@@ -1,8 +1,7 @@
-const { test } = require('node:test');
+const { before, test } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const vm = require('node:vm');
 
 // 人工逐題核對官方表列人數的獨立基準，不由網站資料產生：
 // 2009：2009twenforce；2014：正式報告第16–21頁（PDF 20–25頁）；
@@ -49,15 +48,18 @@ const officialRows = [
   ['grandJustices',2024,'B14',1050,[17,420,373,163,73,4],'41.6']
 ];
 
+let createPage, data, surveyCharts;
+before(async () => {
+  [{ createPage }, { surveyData: data }, surveyCharts] = await Promise.all([
+    import('../assets/tadels-survey.js'), import('../data/tadels-survey.js'),
+    import('../assets/survey-charts.js')
+  ]);
+});
+
 function setup() {
-  const context = {window:{}};
-  context.window = context;
-  vm.createContext(context);
-  for (const file of ['data/tadels-survey.js','assets/survey-charts.js','assets/tadels-survey.js']) {
-    vm.runInContext(fs.readFileSync(path.join(__dirname,'..',file),'utf8'),context,{filename:file});
-  }
-  const data = context.JRF_TADELS_SURVEY;
-  return {context,data,html:context.JRF_TADELS_PAGE.render()};
+  const charts = { ...surveyCharts };
+  const page = createPage(charts);
+  return {charts,page,data,html:page.render()};
 }
 const articles = html => [...html.matchAll(/<article\b[\s\S]*?<\/article>/g)].map(match => match[0]);
 const hiddenRefusalRows = new Set(['courtSatisfaction:2014','policeFairness:2024','policeRespect:2019']);
@@ -82,15 +84,15 @@ test('all 37 yearly records match the independently verified official counts and
 });
 
 test('2009 court details use all six supplied counts and hide only that row’s data warnings', () => {
-  const {context,data} = setup();
+  const {charts,page,data} = setup();
   const row = data.rows.find(r => r.seriesId === 'courtSatisfaction' && r.year === 2009);
   assert.equal(row.sampleSize,1522);
   assert.equal(row.notes,'');
   assert.equal(((row.responses[0].count + row.responses[1].count) / row.sampleSize * 100).toFixed(1),'33.3');
   assert.ok(data.dataWarnings.includes(row),'presentation choice must not disable numerical validation');
   let render;
-  context.JRF_SURVEY_CHARTS.bindDistribution = (card,callback) => {render = callback;};
-  context.JRF_TADELS_PAGE.bind({querySelectorAll:() => [{dataset:{series:'courtSatisfaction'}}]});
+  charts.bindDistribution = (card,callback) => {render = callback;};
+  page.bind({querySelectorAll:() => [{dataset:{series:'courtSatisfaction'}}]});
   const panel = {}, point = {dataset:{year:'2009'}};
   render(panel,point,true);
   assert.doesNotMatch(panel.innerHTML,/2009年：|欄位黏連|236人及21\.4%/);
@@ -99,15 +101,15 @@ test('2009 court details use all six supplied counts and hide only that row’s 
   assert.doesNotMatch(panel.innerHTML,/既有輸入待核|未提供/);
   assert.equal((panel.innerHTML.match(/<th scope="row">/g)||[]).length,6);
   for (const pct of ['2.2%','31.1%','34.4%','15.5%','10.5%','0.4%']) assert.ok(panel.innerHTML.includes(pct));
-  const renderer = context.JRF_SURVEY_CHARTS.card;
-  context.JRF_SURVEY_CHARTS.card = (rows,key,title,color,options) => {
+  const renderer = charts.card;
+  charts.card = (rows,key,title,color,options) => {
     if (options.seriesId === 'courtSatisfaction') {
       assert.equal(options.tooltipText(rows.find(r => r.year === 2009)),'2009年｜電話訪問｜33.3%');
       assert.equal(options.tooltipText(rows.find(r => r.year === 2024)),'2024年｜網路調查｜33.8%');
     }
     return renderer(rows,key,title,color,options);
   };
-  context.JRF_TADELS_PAGE.render();
+  page.render();
 });
 
 test('intro mirrors the four-heading structure with collapsed history and sources before charts', () => {
@@ -175,14 +177,14 @@ test('nine cards follow the four requested groups while preserving actual years 
 });
 
 test('percentage-point differences use unrounded counts rather than rounded labels', () => {
-  const {context,data} = setup();
-  const renderer = context.JRF_SURVEY_CHARTS.card;
+  const {charts,page,data} = setup();
+  const renderer = charts.card;
   const options = [];
-  context.JRF_SURVEY_CHARTS.card = (rows,key,title,color,settings) => {
+  charts.card = (rows,key,title,color,settings) => {
     options.push({rows,settings});
     return renderer(rows,key,title,color,settings);
   };
-  context.JRF_TADELS_PAGE.render();
+  page.render();
   options.forEach(({rows,settings}) => {
     const [previous,latest] = rows.slice(-2);
     const pct = row => (row.responses[0].count + row.responses[1].count) / row.sampleSize * 100;
@@ -192,10 +194,10 @@ test('percentage-point differences use unrounded counts rather than rounded labe
 });
 
 test('default notes and hovered distributions use the shared interaction and preserve all answer details', () => {
-  const {context,data} = setup();
+  const {charts,page,data} = setup();
   const renderers = new Map();
-  context.JRF_SURVEY_CHARTS.bindDistribution = (card,render) => renderers.set(card.dataset.series,render);
-  context.JRF_TADELS_PAGE.bind({querySelectorAll:() => data.series.map(series => ({dataset:{series:series[0]}}))});
+  charts.bindDistribution = (card,render) => renderers.set(card.dataset.series,render);
+  page.bind({querySelectorAll:() => data.series.map(series => ({dataset:{series:series[0]}}))});
   for (const row of data.rows) {
     const panel = {};
     const render = renderers.get(row.seriesId), point = {dataset:{year:String(row.year)}};
@@ -249,10 +251,10 @@ test('only genuine published total discrepancies remain; corrections do not fabr
 });
 
 test('court note one is the requested post-question prompt without repeated annual question records', () => {
-  const {context,data} = setup();
+  const {charts,page,data} = setup();
   const renderers = new Map();
-  context.JRF_SURVEY_CHARTS.bindDistribution = (card,render) => renderers.set(card.dataset.series,render);
-  context.JRF_TADELS_PAGE.bind({querySelectorAll:() => data.series.map(series => ({dataset:{series:series[0]}}))});
+  charts.bindDistribution = (card,render) => renderers.set(card.dataset.series,render);
+  page.bind({querySelectorAll:() => data.series.map(series => ({dataset:{series:series[0]}}))});
   const panel = {};
   for (const row of data.rows) {
     renderers.get(row.seriesId)(panel,{dataset:{year:String(row.year)}},true);
@@ -330,7 +332,7 @@ test('only the requested three refusal rows are hidden, without removing raw cou
 });
 
 test('2022 grand-justice chart, details and method table consistently use the 1,000-person report', () => {
-  const {context,data,html} = setup();
+  const {charts,page,data,html} = setup();
   const row = data.rows.find(r => r.seriesId === 'grandJustices' && r.year === 2022);
   assert.equal(row.sampleSize,1000);
   assert.equal(row.responses.reduce((sum,response) => sum + response.count,0),1000);
@@ -338,8 +340,8 @@ test('2022 grand-justice chart, details and method table consistently use the 1,
   assert.equal(row.sourceName,'2022年｜調查結果報告書（PDF）');
   assert.equal(row.reportQuestionCode,'Q14');
   assert.match(html,/<th scope="row">2022<\/th><td>網路調查<\/td><td>成年民眾<\/td><td>1,000<\/td>/);
-  const renderer = context.JRF_SURVEY_CHARTS.card;
-  context.JRF_SURVEY_CHARTS.card = (rows,key,title,color,settings) => {
+  const renderer = charts.card;
+  charts.card = (rows,key,title,color,settings) => {
     if (settings.seriesId === 'grandJustices') {
       const point = rows.find(r => r.year === 2022);
       assert.equal(point.value,45.1);
@@ -347,7 +349,7 @@ test('2022 grand-justice chart, details and method table consistently use the 1,
     }
     return renderer(rows,key,title,color,settings);
   };
-  context.JRF_TADELS_PAGE.render();
+  page.render();
 });
 
 test('DOC icon uses the theme-aware blue while PDF icons keep their existing color', () => {

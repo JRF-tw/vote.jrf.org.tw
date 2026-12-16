@@ -1,10 +1,17 @@
-const { test } = require('node:test');
+const { before, test } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const vm = require('node:vm');
+const { setBrowserGlobals } = require('./browser-globals.cjs');
 const root = path.join(__dirname, '..');
-const appSource = fs.readFileSync(path.join(root, 'assets/app.js'), 'utf8');
+let createSite, createTimelineImages, configuration, records, topics, exhibitMarkup, firstKeyOf, monthLabelOf;
+before(async () => {
+  [{ createSite }, { createTimelineImages }, { config: configuration }, records, topics, { markup: exhibitMarkup }, { firstKey: firstKeyOf, monthLabel: monthLabelOf }] = await Promise.all([
+    import('../assets/site/navigation.js'), import('../assets/site/review.js'),
+    import('../assets/config.js'), import('../data/events.js'), import('../assets/event-topics.js'),
+    import('../assets/exhibition.js'), import('../assets/site/event-dates.js')
+  ]);
+});
 const escape = text => String(text).replace(/[&<>"]/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[char]));
 const primaryNews = event => event.news.some(news => news.key) ? event.news.filter(news => news.key) : event.news.slice(0, 1);
 const firstDate = event => primaryNews(event).map(news => news.date).sort()[0];
@@ -13,12 +20,15 @@ const codeOf = html => html.match(/data-pick="([^"]+)"/)[1];
 
 function setup(storage = {}, options = {}) {
   const elements = new Map();
+  const clickListeners = [];
   let timelineButtons = [];
   const document = { querySelectorAll: selector => {
     if (selector === '#dlgInner .d-pic img.pic') return options.dialogImages || [];
     const match = selector.match(/^#timeline \.ev-pick\[data-pick="([^"]+)"\]$/);
     return match ? timelineButtons.filter(button => button.dataset.pick === match[1]) : [];
-  }, addEventListener() {}, body: { dataset: {} }, activeElement: null };
+  },
+  addEventListener(type, listener) { if (type === 'click') clickListeners.push(listener); },
+  body: { dataset: {}, insertAdjacentHTML() {} }, activeElement: null };
   const element = id => {
     if (!elements.has(id)) elements.set(id, {
       _html: '', writes: 0,
@@ -48,32 +58,30 @@ function setup(storage = {}, options = {}) {
       getBoundingClientRect() { return { left: 0 }; },
       setAttribute(name, value) { this[name] = value; },
       classList: { add() {}, remove() {}, toggle() {} },
-      showModal() { this.open = true; }, close() { this.open = false; }
+      querySelectorAll: () => [], addEventListener() {}, showModal() { this.open = true; }, close() { this.open = false; }
     });
     return elements.get(id);
   };
   document.querySelector = element;
   const scrolls = [];
-  const context = vm.createContext({
-    window: { scrollY: 200, scrollTo(...args) { scrolls.push(args); } },
+  setBrowserGlobals({
+    window: { scrollY: 200, scrollTo(...args) { scrolls.push(args); }, addEventListener() {} },
     document,
     localStorage: { getItem: key => storage[key] ?? null, setItem(key, value) { storage[key] = value; } },
-    location: { pathname: '/', search: '', hash: '' }, history: { pushState() {} },
-    setTimeout, clearTimeout, requestAnimationFrame: callback => callback(),
+    location: { pathname: '/', search: '', hash: options.hash || '' }, history: { pushState() {} },
+    setTimeout: () => 0, clearTimeout: () => {}, requestAnimationFrame: callback => callback(),
     getComputedStyle: () => ({ gap: '8px', getPropertyValue: () => '' })
   });
-  for (const file of ['assets/config.js', 'data/events.js', 'assets/event-topics.js']) {
-    vm.runInContext(fs.readFileSync(path.join(root, file), 'utf8'), context);
-  }
-  const config = context.window.JRF_CONFIG;
+  const config = { ...configuration, devPreview: false };
   assert.ok(Number.isFinite(Date.parse(config.deadline)), 'configured deadline must be valid');
-  // Functional tests simulate an open voting round immediately before its deadline.
-  // Production dates and round status must not make these tests expire.
-  const data = context.window.JRF_DATA[config.year];
+  const data = { ...records.data };
+  const yearData = { ...data[config.year], status: 'open', final: null };
+  data[config.year] = yearData;
+  let tags = records.tags;
   if (options.fixtures) {
-    const base = JSON.parse(JSON.stringify(data.events[0]));
+    const base = JSON.parse(JSON.stringify(yearData.events[0]));
     const year = config.year;
-    data.events = [
+    yearData.events = [
       { ...base, code: '1', title: '事件「一」 & <原標題>', summary: '摘要 & <內容>', full: '回顧第一段\n回顧第二段',
         image: config.logo, imageRatio: 'original', imageSource: ['來源 & <名稱>', ''],
         news: [
@@ -84,19 +92,24 @@ function setup(storage = {}, options = {}) {
       { ...base, code: '2', title: '沒有圖片與詳細版的事件', summary: '以摘要作為回顧', full: '', image: '', imageSource: null,
         news: [{ date: `${year}/02/03`, title: '未指定重點時採第一則新聞', media: '媒體', url: '' }] }
     ];
-    context.window.JRF_TAGS = [...new Set(data.events.flatMap(event => event.tags))];
+    tags = [...new Set(yearData.events.flatMap(event => event.tags))];
   }
-  data.status = 'open';
-  data.final = null;
-  config.devPreview = false;
-  context.testNow = Date.parse(config.deadline) + (options.afterDeadline ? 1 : -60000);
-  vm.runInContext('Date.now = () => testNow', context);
-  // Run actual rendering/selection functions with a simulated DOM, without browser bootstrapping or network requests.
-  const boot = appSource.lastIndexOf('  renderChrome();');
-  assert.ok(boot >= 0, 'application bootstrap marker must exist');
-  vm.runInContext(appSource.slice(0, boot) +
-    'window.test = {go, openDetail, togglePick, personaOf, toggleTagList, toggleFilter, trayLayout, renderTray, st}; })();', context);
-  return { ...context.window, element, document, scrolls, events: data.events,
+  if (options.published) {
+    Object.assign(yearData, { status: 'closed', ...options.published });
+  }
+  const now = () => Date.parse(config.deadline) + (options.afterDeadline ? 1 : -60000);
+  const app = createSite({ config, data, tags, media: records.media, now });
+  const test = {
+    go: app.go, openDetail: app.openDetail, togglePick: app.togglePick,
+    personaOf: app.catalog.personaOf, toggleTagList: app.review.toggleTagList, toggleFilter: app.review.toggleFilter,
+    trayLayout: app.tray.layout, renderTray: app.tray.render, st: app.ballot.state
+  };
+  return { JRF_CONFIG: config, JRF_TAGS: tags, JRF_EVENT_TOPICS: topics, test, element, document, scrolls, events: yearData.events,
+    start: app.start,
+    click(selector, target = {}) {
+      const event = { target: { closest: query => query === selector ? target : null } };
+      clickListeners.forEach(listener => listener(event));
+    },
     buttonsFor: code => timelineButtons.filter(button => button.dataset.pick === code) };
 }
 
@@ -249,6 +262,20 @@ test('timeline thumbnails keep CSS sizing while detail images reserve their dime
   assert.ok(element('#dlgInner').innerHTML.includes(`width="${event.imageWidth}" height="${event.imageHeight}"`));
 });
 
+test('the folder button opens a saved pick with its exhibition thumbnail', () => {
+  const { start, click, test: app, element, events } = setup({}, { hash: '#review' });
+  const event = events.find(event => /^images\/\d+\/\d+\.png$/.test(event.image));
+  app.togglePick(event.code);
+  start();
+  click('[data-exhibit-folder]');
+
+  const thumbnailPath = event.image.replace(/(\d+)(\.png)$/, 'thumbs/$1.jpg');
+  const folder = element('#dlgInner').innerHTML;
+  assert.equal(element('#dlg').open, true);
+  assert.ok(folder.includes(`src="${thumbnailPath}"`));
+  assert.ok(folder.includes(`data-folder-remove="${event.code}"`));
+});
+
 test('dialog image credits wait for image decoding and ignore replaced images', async () => {
   let resolveDecode;
   const classes = new Set();
@@ -284,33 +311,36 @@ test('missing news URLs, image credits, images and full reviews use supported fa
   assert.ok(html.includes('<p>以摘要作為回顧</p>'));
 });
 
-test('tray shrinks circles into two rows and rejects new picks at its visible capacity', () => {
+test('review tray accepts every pick and enables submission only for one through seven', () => {
   const { test: app, element, events } = setup();
   element('#traySlots').clientWidth = 208;
   app.go('review');
   const normal = app.trayLayout();
   assert.equal(normal.columns, 4);
   assert.equal(normal.size, 42);
-  assert.equal(normal.capacity, 10);
-  for (const event of events.slice(0, 10)) app.togglePick(event.code);
+  assert.equal(element('#submitBtn').disabled, true);
+  app.togglePick(events[0].code);
+  assert.equal(element('#submitBtn').disabled, false);
+  for (const event of events.slice(1, 7)) app.togglePick(event.code);
+  assert.equal(element('#submitBtn').disabled, false);
+  app.togglePick(events[7].code);
+  assert.equal(element('#submitBtn').disabled, true);
+  for (const event of events.slice(8)) app.togglePick(event.code);
   const compact = app.trayLayout();
   assert.equal(compact.size, 32);
   assert.equal(compact.columns, 5);
-  assert.equal(Math.ceil(app.st.picks.length / compact.columns), 2);
-  assert.match(element('#trayText').innerHTML, /已圈 <span class="tray-number">10<\/span> 件/);
-  app.togglePick(events[10].code);
-  assert.equal(app.st.picks.length, 10);
-  assert.match(element('#toast').textContent, /兩列已滿/);
-  app.togglePick(events[0].code);
-  app.togglePick(events[10].code);
-  assert.equal(app.st.picks.length, 10);
-  assert.ok(app.st.picks.includes(events[10].code));
-  // A smaller window keeps existing picks and still fits them into two rows.
+  assert.equal(compact.scrollable, true);
+  assert.equal(app.st.picks.length, events.length);
+  assert.equal((element('#traySlots').innerHTML.match(/data-unpick=/g) || []).length, events.length);
+  assert.match(element('#trayText').innerHTML, /請取消 .*21.* 件再送出/);
   element('#traySlots').clientWidth = 100;
   app.renderTray();
-  assert.equal(app.st.picks.length, 10);
-  assert.equal(app.trayLayout().columns, 5);
-  assert.ok(app.trayLayout().size < 32);
+  assert.equal(app.st.picks.length, events.length);
+  assert.equal(app.trayLayout().columns, 2);
+  assert.equal(app.trayLayout().size, 32);
+  for (const event of events.slice(7)) app.togglePick(event.code);
+  assert.equal(app.st.picks.length, 7);
+  assert.equal(element('#submitBtn').disabled, false);
 });
 
 test('updated topic membership gives filters and event tags matching color families', () => {
@@ -332,19 +362,43 @@ test('updated topic membership gives filters and event tags matching color famil
   }
 });
 
-test('personas weight events equally, deduplicate groups and handle ties independently of pick order', () => {
-  const { JRF_EVENT_TOPICS: topics, test: app, events } = setup();
+test('one pick and pairs without a unique shared-tag group get the focused persona', () => {
+  const { test: app, events } = setup();
+  assert.equal(app.personaOf([]), null);
+  for (const event of events) assert.equal(app.personaOf([event.code]).name, '重點關注者');
+  for (const picks of [['3'], ['1', '3'], ['5', '26'], ['6', '17']]) {
+    const persona = app.personaOf(picks);
+    assert.equal(persona.name, '重點關注者');
+    assert.equal(persona.text, '你選擇關注最有感的司法事件，期待重要的問題被看見與回應。');
+    const total = persona.topics.reduce((sum, topic) => sum + topic.score, 0);
+    assert.ok(Math.abs(total - picks.length) < 1e-9);
+  }
+});
+
+test('two picks with shared tags for one group get that persona regardless of pick order', () => {
+  const { test: app } = setup();
+  for (const picks of [['1', '5'], ['1', '21'], ['5', '1']]) {
+    const persona = app.personaOf(picks);
+    assert.equal(persona.name, '憲政觀察者');
+    assert.equal(persona.text, '你關心憲法法庭、權力分立與民主制度如何運作。');
+    assert.deepEqual(persona.topics, [{ topic: '憲政與民主', score: 2 }]);
+  }
+});
+
+test('with three or more picks, personas weight events equally and resolve ties independently of pick order', () => {
+  const { JRF_EVENT_TOPICS: topics } = setup();
   const [first, second] = topics.groups.filter(group => group.tags.length);
   const persona = topics.personaOf;
-  assert.equal(persona([]), null);
-  assert.equal(persona([{ tags: [first.tags[0], first.tags[0]] }]).name, first.name);
-  const multi = [{ tags: [first.tags[0], first.tags[0], second.tags[0]] }];
-  assert.equal(persona(multi).name, '多元關注者');
-  assert.equal(persona(multi).topics[0].score, 0.5);
-  const choices = [...multi, { tags: [second.tags[0]] }];
+  const multi = { tags: [first.tags[0], first.tags[0], second.tags[0]] };
+  const firstOnly = { tags: [first.tags[0]] };
+  const secondOnly = { tags: [second.tags[0]] };
+  const tie = [multi, firstOnly, secondOnly];
+  assert.equal(persona(tie).name, '多元關注者');
+  assert.equal(persona([...tie].reverse()).name, '多元關注者');
+  assert.deepEqual(persona(tie).topics.map(topic => topic.score), [1.5, 1.5]);
+  const choices = [multi, secondOnly, secondOnly];
   assert.equal(persona(choices).name, second.name);
   assert.equal(persona([...choices].reverse()).name, second.name);
-  for (const event of events) assert.ok(app.personaOf([event.code]).name);
 });
 
 test('topic filters sort by event count, counting repeated timeline appearances only once', () => {
@@ -382,6 +436,21 @@ test('results page uses the annual voting results label in its heading and brows
   app.go('result');
   assert.ok(element('#main').innerHTML.includes(`${JRF_CONFIG.year} 年度票選結果`));
   assert.match(document.title, /^年度票選結果｜/);
+});
+
+test('published results reuse the same public order in the comparison and the complete ranking', () => {
+  const published = { final: { voters: 30, votes: { 1: 10, 2: 20 } }, jrfTop: ['1', '2'] };
+  const { test: app, events, element } = setup({}, { fixtures: true, published });
+  app.go('result');
+
+  const html = element('#main').innerHTML;
+  const [first, second] = events.map(event => escape(event.title));
+  const publicOrder = html.split('class="cmp-col public"')[1].split('</ol>')[0];
+  const staffOrder = html.split('class="cmp-col jrf"')[1].split('</ol>')[0];
+  const ranking = html.split('class="rank"')[1];
+  assert.ok(publicOrder.indexOf(second) < publicOrder.indexOf(first));
+  assert.ok(staffOrder.indexOf(first) < staffOrder.indexOf(second));
+  assert.deepEqual([...ranking.matchAll(/data-open="(\d+)"/g)].map(match => match[1]), ['2', '1']);
 });
 
 test('event tags toggle the same filter as the toolbar without changing selected events', () => {
@@ -423,6 +492,42 @@ test('card tag filtering keeps event 5 below the sticky header when enabling and
   assert.equal(scrolls.length, 2, 'toolbar filtering does not anchor to an event');
 });
 
+test('topic news and month browsing share cards without a separate review button', () => {
+  const { events, JRF_CONFIG, JRF_TAGS } = setup();
+  const html = exhibitMarkup({
+    events, tags: JRF_TAGS, year: JRF_CONFIG.year, announce: '公布日', pickRange: '1～7',
+    esc: escape, firstKey: firstKeyOf, monthLabel: date => monthLabelOf(date, JRF_CONFIG.year),
+    stamp: () => '<svg class="stamp-svg"></svg>', tagsHTML: () => '', tagClass: () => '', tagsOf: event => event.tags
+  });
+  assert.ok(!html.includes('exhibit-topic-news-item'));
+  assert.ok(!html.includes('exhibit-topic-news-summary'));
+  const months = html.slice(html.indexOf('id="exhibit-months"'), html.indexOf('id="exhibit-topics"'));
+  assert.equal((months.match(/class="exhibit-month-title" data-open=/g) || []).length, events.length);
+  assert.ok(!html.includes('exhibit-month-review'));
+  const totalPicks = JRF_TAGS.reduce((n, tag) => n + events.filter(event => event.tags.includes(tag)).length, 0);
+  assert.equal((html.match(/data-pick="/g) || []).length, events.length + totalPicks);
+  const markers = [...html.matchAll(/data-topic-section="([^"]+)"/g)];
+  assert.equal(markers.length, JRF_TAGS.length);
+  markers.forEach((marker, index) => {
+    const tag = JRF_TAGS[index];
+    const end = index + 1 < markers.length ? markers[index + 1].index : html.indexOf('class="exhibit-folder"');
+    const section = html.slice(marker.index, end);
+    const matching = events.filter(event => event.tags.includes(tag));
+    assert.equal((section.match(/class="exhibit-month-item"/g) || []).length, matching.length, tag);
+    assert.equal((section.match(/exhibit-month-photo-open/g) || []).length, matching.filter(event => event.image).length, tag);
+    assert.deepEqual(
+      [...section.matchAll(/data-pick="(\d+)"/g)].map(match => match[1]).sort((a, b) => a - b),
+      matching.map(event => event.code).sort((a, b) => a - b), tag);
+    assert.deepEqual(
+      [...section.matchAll(/<h3>([^<]+)<\/h3>/g)].map(match => match[1]),
+      [...new Set(matching.map(event => monthLabelOf(firstKeyOf(event), JRF_CONFIG.year)))], tag);
+    for (const event of matching) {
+      assert.ok(section.includes(`data-open="${event.code}"`), tag);
+      assert.ok(!section.includes(escape(event.summary)), tag);
+    }
+  });
+});
+
 test('repeat cards show the current news headline and open their event without a separate review button or image credit', () => {
   const { test: app, element, events } = setup({}, { fixtures: true });
   app.go('review');
@@ -451,16 +556,13 @@ test('image height accounts for source/padding, updates on resize and keeps repe
   const frame = { querySelector: selector => selector === 'img.pic' ? img : credit };
   const card = { classList: { contains: name => repeated && name === 'repeat' },
     querySelector: selector => selector === '.ev-body' ? body : selector === '.ev-image' ? frame : selector === '.pic-source' ? credit : img };
-  const context = vm.createContext({
+  setBrowserGlobals({
     document: { querySelectorAll: () => [card] },
     ResizeObserver: class { constructor(callback) { onResize = callback; } observe() {} disconnect() {} },
     getComputedStyle: node => node === frame ? { paddingTop: '20px', paddingBottom: '20px' }
       : node === credit ? { marginTop: '6px', marginBottom: '0px' } : { aspectRatio: 'auto' }
   });
-  const start = appSource.indexOf('  let eventImageObserver;'), end = appSource.indexOf('  const expandedTagLists');
-  assert.ok(start >= 0 && end > start);
-  vm.runInContext(appSource.slice(start, end), context);
-  context.fitEventImages();
+  createTimelineImages().fit();
   assert.equal(img.style.maxHeight, '160px');
   assert.equal(img.style.objectFit, 'contain');
   bodyHeight = 280;

@@ -6,7 +6,7 @@
    待補事項已依使用者指示處理；Word 事件 5 圖源不附網址。
    AI 事件與 Word 事件 11 已恢復 Word 原圖；imageRatio:"original" 讓直式圖片保留原始比例。
 */
-window.JRF_MEDIA = {
+export const media = {
   "公視新聞": [
     "#DDEBFF",
     "#1C4E9A"
@@ -16,8 +16,8 @@ window.JRF_MEDIA = {
     "#A23B12"
   ],
   "報導者": [
-    "#FBE0EA",
-    "#9A1F4C"
+    "var(--stamp-soft)",
+    "var(--stamp-foreground)"
   ],
   "聯合報": [
     "#E0F2F7",
@@ -32,12 +32,12 @@ window.JRF_MEDIA = {
     "#2F3A5C"
   ],
   "民間司改會": [
-    "#FFDDE0",
-    "#B11E2F"
+    "var(--stamp-soft)",
+    "var(--stamp-foreground)"
   ]
 };
 
-window.JRF_DATA = {
+export const data = {
   "2026": {
     "status": "open",
     "jrfTop": null,
@@ -548,8 +548,8 @@ window.JRF_DATA = {
         "summary": "2026年4月，司法院公布「司法院及所屬各機關使用人工智慧系統參考指引」，將AI定位為審判輔助工具，可協助資料檢索、摘要分析與流程優化，但證據判斷、事實認定、法律適用及量刑仍須由法官親自決定。\n目前，法官已可透過機關發放的AI帳號，實際用於輔助審判工作。",
         "full": "2026年4月22日，司法院函頒「司法院及所屬各機關使用人工智慧系統參考指引」，適用於司法院及所屬機關人員執行公務時使用AI。指引共18點，從使用者行為、資料安全到行政管理與監督建立基本規範。\n指引將AI明確定位為「審判輔助工具」。司法同仁可以利用AI進行資料檢索、摘要分析及作業流程優化，但涉及證據價值判斷、事實認定、法律適用與量刑等審判核心工作，仍必須由法官本人完成。司法院也要求，法官不能未經實質查核就直接採用AI產出內容。\n10月，司法院再公開說明目前的AI資安架構，包括使用者身分驗證、最小權限控管、資料加密、防外洩、AI存取閘道，以及輸入與輸出內容稽核。AI檢索也必須沿用使用者原本的文件權限，不能因為使用Copilot而擴大可讀取資料的範圍。對於秘密證人代號姓名對照表、國安案件及營業秘密案件等高度敏感資料，更明文禁止使用 Microsoft 365 Copilot 處理。",
         "image": "images/2026/11.png",
-        "imageWidth": 1672,
-        "imageHeight": 941,
+        "imageWidth": 1920,
+        "imageHeight": 1080,
         "news": [
           {
             "date": "2026/04/22",
@@ -1392,4 +1392,4 @@ window.JRF_DATA = {
 };
 
 // 僅列出本年度實際使用的標籤。
-window.JRF_TAGS = [...new Set(window.JRF_DATA[2026].events.flatMap(e => e.tags))];
+export const tags = [...new Set(data[2026].events.flatMap(e => e.tags))];

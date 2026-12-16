@@ -1,0 +1,50 @@
+{
+ "start": "2026-12-12T15:27:16.904Z",
+ "round": 0,
+ "idle": 0,
+ "errors": 1,
+ "status": "error",
+ "history": [
+  {
+   "at": "2026-12-12T15:33:16.202Z",
+   "mode": "manual",
+   "status": "error",
+   "fails": 0,
+   "round": 0,
+   "reused": false,
+   "stopHookActive": false
+  }
+ ],
+ "max": 3,
+ "marker": {
+  "page": "index.html",
+  "url": null,
+  "root": null,
+  "kind": "software",
+  "category": "2026 司法大事互動展",
+  "primary": "圈選五件司法大事",
+  "rounds": 3,
+  "start": "2026-12-12T15:27:16.904Z",
+  "by": "gate.mjs --start"
+ },
+ "manual": true,
+ "fp": "f1a13a1fdbd4b61d",
+ "page": "index.html",
+ "found": {
+  "fails": [],
+  "warns": [],
+  "crashed": [
+   "consistency.mjs gave no report (exit 1: Error: no free port in 5200-5299)",
+   "check.mjs could not run (exit 2: no Chrome found (set CHROME_PATH))"
+  ],
+  "seconds": {
+   "consistency": 0,
+   "layout": 0
+  }
+ },
+ "open": [],
+ "waived": [],
+ "warnCount": 0,
+ "note": "consistency.mjs gave no report (exit 1: Error: no free port in 5200-5299); check.mjs could not run (exit 2: no Chrome found (set CHROME_PATH))",
+ "at": "2026-12-12T15:33:16.202Z"
+}

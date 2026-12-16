@@ -10,7 +10,7 @@
   function apply() {
     document.documentElement.dataset.theme = theme;
     const meta = document.querySelector('meta[name="theme-color"]');
-    if (meta) meta.setAttribute('content', theme === 'dark' ? '#111827' : '#EEF2F0');
+    if (meta) meta.setAttribute('content', theme === 'dark' ? '#11202a' : '#fcfcfa');
     const button = document.querySelector('[data-theme-toggle]');
     if (!button) return;
     const label = theme === 'dark' ? '切換至淺色模式' : '切換至深色模式';
