@@ -262,6 +262,23 @@ test('timeline thumbnails keep CSS sizing while detail images reserve their dime
   assert.ok(element('#dlgInner').innerHTML.includes(`width="${event.imageWidth}" height="${event.imageHeight}"`));
 });
 
+test('numbered vote buttons share ballot state and emit one change per toggle', () => {
+  const { start, click, test: app, element, document } = setup({}, { hash: '#review' });
+  const changes = [];
+  document.dispatchEvent = event => changes.push([event.type, event.detail]);
+  start();
+  app.openDetail('1');
+  assert.match(element('#dlgInner').innerHTML, /class="vote-btn vote-btn--lg"\s+data-event-id="01" data-pick="1" aria-pressed="false"/);
+  click('[data-pick]', { dataset: { pick: '1' } });
+  assert.equal(window.VoteBtn.isSelected('01'), true);
+  app.openDetail('1');
+  assert.match(element('#dlgInner').innerHTML, /data-pick="1" aria-pressed="true"/);
+  window.VoteBtn.set('01', true);
+  window.VoteBtn.set('01', false);
+  assert.deepEqual(app.st.picks, []);
+  assert.deepEqual(changes, [true, false].map(selected => ['vote:change', { id: '01', selected }]));
+});
+
 test('the folder button opens a saved pick with its exhibition thumbnail', () => {
   const { start, click, test: app, element, events } = setup({}, { hash: '#review' });
   const event = events.find(event => /^images\/\d+\/\d+\.png$/.test(event.image));
@@ -502,6 +519,9 @@ test('topic news and month browsing share cards without a separate review button
   assert.ok(!html.includes('exhibit-topic-news-item'));
   assert.ok(!html.includes('exhibit-topic-news-summary'));
   const months = html.slice(html.indexOf('id="exhibit-months"'), html.indexOf('id="exhibit-topics"'));
+  assert.deepEqual([...months.matchAll(/class="vote-btn__circle">(\d+)/g)].map(match => match[1]),
+    events.map((_, i) => String(i + 1).padStart(2, '0')));
+  assert.ok(!months.includes('class="event-number"'));
   assert.equal((months.match(/class="exhibit-month-title" data-open=/g) || []).length, events.length);
   assert.ok(!html.includes('exhibit-month-review'));
   const totalPicks = JRF_TAGS.reduce((n, tag) => n + events.filter(event => event.tags.includes(tag)).length, 0);

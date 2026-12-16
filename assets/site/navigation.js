@@ -16,7 +16,7 @@ import * as gallery from "../exhibition.js";
 export function createSite({ config, data, media, tags, now }) {
   const YEAR = config.year, yearData = data[YEAR];
   const catalog = createEventCatalog(yearData.events, tags);
-  const { events, byCode, rankedTags, tagClass, tagsOf } = catalog;
+  const { events, byCode, eventNumbers, rankedTags, tagClass, tagsOf } = catalog;
   const ballot = createBallot(config, yearData, byCode, now);
   const selection = ballot.state;
   const eventMarkup = createEventMarkup(config.devPreview, media, catalog);
@@ -28,7 +28,7 @@ export function createSite({ config, data, media, tags, now }) {
 
   const results = createResults(config, yearData, catalog, selection, () => exhibit?.refreshLayout());
   const { confirmList } = createSubmission({
-    config, ballot, byCode,
+    config, ballot, byCode, eventNumbers,
     onBack: () => exhibit ? openFolder() : $("#dlg").close(),
     onSent() {
       if (!exhibit) return go("result");
@@ -37,10 +37,10 @@ export function createSite({ config, data, media, tags, now }) {
       results.scrollToResult();
     }
   });
-  const openFolder = createFolder(ballot, byCode, confirmList, results.scrollToResult);
+  const openFolder = createFolder(ballot, byCode, eventNumbers, confirmList, results.scrollToResult);
   const detail = createEventDetail({
     data, yearData, devPreview: config.devPreview, ballot, eventMarkup,
-    togglePick, openFolder, getExhibit: () => exhibit
+    openFolder, getExhibit: () => exhibit, eventNumbers
   });
   const { openDetail } = detail;
 
@@ -173,7 +173,7 @@ export function createSite({ config, data, media, tags, now }) {
       return;
     }
     const u = ev.target.closest("[data-unpick]"); if (u) return togglePick(u.dataset.unpick);
-    const p = ev.target.closest("[data-pick]"); if (p) return togglePick(p.dataset.pick, p);
+    const p = ev.target.closest("[data-pick]"); if (p) return togglePick(p.dataset.pick);
     const o = ev.target.closest("[data-open]"); if (o) return openDetail(o.dataset.open, o.dataset.year, o);
     const f = ev.target.closest("[data-f]"); if (f) review.toggleFilter(f.dataset.f, f.closest("[data-event-code]")?.dataset.eventCode);
   }
@@ -181,7 +181,7 @@ export function createSite({ config, data, media, tags, now }) {
   function pageHome() {
     main(gallery.markup({
       events, tags: rankedTags, year: YEAR, announce: config.announce, pickRange,
-      esc, firstKey, monthLabel: date => monthLabel(date, YEAR), stamp: STAMP, tagsHTML: eventMarkup.tagsHTML, tagClass, tagsOf
+      esc, firstKey, monthLabel: date => monthLabel(date, YEAR), stamp: STAMP, tagsHTML: eventMarkup.tagsHTML, tagClass, tagsOf, eventNumbers
     }));
     exhibit = gallery.mount($("#main"), {
       events, tagsOf,
@@ -191,13 +191,18 @@ export function createSite({ config, data, media, tags, now }) {
     if (selection.sent) results.render(true);
   }
 
-  function togglePick(code, source) {
+  function togglePick(code) {
     if (!ballot.editable) return;
     ballot.toggle(code);
     review.updatePick(code);
     if (currentPage === "review") tray.render();
     exhibit?.refresh(selection.picks, selection.sent, ballot.editable);
-    source?.classList.toggle("is-stamping", selection.picks.includes(code));
+    const selected = selection.picks.includes(code);
+    const id = String(eventNumbers.get(code)).padStart(2, "0");
+    document.querySelectorAll(`#dlg .vote-btn[data-event-id="${id}"]`).forEach(button => {
+      button.setAttribute("aria-pressed", String(selected));
+    });
+    document.dispatchEvent?.(new CustomEvent("vote:change", { detail: { id, selected } }));
   }
 
   function start() {
@@ -210,11 +215,14 @@ export function createSite({ config, data, media, tags, now }) {
     $("#submitBtn").onclick = confirmList;
     document.addEventListener("click", navigateOnClick);
     document.addEventListener("click", handleAction);
-    document.addEventListener("animationend", event => {
-      if (event.animationName === "detail-pick-imprint") {
-        event.target.closest("button.is-stamping")?.classList.remove("is-stamping");
+    const codes = new Map(events.map(event => [eventNumbers.get(event.code), event.code]));
+    window.VoteBtn = {
+      isSelected: id => selection.picks.includes(codes.get(Number(id))),
+      set(id, selected) {
+        const code = codes.get(Number(id));
+        if (code && selection.picks.includes(code) !== Boolean(selected)) togglePick(code);
       }
-    });
+    };
     window.addEventListener("popstate", event => {
       const { page, params } = event.state || {};
       go(page || pageFromHash(), params, true);

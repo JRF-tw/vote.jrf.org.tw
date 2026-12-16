@@ -1,4 +1,4 @@
-import { $, esc, STAMP, toast } from "./ui.js";
+import { $, esc, toast } from "./ui.js";
 import { openDialog } from "./dialog.js";
 import { dateOf } from "./event-dates.js";
 
@@ -73,14 +73,15 @@ function showEmailCaret(input) {
   });
 }
 
-export function createSubmission({ config, ballot, byCode, onBack, onSent }) {
+export function createSubmission({ config, ballot, byCode, eventNumbers, onBack, onSent }) {
+  eventNumbers ??= new Map(Object.keys(byCode).sort((a, b) => Number(a) - Number(b)).map((code, index) => [code, index + 1]));
   const YEAR = config.year;
   const { state: selection } = ballot;
   function confirmList() {
     if (selection.sent || ballot.sending || !ballot.hasValidPickCount) return;
     openDialog(`
       <h2>這是你心中的 ${YEAR} 司法大事</h2>
-      <ul class="mylist">${selection.picks.map(c => `<li>${STAMP()}<span>${esc(byCode[c].title)}<small>${dateOf(byCode[c])}</small></span></li>`).join("")}</ul>
+      <ul class="mylist">${[...selection.picks].sort((a, b) => eventNumbers.get(a) - eventNumbers.get(b)).map(c => `<li><span class="event-number" aria-label="第 ${eventNumbers.get(c)} 號事件">${String(eventNumbers.get(c)).padStart(2, "0")}</span><span>${esc(byCode[c].title)}<small>${dateOf(byCode[c])}</small></span></li>`).join("")}</ul>
       <label class="email-field" for="voterEmail">Email</label>
       <div class="email-entry" dir="ltr">
         <input class="email-input" id="voterEmail" type="text" inputmode="email" autocomplete="email" placeholder="請填寫您的 Email" aria-required="true" aria-describedby="emailHint emailError">

@@ -2,7 +2,7 @@ import { $, esc, STAMP, toast } from "./ui.js";
 import { dateOf } from "./event-dates.js";
 import { createResultCard } from "./result-card.js";
 
-export function createResults(config, yearData, { byCode, personaOf, tagsText }, selection, onInlineRender) {
+export function createResults(config, yearData, { byCode, eventNumbers, personaOf, tagsText }, selection, onInlineRender) {
   const YEAR = config.year;
   const published = yearData.status === "closed" && !!yearData.final;
   const { getCardUrl, downloadCard } = createResultCard(config, byCode, selection);
@@ -68,7 +68,7 @@ export function createResults(config, yearData, { byCode, personaOf, tagsText },
         <img alt="我的年度大事圖卡預覽" width="1080" height="1920" hidden>
       </div>
       </div>
-      <ul class="mylist">${selection.picks.map(c => `<li>${STAMP()}<span><button class="more" style="text-decoration:none" data-open="${c}">${esc(byCode[c].title)}</button><small>${esc(tagsText(byCode[c]))}｜${dateOf(byCode[c])}</small></span></li>`).join("")}</ul>
+      <ul class="mylist">${[...selection.picks].sort((a, b) => eventNumbers.get(a) - eventNumbers.get(b)).map(c => `<li><span class="event-number" aria-label="第 ${eventNumbers.get(c)} 號事件">${String(eventNumbers.get(c)).padStart(2, "0")}</span><span><button class="more" style="text-decoration:none" data-open="${c}">${esc(byCode[c].title)}</button><small>${esc(tagsText(byCode[c]))}｜${dateOf(byCode[c])}</small></span></li>`).join("")}</ul>
       ${resultsAnnouncement()}</div></section>`);
     $("#cardBtn").onclick = event => downloadCard(p, event.currentTarget, $("#cardStatus"));
     $("#shareBtn").onclick = shareText;
