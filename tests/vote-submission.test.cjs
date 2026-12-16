@@ -40,7 +40,7 @@ function setup(fetchImpl = async () => ({}), count = 5) {
   return { context, elements, requests, messages, saved };
 }
 
-test('empty or whitespace-only Email disables submission and makes no request', async () => {
+test('empty or whitespace-only E-mail disables submission and makes no request', async () => {
   const { context, elements, requests } = setup();
   assert.match(context.dialog, /id="doSend" disabled/);
   assert.match(context.dialog, /type="text" inputmode="email"/);
@@ -54,7 +54,7 @@ test('empty or whitespace-only Email disables submission and makes no request', 
   assert.equal(context.st.sent, false);
 });
 
-test('valid Email is trimmed and sent with all selected event codes', async () => {
+test('valid E-mail is trimmed and sent with all selected event codes', async () => {
   const { context, elements, requests, saved } = setup();
   elements['#voterEmail'].value = '  voter+news@example.com  ';
   elements['#voterEmail'].oninput();
@@ -99,7 +99,7 @@ test('network failure keeps the input and allows retry without marking sent', as
   assert.equal(requests.length, 2);
 });
 
-test('missing Email field configuration and expired voting prevent requests', async () => {
+test('missing E-mail field configuration and expired voting prevent requests', async () => {
   for (const condition of ['missing-entry', 'expired']) {
     const { context, elements, requests } = setup();
     elements['#voterEmail'].value = 'voter@example.com';
@@ -112,7 +112,7 @@ test('missing Email field configuration and expired voting prevent requests', as
 });
 
 
-test('basic Email format rejects missing parts, spaces, and repeated @ without sending', async () => {
+test('basic E-mail format rejects missing parts, spaces, and repeated @ without sending', async () => {
   for (const email of ['test', 'name@', '@example.com', 'name@example', 'name example@test.com', 'name@@example.com']) {
     const { context, elements, requests, messages } = setup();
     elements['#voterEmail'].value = email;
@@ -120,7 +120,7 @@ test('basic Email format rejects missing parts, spaces, and repeated @ without s
     assert.equal(requests.length, 0, email);
     assert.equal(context.st.sent, false);
     assert.deepEqual(messages.at(-1), { id: '#emailFormatToast', text: elements['#emailError'].textContent });
-    assert.match(messages.at(-1).text, /Email 格式/);
+    assert.match(messages.at(-1).text, /E-mail 格式/);
     assert.equal(elements['#doSend'].disabled, false);
   }
 });

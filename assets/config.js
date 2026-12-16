@@ -13,7 +13,7 @@ export const config = {
   logo: "images/JRF-Logo.png",             // 頁首左側網站 LOGO
   devPreview: false,                       // true＝設計預覽模式（顯示圖片預留文字、示意連結），正式上線請保持 false
 
-  /* Google 表單：網站直接傳送圈選與 Email，不需登入或開啟表單頁。
+  /* Google 表單：網站直接傳送圈選與 E-mail，不需登入或開啟表單頁。
      設定方式見 README.md 的「投票與部署維護」。 */
   googleForm: {
     action: "https://docs.google.com/forms/d/e/1FAIpQLSeVv0Y7YC5aEJspfj3qvzWYJ5Fek9Gy0tY9iY7eAhucEhg9Ig/formResponse",  // 表單接收網址

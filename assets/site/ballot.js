@@ -81,13 +81,13 @@ export function createSubmission({ config, ballot, byCode, onBack, onSent }) {
     openDialog(`
       <h2>這是你心中的 ${YEAR} 司法大事</h2>
       <ul class="mylist">${selection.picks.map(c => `<li>${STAMP()}<span>${esc(byCode[c].title)}<small>${dateOf(byCode[c])}</small></span></li>`).join("")}</ul>
-      <label class="email-field" for="voterEmail">Email</label>
+      <label class="email-field" for="voterEmail">E-mail</label>
       <div class="email-entry" dir="ltr">
-        <input class="email-input" id="voterEmail" type="text" inputmode="email" autocomplete="email" placeholder="請填寫您的 Email" aria-required="true" aria-describedby="emailHint emailError">
+        <input class="email-input" id="voterEmail" type="text" inputmode="email" autocomplete="email" placeholder="請填寫您的 E-mail" aria-required="true" aria-describedby="emailHint emailError">
         <span class="email-caret" aria-hidden="true" hidden><span></span></span>
         <div class="toast email-format-toast" id="emailFormatToast" aria-hidden="true"></div>
       </div>
-      <p class="email-hint" id="emailHint">您的 Email 僅用於核對是否重複投票，以及於票選結果公布時寄送通知，不會作為其他用途。若重複提交，將以首次投票結果為準，不會重新計票。</p>
+      <p class="email-hint" id="emailHint">您的 E-mail 僅用於核對是否重複投票，以及於票選結果公布時寄送通知，不會作為其他用途。若重複提交，將以首次投票結果為準，不會重新計票。</p>
       <p class="email-error" id="emailError" aria-live="polite"></p>
       <p class="draft-note">送出後無法修改。你的選擇會在 ${config.announce} 和司改會的評選一起公布。</p>
       <div class="dlg-actions">
@@ -106,7 +106,7 @@ export function createSubmission({ config, ballot, byCode, onBack, onSent }) {
     showEmailCaret(input);
   }
 
-  /* ---------- 送出：在網站內填寫 Email，直接傳送到 Google 表單 ---------- */
+  /* ---------- 送出：在網站內填寫 E-mail，直接傳送到 Google 表單 ---------- */
   const form = config.googleForm || {};
   async function sendList() {
     if (ballot.sending || selection.sent || !ballot.hasValidPickCount) return;
@@ -115,12 +115,12 @@ export function createSubmission({ config, ballot, byCode, onBack, onSent }) {
     if (!email) {
       $("#doSend").disabled = true;
       input.focus();
-      return toast("請先填寫 Email");
+      return toast("請先填寫 E-mail");
     }
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
       input.focus();
       input.setAttribute?.("aria-invalid", "true");
-      const message = "請填寫正確的 Email 格式，例如 name@example.com";
+      const message = "請填寫正確的 E-mail 格式，例如 name@example.com";
       const error = $("#emailError");
       if (error) error.textContent = message;
       toast(message, $("#emailFormatToast"));
