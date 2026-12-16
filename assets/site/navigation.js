@@ -206,6 +206,9 @@ export function createSite({ config, data, media, tags, now }) {
   }
 
   function start() {
+    window.addEventListener("storage", event => {
+      if (event.key === ballot.round && !selection.sent && ballot.alreadySent()) location.reload();
+    });
     renderChrome(config, navItems);
     $("#dlgClose").onclick = () => $("#dlg").close();
     $("#dlg").addEventListener("click", event => {

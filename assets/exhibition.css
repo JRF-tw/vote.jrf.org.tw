@@ -440,8 +440,8 @@ body[data-page="home"] footer { border-top: 1px solid var(--line); }
 .exhibit-topic-news-head h4:focus { outline: none; }
 /* 主題新聞沿用月份清單形式（.exhibit-month / .exhibit-month-item），不另設卡片樣式 */
 .exhibit-topic-news-section .exhibit-month:first-child { padding-top: 0; }
-.folder-summary, .email-error { color: var(--stamp-foreground); }
-.email-error:empty { display: none; }
+.folder-summary, .vote-error { color: var(--stamp-foreground); }
+.vote-error:empty { display: none; }
 .folder-items li { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 8px 0; border-top: 1px solid var(--line); }
 .folder-item {
   display: flex; align-items: center; gap: 12px;
