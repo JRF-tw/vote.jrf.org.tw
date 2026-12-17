@@ -426,7 +426,7 @@ function mount(root, { events, tagsOf, onReturnToDetail, onReady }, previous = {
 
   return {
     ready: () => ready,
-    turnForTour: () => sphere.turn(.28, .08),
+    turnForTour: () => sphere.turn(.44, .12),
     showView(nextView, expandMenu = false) {
       setTagsOpen(false);
       setView(nextView);

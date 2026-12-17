@@ -293,28 +293,6 @@ test('the folder button opens a saved pick with its exhibition thumbnail', () =>
   assert.ok(folder.includes(`data-folder-remove="${event.code}"`));
 });
 
-test('the tour folder only shows the demonstration picks and cannot submit them', async () => {
-  const { createFolder } = await import('../assets/site/folder.js');
-  const { element, events } = setup();
-  const state = { picks: ['1'], sent: false };
-  const ballot = { state, editable: true, minPicks: 1, maxPicks: 7, hasValidPickCount: true };
-  const byCode = Object.fromEntries(events.map(event => [event.code, event]));
-  const eventNumbers = new Map(events.map((event, index) => [event.code, index + 1]));
-  const confirm = () => {};
-  const openFolder = createFolder(ballot, byCode, eventNumbers, confirm, () => {});
-
-  openFolder({ demoPicks: ['19'] });
-  assert.match(element('#dlgInner').innerHTML, /data-open="19"/);
-  assert.doesNotMatch(element('#dlgInner').innerHTML, /data-open="1"/);
-  assert.match(element('#dlgInner').innerHTML, /id="folderSubmit" disabled/);
-  assert.equal(typeof element('#folderSubmit').onclick, 'undefined');
-  assert.deepEqual(state.picks, ['1']);
-
-  openFolder();
-  assert.match(element('#dlgInner').innerHTML, /data-open="1"/);
-  assert.equal(element('#folderSubmit').onclick, confirm);
-});
-
 test('dialog image credits wait for image decoding and ignore replaced images', async () => {
   let resolveDecode;
   const classes = new Set();

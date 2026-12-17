@@ -113,7 +113,6 @@ export function createSite({ config, data, media, tags, now }) {
 
   // 所有 data-go 連結都由這裡接手
   function navigateOnClick(ev) {
-    if (tour?.active()) return;
     if (ev.target.closest(".site-skip")) {
       ev.preventDefault();
       $("#main").focus();
@@ -159,7 +158,6 @@ export function createSite({ config, data, media, tags, now }) {
 
   // 圈選與詳情（任何頁面都適用）
   function handleAction(ev) {
-    if (tour?.active()) return tour.previewPick(ev.target.closest("[data-pick]"));
     if (ev.target.closest("[data-exhibit-folder]")) return openFolder();
     const r = ev.target.closest("[data-folder-remove]");
     if (r) {
@@ -196,7 +194,7 @@ export function createSite({ config, data, media, tags, now }) {
     exhibit.refresh(selection.picks, selection.sent, ballot.editable);
     if (selection.sent) results.render(true);
     if (ballot.editable) {
-      tour = createProductTour($("#main"), { exhibit, canStart: () => ballot.editable, openDetail, openFolder });
+      tour = createProductTour($("#main"), { exhibit, canStart: () => ballot.editable });
     }
   }
 

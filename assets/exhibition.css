@@ -212,7 +212,6 @@ body[data-page="home"] footer { border-top: 1px solid var(--line); }
 .sphere-position.filtered { opacity: 0; pointer-events: none; }
 .sphere-area:not(.touch-titles) .sphere-position:not(.filtered):hover,
 .sphere-position:not(.filtered):is(:focus-within,[data-center-title]) { z-index: 212 !important; opacity: 1; }
-.sphere-position:not(.filtered)[data-tour-photo] { z-index: 214 !important; opacity: 1; }
 .sphere-photo {
   display: block; position: relative; width: 100%; aspect-ratio: 1.57; min-height: 55px; padding: 0;
   border: 1px solid var(--ex-wire); border-radius: 3px; background: var(--surface);

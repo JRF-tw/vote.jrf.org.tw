@@ -25,9 +25,3 @@ body[data-page="home"] .product-tour[open][data-settling] { background: rgb(0 0 
 .product-tour-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; }
 .product-tour-actions .btn { min-height: 44px; padding: 6px 10px; font-size: 14px; }
 .product-tour-actions [data-tour="skip"] { margin-inline-end: auto; }
-
-@media (max-width: 420px) {
-  [data-tour-folder] li, [data-tour-folder] .folder-item { gap: 8px; }
-  [data-tour-folder] .folder-item img { width: 48px; height: 36px; flex: none; }
-  [data-tour-folder] .event-number { min-width: 32px; padding-inline: 6px; }
-}
