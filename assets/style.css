@@ -257,6 +257,12 @@ dialog::backdrop{background:rgba(17,22,58,.55)}
 dialog h2{font-size:23px;line-height:1.5;margin:10px 40px 14px 0}
 dialog .full{white-space:pre-line;line-height:1.9;margin:0 0 20px}
 dialog .draft-note{font-size:14px;color:var(--muted);border-left:3px solid var(--sun);padding-left:10px;margin:0 0 20px}
+.vote-email{margin-bottom:18px}
+.vote-email label{display:block;font-weight:700;margin-bottom:6px}
+.vote-email input{display:block;width:100%;min-height:48px;padding:12px 14px;border:2px solid var(--line);border-radius:10px;background:var(--surface-2);color:var(--ink);font:inherit;font-size:max(16px,1em)}
+.vote-email input:focus{border-color:var(--ink);outline:3px solid var(--sun);outline-offset:1px}
+.vote-email #emailHint{margin:8px 0 0;color:var(--muted);font-size:14px;line-height:1.5}
+.vote-email .vote-error{margin:0 0 8px;overflow-wrap:anywhere}
 .news{list-style:none;padding:0;margin:0 0 22px;display:grid;gap:8px}
 .news li{display:grid;grid-template-columns:auto 1fr;gap:2px 12px;padding:10px 12px;background:var(--surface-2);border-radius:10px;font-size:15px}
 .news .d{color:var(--muted);font-variant-numeric:tabular-nums}
