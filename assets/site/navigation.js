@@ -176,7 +176,7 @@ export function createSite({ config, data, media, tags, now }) {
       return;
     }
     const u = ev.target.closest("[data-unpick]"); if (u) return togglePick(u.dataset.unpick);
-    const p = ev.target.closest("[data-pick]"); if (p) return togglePick(p.dataset.pick);
+    const p = ev.target.closest("[data-pick]"); if (p) return togglePick(p.dataset.pick, p);
     const o = ev.target.closest("[data-open]"); if (o) return openDetail(o.dataset.open, o.dataset.year, o);
     const f = ev.target.closest("[data-f]"); if (f) review.toggleFilter(f.dataset.f, f.closest("[data-event-code]")?.dataset.eventCode);
   }
@@ -198,13 +198,16 @@ export function createSite({ config, data, media, tags, now }) {
     }
   }
 
-  function togglePick(code) {
+  function togglePick(code, source) {
     if (!ballot.editable) return;
+    const wasSelected = selection.picks.includes(code);
     ballot.toggle(code);
     review.updatePick(code);
     if (currentPage === "review") tray.render();
-    exhibit?.refresh(selection.picks, selection.sent, ballot.editable);
     const selected = selection.picks.includes(code);
+    const addedPick = source && byCode[code] && selected && !wasSelected
+      ? { source, image: gallery.thumb(byCode[code]) } : null;
+    exhibit?.refresh(selection.picks, selection.sent, ballot.editable, addedPick);
     const id = String(eventNumbers.get(code)).padStart(2, "0");
     document.querySelectorAll(`#dlg .vote-btn[data-event-id="${id}"]`).forEach(button => {
       button.setAttribute("aria-pressed", String(selected));

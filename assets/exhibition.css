@@ -88,6 +88,7 @@ body[data-page="home"] .exhibit-hero-start {
   margin-top: clamp(18px, 3svh, 32px);
   max-inline-size: 100%; padding: 8px 16px;
   color: var(--ex-accent-ink); background: var(--ex-accent); border-color: var(--ex-accent);
+  border-radius: 14px;
   box-shadow: 0 4px 0 var(--ex-start-shadow);
   transition: transform .15s, box-shadow .15s;
   font-size: clamp(16px, 1.35vw, 18px); font-weight: 700; line-height: 1.4;
@@ -260,6 +261,26 @@ body[data-page="home"] .exhibit-hero-start:active { box-shadow: 0 2px 0 var(--ex
 .folder-front { fill: var(--surface); stroke: currentColor; stroke-width: 1.5; transform-origin: bottom; transition: transform .2s ease; }
 .exhibit-folder:hover .folder-front { transform: skewX(-7deg); }
 .exhibit-folder strong { min-width: 25px; padding: 1px 5px; border-radius: 20px; background: var(--ex-accent); color: var(--ex-accent-ink); }
+.folder-pickup {
+  position: fixed; inset: 0; z-index: 1000; margin: 0; padding: 0; border: 0;
+  width: auto; height: auto; overflow: clip; background: transparent; pointer-events: none;
+}
+.folder-pickup-card, .folder-pickup-icon { position: absolute; translate: -50% -50%; }
+.folder-pickup-card {
+  display: grid; place-items: center; width: 76px; aspect-ratio: 3 / 2; overflow: hidden;
+  border: 2px solid var(--surface); border-radius: 6px; box-shadow: 0 4px 14px #0004;
+  background: var(--ex-accent); color: var(--ex-accent-ink); font-weight: 900;
+}
+.folder-pickup-card img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.folder-pickup-icon {
+  width: 32px; height: 30px; color: var(--stamp-foreground);
+  filter: drop-shadow(0 0 3px var(--surface));
+  animation: folder-pickup-landing 580ms linear both;
+}
+@keyframes folder-pickup-landing {
+  0%, 48%, 100% { opacity: 0; }
+  67%, 91% { opacity: 1; }
+}
 .exhibit-sr { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); overflow: hidden; }
 .exhibit-months { padding: 82px clamp(16px, 9vw, 120px) 80px; }
 #exhibit-months.exhibit-months-measuring[hidden] {
