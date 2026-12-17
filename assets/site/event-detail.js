@@ -7,7 +7,7 @@ export function createEventDetail({ data, yearData, devPreview, ballot, eventMar
   const { tagsHTML, hasPic, picHTML, picCredit, paras, mediaStyle } = eventMarkup;
   /* 從主題新聞球空白處退回的新聞頁：再次點詳情外背景時退回全部新聞 */
   let detailBackToAll = false, resetTopicOnClose = false;
-  function openDetail(code, year, trigger, { backToAll = false } = {}) {
+  function openDetail(code, year, trigger, { backToAll = false, demonstration = false } = {}) {
     const exhibit = getExhibit();
     const detailsYear = year ? data[year] : yearData;
     const event = detailsYear?.events.find(x => x.code === code);
@@ -17,7 +17,7 @@ export function createEventDetail({ data, yearData, devPreview, ballot, eventMar
     const fromFolder = trigger?.hasAttribute("data-folder-item");
     const current = detailsYear === yearData;
     const vote = current ? voteButton(event, eventNumbers.get(code), {
-      large: true, selected: selection.picks.includes(code), disabled: !ballot.editable
+      large: true, selected: !demonstration && selection.picks.includes(code), disabled: !demonstration && !ballot.editable
     }) : "";
     const meta = `<div class="d-meta">${tagsHTML(event, exhibit ? "detail" : false, exhibit?.snapshot().tag)}<span>${dateOf(event)}</span></div>`;
     openDialog(`

@@ -147,7 +147,7 @@ function markup({ events, tags, year, announce, pickRange, esc, firstKey, monthL
     </section>`;
 }
 
-function mount(root, { events, tagsOf, onReturnToDetail }, previous = {}) {
+function mount(root, { events, tagsOf, onReturnToDetail, onReady }, previous = {}) {
   const gallery = root.querySelector(".exhibit-gallery");
   const area = root.querySelector("#exhibit-sphere");
   const months = root.querySelector("#exhibit-months");
@@ -418,12 +418,21 @@ function mount(root, { events, tagsOf, onReturnToDetail }, previous = {}) {
       setView(view);
     }
     applyTag();
+    if (value) onReady?.();
   });
   applyTag();
   setTagsOpen(false);
   setView(view);
 
   return {
+    ready: () => ready,
+    showView(nextView, expandMenu = false) {
+      setTagsOpen(false);
+      setView(nextView);
+      if (nextView === "topics") showTopicsWall();
+      if (nextView === "months") months.scrollTop = 0;
+      setViewMenuOpen(expandMenu);
+    },
     snapshot: () => ({ tag: lockedTag, angles: sphere.angles() }),
     enterTopic,
     clearReturn: () => { returnCode = null; },

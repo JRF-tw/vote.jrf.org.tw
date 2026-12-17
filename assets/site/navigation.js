@@ -10,6 +10,7 @@ import { createTray } from "./tray.js";
 import { createFolder } from "./folder.js";
 import { createReview } from "./review.js";
 import { createResults } from "./results.js";
+import { createProductTour } from "./product-tour.js";
 import { aboutMarkup, donateMarkup, pollsMarkup, surveys } from "./reading.js";
 import * as gallery from "../exhibition.js";
 
@@ -24,7 +25,7 @@ export function createSite({ config, data, media, tags, now }) {
   const review = createReview({ year: YEAR, pickRange, closed: ballot.closed, state: selection, catalog, eventMarkup, tags });
   const tray = createTray(ballot, byCode);
   let currentPage = "home";
-  let exhibit, exhibitState;
+  let exhibit, exhibitState, tour;
 
   const results = createResults(config, yearData, catalog, selection, () => exhibit?.refreshLayout());
   const { confirmList } = createSubmission({
@@ -61,6 +62,8 @@ export function createSite({ config, data, media, tags, now }) {
   const pageFromHash = () => (location.hash.slice(1) || "home").split("?")[0];
   function go(page, params = {}, fromHistory = false) {
     if (exhibit) {
+      tour?.stop();
+      tour = null;
       exhibitState = exhibit.snapshot();
       exhibit.destroy();
       exhibit = null;
@@ -110,6 +113,7 @@ export function createSite({ config, data, media, tags, now }) {
 
   // 所有 data-go 連結都由這裡接手
   function navigateOnClick(ev) {
+    if (tour?.active()) return;
     if (ev.target.closest(".site-skip")) {
       ev.preventDefault();
       $("#main").focus();
@@ -155,6 +159,7 @@ export function createSite({ config, data, media, tags, now }) {
 
   // 圈選與詳情（任何頁面都適用）
   function handleAction(ev) {
+    if (tour?.active()) return tour.previewPick(ev.target.closest("[data-pick]"));
     if (ev.target.closest("[data-exhibit-folder]")) return openFolder();
     const r = ev.target.closest("[data-folder-remove]");
     if (r) {
@@ -185,10 +190,14 @@ export function createSite({ config, data, media, tags, now }) {
     }));
     exhibit = gallery.mount($("#main"), {
       events, tagsOf,
+      onReady: () => tour?.check(),
       onReturnToDetail: code => openDetail(code, undefined, undefined, { backToAll: true })
     }, exhibitState);
     exhibit.refresh(selection.picks, selection.sent, ballot.editable);
     if (selection.sent) results.render(true);
+    if (ballot.editable) {
+      tour = createProductTour($("#main"), { exhibit, canStart: () => ballot.editable, openDetail, openFolder });
+    }
   }
 
   function togglePick(code) {
@@ -215,6 +224,7 @@ export function createSite({ config, data, media, tags, now }) {
       if (event.target === $("#dlg")) detail.closeOnBackdrop();
     });
     $("#dlg").addEventListener("close", detail.onClose);
+    $("#dlg").addEventListener("close", () => tour?.check());
     $("#submitBtn").onclick = confirmList;
     document.addEventListener("click", navigateOnClick);
     document.addEventListener("click", handleAction);

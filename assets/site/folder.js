@@ -4,8 +4,9 @@ import { thumb as eventThumbnail } from "../exhibition.js";
 
 export function createFolder(ballot, byCode, eventNumbers, confirmList, scrollToResult) {
   const { state: selection, closed, minPicks, maxPicks } = ballot;
-  function openFolder() {
-    const count = selection.picks.length;
+  function openFolder({ demoPicks } = {}) {
+    const picks = demoPicks ?? selection.picks;
+    const count = picks.length;
     const remaining = maxPicks - count;
     const canEdit = ballot.editable;
     const summary = selection.sent ? "這是你已送出的年度清單。" : closed ? "本年度圈選已截止。" :
@@ -16,7 +17,7 @@ export function createFolder(ballot, byCode, eventNumbers, confirmList, scrollTo
     openDialog(`
       <h2>我的重大新聞</h2>
       <p class="folder-summary" role="status">${summary}</p>
-      ${count ? `<ul class="folder-items">${[...selection.picks].sort((a, b) => eventNumbers.get(a) - eventNumbers.get(b)).map(code => {
+      ${count ? `<ul class="folder-items"${demoPicks ? " data-tour-folder" : ""}>${[...picks].sort((a, b) => eventNumbers.get(a) - eventNumbers.get(b)).map(code => {
         const event = byCode[code], thumb = eventThumbnail(event);
         const number = eventNumbers.get(code);
         return `<li><button class="folder-item" type="button" data-open="${esc(code)}" data-folder-item>
@@ -25,10 +26,10 @@ export function createFolder(ballot, byCode, eventNumbers, confirmList, scrollTo
           ${canEdit ? `<button class="pick-remove folder-remove" type="button" data-folder-remove="${esc(code)}" aria-label="移除 ${esc(event.title)}">移除</button>` : ""}</li>`;
       }).join("")}</ul>` : `<p>讀到覺得重要的事件時圈選新聞，就會出現在這裡。</p>`}
       <div class="dlg-actions">
-        ${canEdit ? `<button type="button" class="btn btn-primary" id="folderSubmit" ${ballot.hasValidPickCount ? "" : "disabled"}>下一步</button>` : ""}
+        ${canEdit ? `<button type="button" class="btn btn-primary" id="folderSubmit" ${!demoPicks && ballot.hasValidPickCount ? "" : "disabled"}>下一步</button>` : ""}
         <button type="button" class="btn btn-ghost" id="folderClose">${selection.sent ? "查看我的結果" : "返回瀏覽"}</button>
       </div>`);
-    if (canEdit) $("#folderSubmit").onclick = confirmList;
+    if (canEdit && !demoPicks) $("#folderSubmit").onclick = confirmList;
     $("#folderClose").onclick = () => {
       $("#dlg").close();
       if (selection.sent) scrollToResult();
