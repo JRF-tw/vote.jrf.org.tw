@@ -14,7 +14,23 @@ export function tourTarget(elements, maxHeight = Infinity) {
   };
 }
 
-export function positionTour(panel, spotlight, target) {
+export function chooseTourPhoto(photos) {
+  const available = photos.filter(photo => !photo.parentElement.inert);
+  const visible = available.filter(photo => {
+    const box = photo.getBoundingClientRect();
+    return box.width > 0 && box.left >= 4 && box.right <= innerWidth - 4 &&
+      box.top >= 64 && box.bottom <= innerHeight - 12;
+  });
+  const candidates = visible.length ? visible : available;
+  const depth = photo => Number(photo.parentElement.style.zIndex);
+  const nearest = Math.max(...candidates.map(depth));
+  const front = candidates.filter(photo => depth(photo) >= nearest - 22);
+  return front.reduce((shortest, photo) =>
+    photo.getAttribute("aria-label").length < shortest.getAttribute("aria-label").length ? photo : shortest,
+  front[0]) ?? photos[0];
+}
+
+export function positionTour(panel, spotlight, target, preferBottom = false) {
   const viewport = window.visualViewport;
   const width = viewport?.width ?? document.documentElement.clientWidth;
   const height = viewport?.height ?? window.innerHeight;
@@ -58,7 +74,7 @@ export function positionTour(panel, spotlight, target) {
   panel.style.width = `${Math.min(panelWidth, chosen.width)}px`;
   panel.style.maxHeight = `${chosen.height}px`;
   const centerX = showHighlight ? (box.left + box.right) / 2 : (left + right) / 2;
-  const centerY = showHighlight ? (box.top + box.bottom) / 2 : (top + bottom) / 2;
+  const centerY = showHighlight ? (box.top + box.bottom) / 2 : preferBottom ? bottom : (top + bottom) / 2;
   const x = Math.max(chosen.x, Math.min(centerX - panel.offsetWidth / 2, chosen.x + chosen.width - panel.offsetWidth));
   const y = Math.max(chosen.y, Math.min(centerY - panel.offsetHeight / 2, chosen.y + chosen.height - panel.offsetHeight));
   panel.style.left = `${x}px`;

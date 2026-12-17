@@ -1,7 +1,8 @@
-import { positionTour, tourTarget } from "./product-tour-layout.js";
+import { chooseTourPhoto, positionTour, tourTarget } from "./product-tour-layout.js";
 
 const seenKey = "jrf-exhibition-tour-v1";
 let seenThisSession = false;
+const timing = { start: 320, turn: 520, photo: 1000, fadeOut: 180, fadeIn: 300, settle: 280, folder: 1950, stamp: 1050 };
 const steps = [
   ["認識新聞球", "每張照片都代表一則新聞，點擊即可閱讀完整內容。"],
   ["蓋章圈選新聞", "圈選你認為重要的新聞，將它加入候選清單。"],
@@ -18,13 +19,10 @@ export function createProductTour(root, { exhibit, canStart, openDetail, openFol
   const find = selector => root.querySelector(selector);
   const sphere = find(".sphere-area");
   const photos = [...root.querySelectorAll(".sphere-photo[data-open]")];
-  const photo = photos.reduce((shortest, candidate) =>
-    candidate.getAttribute("aria-label").length < shortest.getAttribute("aria-label").length ? candidate : shortest,
-  photos[0]);
+  let photo = photos[0];
   const dialog = document.querySelector("#dlg");
   if (!sphere || !photo || !dialog) return null;
 
-  const sample = photo.dataset.open;
   const badge = find("[data-exhibit-folder] strong");
   const motion = matchMedia("(prefers-reduced-motion: reduce)");
   const events = new AbortController();
@@ -50,7 +48,7 @@ export function createProductTour(root, { exhibit, canStart, openDetail, openFol
   const next = deck.querySelector('[data-tour="next"]');
   const back = deck.querySelector('[data-tour="back"]');
   let step = -1, timer, startTimer, visible = false, frame;
-  let demoPicked = false, showingFolder = false, badgeText, focusBefore;
+  let demoPicked = false, phase = "", badgeText, focusBefore, panelAnimation;
 
   const observer = new IntersectionObserver(([entry]) => {
     visible = entry.intersectionRatio >= .4;
@@ -68,18 +66,37 @@ export function createProductTour(root, { exhibit, canStart, openDetail, openFol
       observer.disconnect();
       document.documentElement.classList.add("product-tour-active");
       document.body.append(deck);
-      enter(0);
-    }, motion.matches ? 0 : 220);
+      beginIntro();
+    }, motion.matches ? 0 : timing.start);
+  }
+
+  function beginIntro() {
+    step = 0;
+    phase = "turning";
+    render();
+    if (!motion.matches) exhibit.turnForTour();
+    timer = setTimeout(() => {
+      photo = chooseTourPhoto(photos);
+      photo.parentElement.setAttribute("data-tour-photo", "");
+      phase = "photo";
+      render();
+      timer = setTimeout(() => {
+        photo.parentElement.removeAttribute("data-tour-photo");
+        enter(0);
+      }, timing.photo);
+    }, motion.matches ? 0 : timing.turn);
   }
 
   function target() {
     const compact = (elements, fraction) => tourTarget(elements, Math.floor(window.innerHeight * fraction));
+    if (phase === "turning" || phase === "settling") return null;
+    if (phase === "photo") return tourTarget([photo]);
     if (step === 0) return compact([dialog.querySelector(".detail-sticky-header"), dialog.querySelector(".d-pic")], .55);
     if (step === 1) return tourTarget([dialog.querySelector(".detail-sticky-header .vote-btn")]);
     if (step === 2) return tourTarget([find(".exhibit-view"), find("#exhibit-view-options")]);
     if (step === 3) return compact([find("#exhibit-months .exhibit-month h3"), find("#exhibit-months .exhibit-month-item")], .32);
     if (step === 4) return compact([find(".exhibit-topics-head"), find(".exhibit-topic-card")], .33);
-    if (step === 5 && showingFolder) {
+    if (phase === "folder-open") {
       const list = dialog.querySelector(".folder-items");
       const folder = tourTarget([dialog.querySelector("h2"), list]);
       return folder && folder.bottom - folder.top <= innerHeight * .42 ? folder : tourTarget([list]);
@@ -89,7 +106,7 @@ export function createProductTour(root, { exhibit, canStart, openDetail, openFol
   }
 
   function place() {
-    if (deck.open) positionTour(panel, spotlight, target());
+    if (deck.open) positionTour(panel, spotlight, target(), deck.hasAttribute("data-settling"));
   }
 
   function refreshPosition() {
@@ -105,30 +122,35 @@ export function createProductTour(root, { exhibit, canStart, openDetail, openFol
 
   function render() {
     const [title, copy] = steps[step];
+    const shouldFocus = !deck.open || heading.textContent !== title || !deck.contains(document.activeElement);
+    panelAnimation?.cancel();
     deck.querySelector(".product-tour-step").textContent = `第 ${step + 1} 步，共 ${steps.length} 步`;
     deck.querySelector(".product-tour-copy").textContent = copy;
     heading.textContent = title;
     back.disabled = step === 0;
-    next.disabled = step === 5 && !showingFolder;
+    next.disabled = !!phase && phase !== "folder-open";
     next.textContent = step === 6 ? "開始探索" : "下一步";
+    deck.toggleAttribute("data-settling", phase === "turning" || phase === "settling");
     if (!deck.open) deck.showModal();
     place();
     refreshPosition();
-    heading.focus({ preventScroll: true });
-    if (!motion.matches) panel.animate([{ opacity: .5, translate: "0 4px" }, { opacity: 1, translate: "0 0" }], 180);
+    if (shouldFocus) heading.focus({ preventScroll: true });
+    if (!motion.matches) panelAnimation = panel.animate([
+      { opacity: .25, translate: "0 5px" }, { opacity: 1, translate: "0 0" }
+    ], { duration: timing.fadeIn, easing: "ease-out" });
   }
 
   function enter(index) {
     clearTimeout(timer);
     const returningFromEnd = step === 6;
     step = index;
-    showingFolder = false;
+    phase = "";
     if (step <= 1) {
       demoPicked = false;
       badge.textContent = badgeText;
       if (!dialog.open || !dialog.querySelector(".detail-sticky-header")) {
         exhibit.showView("sphere");
-        changeDialog(() => openDetail(sample, undefined, photo, { demonstration: true }));
+        changeDialog(() => openDetail(photo.dataset.open, undefined, photo, { demonstration: true }));
       }
       dialog.querySelector(".detail-sticky-header .vote-btn").setAttribute("aria-pressed", "false");
     } else {
@@ -140,11 +162,16 @@ export function createProductTour(root, { exhibit, canStart, openDetail, openFol
     if (step === 5) {
       if (returningFromEnd) demoPicked = true;
       badge.textContent = demoPicked ? "1" : badgeText;
+      phase = "settling";
       timer = setTimeout(() => {
-        changeDialog(() => openFolder({ demoPicks: demoPicked ? [sample] : [] }));
-        showingFolder = true;
+        phase = "folder-button";
         render();
-      }, motion.matches ? 900 : 850);
+        timer = setTimeout(() => {
+          changeDialog(() => openFolder({ demoPicks: demoPicked ? [photo.dataset.open] : [] }));
+          phase = "folder-open";
+          render();
+        }, timing.folder);
+      }, motion.matches ? 0 : timing.settle);
     }
     if (step === 6) {
       badge.textContent = badgeText;
@@ -159,6 +186,15 @@ export function createProductTour(root, { exhibit, canStart, openDetail, openFol
     button.setAttribute("aria-pressed", "true");
   }
 
+  function moveTo(index) {
+    clearTimeout(timer);
+    if (motion.matches) return enter(index);
+    next.disabled = back.disabled = true;
+    panelAnimation?.cancel();
+    panelAnimation = panel.animate([{ opacity: 1 }, { opacity: .2 }], { duration: timing.fadeOut, fill: "forwards" });
+    timer = setTimeout(() => enter(index), timing.fadeOut);
+  }
+
   function stop(complete = false) {
     observer.disconnect();
     events.abort();
@@ -167,6 +203,8 @@ export function createProductTour(root, { exhibit, canStart, openDetail, openFol
     cancelAnimationFrame(frame);
     if (step < 0) return;
     step = -1;
+    photo.parentElement.removeAttribute("data-tour-photo");
+    panelAnimation?.cancel();
     demoPicked = false;
     badge.textContent = badgeText;
     deck.close();
@@ -188,14 +226,14 @@ export function createProductTour(root, { exhibit, canStart, openDetail, openFol
   deck.addEventListener("click", event => {
     const action = event.target.closest("[data-tour]")?.dataset.tour;
     if (action === "skip" || (action === "next" && step === 6)) return stop(true);
-    if (action === "back") return enter(step - 1);
+    if (action === "back") return moveTo(step - 1);
     if (action !== "next") return;
     if (step === 1) {
       next.disabled = true;
       dialog.querySelector(".detail-sticky-header .vote-btn").click();
       if (demoPicked) badge.textContent = "1";
-      timer = setTimeout(() => enter(2), motion.matches ? 450 : 720);
-    } else enter(step + 1);
+      timer = setTimeout(() => moveTo(2), timing.stamp);
+    } else moveTo(step + 1);
   });
   window.addEventListener("resize", refreshPosition, { signal: events.signal });
   window.visualViewport?.addEventListener("resize", refreshPosition, { signal: events.signal });

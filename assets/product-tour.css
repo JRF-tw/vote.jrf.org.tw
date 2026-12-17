@@ -12,6 +12,7 @@ body[data-page="home"] .product-tour[open] {
   outline: 2px solid var(--ex-accent); pointer-events: none;
 }
 body[data-page="home"] .product-tour[open]:has(.product-tour-spotlight[hidden]) { background: rgb(0 0 0 / .67); }
+body[data-page="home"] .product-tour[open][data-settling] { background: rgb(0 0 0 / .35); }
 .product-tour-panel {
   position: absolute; overflow: auto; overscroll-behavior: contain;
   padding: 16px; border: 1px solid var(--line); border-radius: 8px;
