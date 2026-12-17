@@ -2,16 +2,20 @@ import { chooseTourPhoto, positionTour, tourTarget } from "./product-tour-layout
 
 const seenKey = "jrf-exhibition-tour-v1";
 let seenThisSession = false;
-const timing = { start: 320, turn: 520, photo: 1000, fadeOut: 180, fadeIn: 300, settle: 280, folder: 1950, stamp: 1050 };
+const timing = { start: 320, turn: 520, photo: 1000, fadeOut: 180, fadeIn: 300, stamp: 1050 };
 const steps = [
   ["認識新聞球", "每張照片都代表一則新聞，點擊即可閱讀完整內容。"],
   ["蓋章圈選新聞", "圈選你認為重要的新聞，將它加入候選清單。"],
   ["認識三種瀏覽模式", "除了自由探索新聞球，你也可以依月份或主題瀏覽新聞。"],
-  ["示範依月份瀏覽", "沿著時間軸，回顧這一年發生了哪些事。"],
-  ["示範依主題瀏覽", "也可以從你關心的議題出發，找到相關新聞。"],
+  ["依月份瀏覽", "沿著時間軸，回顧這一年發生了哪些事。"],
+  ["依主題瀏覽", "也可以從你關心的議題出發，找到相關新聞。"],
+  ["候選清單入口", "隨時查看我的候選清單"],
   ["查看候選清單", "你圈選的新聞都會收在這裡，送出前可以隨時查看或調整。最少一件，最多七件。"],
   ["開始自由探索", "接下來，從你關心的新聞出發，為今年的重要事件留下你的選擇！"]
 ];
+const folderEntranceStep = 5;
+const folderContentsStep = 6;
+const finalStep = steps.length - 1;
 
 export function createProductTour(root, { exhibit, canStart, openDetail, openFolder }) {
   if (seenThisSession) return null;
@@ -89,19 +93,19 @@ export function createProductTour(root, { exhibit, canStart, openDetail, openFol
 
   function target() {
     const compact = (elements, fraction) => tourTarget(elements, Math.floor(window.innerHeight * fraction));
-    if (phase === "turning" || phase === "settling") return null;
+    if (phase === "turning") return null;
     if (phase === "photo") return tourTarget([photo]);
     if (step === 0) return compact([dialog.querySelector(".detail-sticky-header"), dialog.querySelector(".d-pic")], .55);
     if (step === 1) return tourTarget([dialog.querySelector(".detail-sticky-header .vote-btn")]);
     if (step === 2) return tourTarget([find(".exhibit-view"), find("#exhibit-view-options")]);
     if (step === 3) return compact([find("#exhibit-months .exhibit-month h3"), find("#exhibit-months .exhibit-month-item")], .32);
     if (step === 4) return compact([find(".exhibit-topics-head"), find(".exhibit-topic-card")], .33);
-    if (phase === "folder-open") {
+    if (step === folderContentsStep) {
       const list = dialog.querySelector(".folder-items");
       const folder = tourTarget([dialog.querySelector("h2"), list]);
       return folder && folder.bottom - folder.top <= innerHeight * .42 ? folder : tourTarget([list]);
     }
-    if (step === 5) return tourTarget([find("[data-exhibit-folder]")]);
+    if (step === folderEntranceStep) return tourTarget([find("[data-exhibit-folder]")]);
     return null;
   }
 
@@ -128,9 +132,9 @@ export function createProductTour(root, { exhibit, canStart, openDetail, openFol
     deck.querySelector(".product-tour-copy").textContent = copy;
     heading.textContent = title;
     back.disabled = step === 0;
-    next.disabled = !!phase && phase !== "folder-open";
-    next.textContent = step === 6 ? "開始探索" : "下一步";
-    deck.toggleAttribute("data-settling", phase === "turning" || phase === "settling");
+    next.disabled = !!phase;
+    next.textContent = step === finalStep ? "開始探索" : "下一步";
+    deck.toggleAttribute("data-settling", phase === "turning");
     if (!deck.open) deck.showModal();
     place();
     refreshPosition();
@@ -142,7 +146,7 @@ export function createProductTour(root, { exhibit, canStart, openDetail, openFol
 
   function enter(index) {
     clearTimeout(timer);
-    const returningFromEnd = step === 6;
+    const returningFromEnd = step === finalStep;
     step = index;
     phase = "";
     if (step <= 1) {
@@ -159,21 +163,12 @@ export function createProductTour(root, { exhibit, canStart, openDetail, openFol
         step === 2 && getComputedStyle(find("#exhibit-view-toggle")).display !== "none");
     }
 
-    if (step === 5) {
+    if (step === folderContentsStep) {
       if (returningFromEnd) demoPicked = true;
       badge.textContent = demoPicked ? "1" : badgeText;
-      phase = "settling";
-      timer = setTimeout(() => {
-        phase = "folder-button";
-        render();
-        timer = setTimeout(() => {
-          changeDialog(() => openFolder({ demoPicks: demoPicked ? [photo.dataset.open] : [] }));
-          phase = "folder-open";
-          render();
-        }, timing.folder);
-      }, motion.matches ? 0 : timing.settle);
+      changeDialog(() => openFolder({ demoPicks: demoPicked ? [photo.dataset.open] : [] }));
     }
-    if (step === 6) {
+    if (step === finalStep) {
       badge.textContent = badgeText;
       demoPicked = false;
     }
@@ -225,7 +220,7 @@ export function createProductTour(root, { exhibit, canStart, openDetail, openFol
   deck.addEventListener("pointerdown", event => event.stopPropagation());
   deck.addEventListener("click", event => {
     const action = event.target.closest("[data-tour]")?.dataset.tour;
-    if (action === "skip" || (action === "next" && step === 6)) return stop(true);
+    if (action === "skip" || (action === "next" && step === finalStep)) return stop(true);
     if (action === "back") return moveTo(step - 1);
     if (action !== "next") return;
     if (step === 1) {
