@@ -82,13 +82,17 @@ body[data-page="home"] footer { border-top: 1px solid var(--line); }
   max-width: 33em; margin: clamp(14px, 2.2svh, 22px) 0; color: var(--muted);
   font-size: clamp(15px, 1.4vw, 22px); line-height: 1.5;
 }
-.exhibit-hero-start {
+body[data-page="home"] .exhibit-hero-start {
+  --ex-start-shadow: color-mix(in srgb, var(--ex-accent) 60%, #000);
   display: inline-flex; justify-content: center; align-items: center; gap: 16px;
   margin-top: clamp(18px, 3svh, 32px);
   max-inline-size: 100%; padding: 8px 16px;
   color: var(--ex-accent-ink); background: var(--ex-accent); border-color: var(--ex-accent);
+  box-shadow: 0 4px 0 var(--ex-start-shadow);
+  transition: transform .15s, box-shadow .15s;
   font-size: clamp(16px, 1.35vw, 18px); font-weight: 700; line-height: 1.4;
 }
+body[data-page="home"] .exhibit-hero-start:active { box-shadow: 0 2px 0 var(--ex-start-shadow); }
 .exhibit-hero-start span { font-size: 1.15em; }
 .exhibit-cover {
   align-self: center; position: relative; isolation: isolate; width: 100%; aspect-ratio: 1.15;
