@@ -14,7 +14,7 @@ export function tourTarget(elements, maxHeight = Infinity) {
   };
 }
 
-export function positionTour(panel, spotlight, target, preferBottom = false) {
+export function positionTour(panel, spotlight, target) {
   const viewport = window.visualViewport;
   const width = viewport?.width ?? document.documentElement.clientWidth;
   const height = viewport?.height ?? window.innerHeight;
@@ -58,7 +58,7 @@ export function positionTour(panel, spotlight, target, preferBottom = false) {
   panel.style.width = `${Math.min(panelWidth, chosen.width)}px`;
   panel.style.maxHeight = `${chosen.height}px`;
   const centerX = showHighlight ? (box.left + box.right) / 2 : (left + right) / 2;
-  const centerY = showHighlight ? (box.top + box.bottom) / 2 : preferBottom ? bottom : (top + bottom) / 2;
+  const centerY = showHighlight ? (box.top + box.bottom) / 2 : (top + bottom) / 2;
   const x = Math.max(chosen.x, Math.min(centerX - panel.offsetWidth / 2, chosen.x + chosen.width - panel.offsetWidth));
   const y = Math.max(chosen.y, Math.min(centerY - panel.offsetHeight / 2, chosen.y + chosen.height - panel.offsetHeight));
   panel.style.left = `${x}px`;

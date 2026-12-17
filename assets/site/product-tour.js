@@ -70,11 +70,11 @@ export function createProductTour(root, { exhibit, canStart }) {
   }
 
   function place() {
-    if (!deck.open) return;
-    const box = turning ? null : step === 0
+    if (!deck.open || turning) return;
+    const box = step === 0
       ? tourTarget([find(".exhibit-view"), find("#exhibit-view-options")])
       : tourTarget([find("#exhibit-months .exhibit-month h3"), find("#exhibit-months .exhibit-month-item")], Math.floor(innerHeight * .32));
-    positionTour(panel, spotlight, box, turning);
+    positionTour(panel, spotlight, box);
   }
 
   function showModes() {
@@ -88,7 +88,7 @@ export function createProductTour(root, { exhibit, canStart }) {
 
   function render() {
     const [title, copy] = steps[step];
-    const shouldFocus = !deck.open || heading.textContent !== title || !deck.contains(document.activeElement);
+    const shouldFocus = panel.hidden || !deck.open || heading.textContent !== title || !deck.contains(document.activeElement);
     panelAnimation?.cancel();
     deck.querySelector(".product-tour-step").textContent = `第 ${step + 1} 步，共 ${steps.length} 步`;
     deck.querySelector(".product-tour-copy").textContent = copy;
@@ -96,8 +96,11 @@ export function createProductTour(root, { exhibit, canStart }) {
     back.disabled = step === 0;
     next.disabled = turning;
     next.textContent = step === 1 ? "開始探索" : "下一步";
+    panel.hidden = turning;
+    if (turning) spotlight.hidden = true;
     deck.toggleAttribute("data-settling", turning);
     if (!deck.open) deck.showModal();
+    if (turning) return;
     place();
     refreshPosition();
     if (shouldFocus) heading.focus({ preventScroll: true });
