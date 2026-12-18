@@ -293,6 +293,8 @@ body[data-page="home"] .exhibit-hero-start:active { box-shadow: 0 2px 0 var(--ex
 }
 .exhibit-month + .exhibit-month { border-top: 1px solid var(--line); }
 .exhibit-month h3 { margin: 0; font-size: clamp(23px, 3vw, 30px); line-height: 1.25; color: var(--ex-accent); }
+.exhibit-month > h3 { position: sticky; top: calc(84px + env(safe-area-inset-top, 0px)); align-self: start; }
+.exhibit-flow .exhibit-month > h3 { top: 12px; }
 .exhibit-month ul, .folder-items { list-style: none; margin: 0; padding: 0; }
 .exhibit-month-item {
   display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: 6px;
@@ -372,8 +374,6 @@ body[data-page="home"] .exhibit-hero-start:active { box-shadow: 0 2px 0 var(--ex
   .vote-btn__circle { transition: none; }
 }
 @media (min-width: 701px) and (min-height: 491px), (min-width: 701px) and (pointer: fine) {
-  .exhibit-month > h3 { position: sticky; top: calc(84px + env(safe-area-inset-top, 0px)); align-self: start; }
-  .exhibit-flow .exhibit-month > h3 { top: 12px; }
   .exhibit-month-item {
     grid-template-columns: clamp(72px, 12vw, 172px) minmax(0, 1fr) auto;
     gap: clamp(8px, 1.4vw, 20px); margin-block-end: 12px;
@@ -400,13 +400,13 @@ body[data-page="home"] .exhibit-hero-start:active { box-shadow: 0 2px 0 var(--ex
 }
 @media (max-width: 700px), (max-height: 490px) and (pointer: coarse) {
   .exhibit-month {
-    --month-row-space: 8px;
+    --month-row-space: 6px;
     grid-template-columns: clamp(48px, 13vw, 64px) minmax(0, 1fr); column-gap: 8px;
   }
   .exhibit-month > h3 { padding-block-start: var(--month-row-space); }
-  .exhibit-month-meta { margin-bottom: 8px; }
+  .exhibit-month-meta { margin-bottom: 6px; }
   .exhibit-month-item {
-    align-items: center; padding-block: var(--month-row-space);
+    align-items: start; padding-block: var(--month-row-space);
   }
   .exhibit-month-title {
     display: flex; align-items: center; inline-size: 100%; min-inline-size: 0; padding: 0;
