@@ -259,8 +259,20 @@ dialog .full{white-space:pre-line;line-height:1.9;margin:0 0 20px}
 dialog .draft-note{font-size:14px;color:var(--muted);border-left:3px solid var(--sun);padding-left:10px;margin:0 0 20px}
 .vote-email{margin-bottom:18px}
 .vote-email label{display:block;font-weight:700;margin-bottom:6px}
-.vote-email input{display:block;width:100%;min-height:48px;padding:12px 14px;border:2px solid var(--line);border-radius:10px;background:var(--surface-2);color:var(--ink);font:inherit;font-size:max(16px,1em)}
-.vote-email input:focus{border-color:var(--ink);outline:3px solid var(--sun);outline-offset:1px}
+.vote-email-entry{position:relative;--email-inset:14px;--email-border:2px}
+.vote-email input{display:block;width:100%;min-height:48px;padding:12px var(--email-inset);border:var(--email-border) solid var(--line);border-radius:10px;background:var(--surface-2);color:var(--ink);font:inherit;font-size:max(16px,1em)}
+.vote-email input:focus{border-color:var(--ink);outline:3px solid var(--sun);outline-offset:1px;caret-color:var(--ink);caret-animation:auto}
+@supports selector(:has(input:focus:placeholder-shown)){
+  .vote-email-entry input:focus:placeholder-shown{caret-color:transparent}
+  .vote-email-entry:has(input:focus:placeholder-shown)::after{
+    content:"";position:absolute;left:calc(var(--email-inset) + var(--email-border));top:50%;translate:0 -50%;
+    width:2px;height:1em;background:var(--ink);pointer-events:none
+  }
+  @media (prefers-reduced-motion:no-preference){
+    .vote-email-entry:has(input:focus:placeholder-shown)::after{animation:vote-email-caret-blink 1s step-end infinite}
+  }
+}
+@keyframes vote-email-caret-blink{50%{opacity:0}}
 .vote-email #emailHint{margin:8px 0 0;color:var(--muted);font-size:14px;line-height:1.5}
 .vote-email .vote-error{margin:0 0 8px;overflow-wrap:anywhere}
 .news{list-style:none;padding:0;margin:0 0 22px;display:grid;gap:8px}

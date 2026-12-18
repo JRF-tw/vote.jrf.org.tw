@@ -72,8 +72,10 @@ export function createSubmission({ config, ballot, byCode, eventNumbers, onBack,
       <div class="vote-email">
         <label for="voterEmail">E-mail</label>
         <p class="vote-error" id="emailError" role="alert"></p>
-        <input id="voterEmail" type="email" inputmode="email" autocomplete="email" required
-          placeholder="請填寫您的 E-mail" aria-describedby="emailHint emailError">
+        <div class="vote-email-entry">
+          <input id="voterEmail" type="email" inputmode="email" autocomplete="email" required
+            placeholder="請填寫您的 E-mail" aria-describedby="emailHint emailError">
+        </div>
         <p id="emailHint">您的 E-mail 僅用於核對是否重複投票，以及於票選結果公布時寄送通知，不會作為其他用途。若重複提交，將以首次投票結果為準，不會重新計票。</p>
       </div>
       <p class="draft-note">每人限投一次，送出後無法修改。票選結果將於 ${config.announce} 公布。</p>
