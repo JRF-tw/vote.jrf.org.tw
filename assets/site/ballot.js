@@ -93,7 +93,7 @@ export function createSubmission({ config, ballot, byCode, eventNumbers, onBack,
       if (ballot.hasEnded()) return "圈選已截止，謝謝你的關注。";
       if (!$("#dlg").open || !btn.isConnected) return "送出已取消。";
       const body = new URLSearchParams();
-      selection.picks.forEach(code => body.append(form.picksEntry, code));
+      selection.picks.forEach(code => body.append(form.picksEntry, code.padStart(form.picksValueWidth ?? 0, "0")));
       // 跨來源回應無法確認實際入表，請由管理者核對回覆。
       await fetch(form.action, { method: "POST", mode: "no-cors", credentials: "omit", body });
       ballot.markSent();
@@ -115,7 +115,7 @@ export function createSubmission({ config, ballot, byCode, eventNumbers, onBack,
       }
       return;
     }
-    $("#dlg").close();
+    if (btn.isConnected) $("#dlg").close();
     onSent();
     toast("謝謝你一起回顧這一年！");
   }

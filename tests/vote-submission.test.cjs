@@ -7,7 +7,7 @@ before(async () => {
   ({ createBallot, createSubmission } = await import('../assets/site/ballot.js'));
 });
 
-const eventCodes = ['01', '02', '03', '04', '05', '06', '07', '08'];
+const eventCodes = ['1', '2', '3', '4', '5', '6', '7', '8'];
 
 function setup(fetchImpl = async () => ({}), count = 5, entry = "entry.picks") {
   const elements = Object.fromEntries(['#doSend', '#dlgBack', '#dlg', '#dlgInner', '#toast', '#voteError'].map(id => [id, {
@@ -17,7 +17,7 @@ function setup(fetchImpl = async () => ({}), count = 5, entry = "entry.picks") {
   for (const id of ['#toast']) {
     elements[id].classList = { add() { messages.push({ id, text: elements[id].textContent }); }, remove() {} };
   }
-  const C = { year: 2026, deadline: '2026-12-31T23:59:59+08:00', minPicks: 1, maxPicks: 7, announce: '2027 年 1 月', googleForm: { action: 'https://example.com/formResponse', picksEntry: entry } };
+  const C = { year: 2026, deadline: '2026-12-31T23:59:59+08:00', minPicks: 1, maxPicks: 7, announce: '2027 年 1 月', googleForm: { action: 'https://example.com/formResponse', picksEntry: entry, picksValueWidth: 2 } };
   const context = { C, now: Date.parse(C.deadline) - 60000 };
   setBrowserGlobals({
     document: { querySelector: id => elements[id], querySelectorAll: () => [] },
@@ -48,7 +48,7 @@ test('confirmation collects no contact details and submits only the selected cod
     assert.equal(url, context.C.googleForm.action);
     assert.equal(options.credentials, 'omit');
     assert.equal(options.mode, 'no-cors');
-    assert.deepEqual([...options.body], eventCodes.slice(0, count).map(code => ['entry.picks', code]));
+    assert.deepEqual([...options.body], eventCodes.slice(0, count).map(code => ['entry.picks', code.padStart(2, '0')]));
     assert.equal(JSON.parse(saved.at(-1)).sent, true);
     assert.equal(context.page, 'result');
   }

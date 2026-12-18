@@ -10,6 +10,7 @@ import { createTray } from "./tray.js";
 import { createFolder } from "./folder.js";
 import { createReview } from "./review.js";
 import { createResults } from "./results.js";
+import { createProductTour } from "./product-tour.js";
 import { aboutMarkup, donateMarkup, pollsMarkup, surveys } from "./reading.js";
 import * as gallery from "../exhibition.js";
 
@@ -24,7 +25,7 @@ export function createSite({ config, data, media, tags, now }) {
   const review = createReview({ year: YEAR, pickRange, closed: ballot.closed, state: selection, catalog, eventMarkup, tags });
   const tray = createTray(ballot, byCode);
   let currentPage = "home";
-  let exhibit, exhibitState;
+  let exhibit, exhibitState, tour;
 
   const results = createResults(config, yearData, catalog, selection, () => exhibit?.refreshLayout());
   const { confirmList } = createSubmission({
@@ -61,6 +62,8 @@ export function createSite({ config, data, media, tags, now }) {
   const pageFromHash = () => (location.hash.slice(1) || "home").split("?")[0];
   function go(page, params = {}, fromHistory = false) {
     if (exhibit) {
+      tour?.stop();
+      tour = null;
       exhibitState = exhibit.snapshot();
       exhibit.destroy();
       exhibit = null;
@@ -173,7 +176,7 @@ export function createSite({ config, data, media, tags, now }) {
       return;
     }
     const u = ev.target.closest("[data-unpick]"); if (u) return togglePick(u.dataset.unpick);
-    const p = ev.target.closest("[data-pick]"); if (p) return togglePick(p.dataset.pick);
+    const p = ev.target.closest("[data-pick]"); if (p) return togglePick(p.dataset.pick, p);
     const o = ev.target.closest("[data-open]"); if (o) return openDetail(o.dataset.open, o.dataset.year, o);
     const f = ev.target.closest("[data-f]"); if (f) review.toggleFilter(f.dataset.f, f.closest("[data-event-code]")?.dataset.eventCode);
   }
@@ -185,19 +188,26 @@ export function createSite({ config, data, media, tags, now }) {
     }));
     exhibit = gallery.mount($("#main"), {
       events, tagsOf,
+      onReady: () => tour?.check(),
       onReturnToDetail: code => openDetail(code, undefined, undefined, { backToAll: true })
     }, exhibitState);
     exhibit.refresh(selection.picks, selection.sent, ballot.editable);
     if (selection.sent) results.render(true);
+    if (ballot.editable) {
+      tour = createProductTour($("#main"), { exhibit, canStart: () => ballot.editable });
+    }
   }
 
-  function togglePick(code) {
+  function togglePick(code, source) {
     if (!ballot.editable) return;
+    const wasSelected = selection.picks.includes(code);
     ballot.toggle(code);
     review.updatePick(code);
     if (currentPage === "review") tray.render();
-    exhibit?.refresh(selection.picks, selection.sent, ballot.editable);
     const selected = selection.picks.includes(code);
+    const addedPick = source && byCode[code] && selected && !wasSelected
+      ? { source, image: gallery.thumb(byCode[code]) } : null;
+    exhibit?.refresh(selection.picks, selection.sent, ballot.editable, addedPick);
     const id = String(eventNumbers.get(code)).padStart(2, "0");
     document.querySelectorAll(`#dlg .vote-btn[data-event-id="${id}"]`).forEach(button => {
       button.setAttribute("aria-pressed", String(selected));
@@ -215,6 +225,7 @@ export function createSite({ config, data, media, tags, now }) {
       if (event.target === $("#dlg")) detail.closeOnBackdrop();
     });
     $("#dlg").addEventListener("close", detail.onClose);
+    $("#dlg").addEventListener("close", () => tour?.check());
     $("#submitBtn").onclick = confirmList;
     document.addEventListener("click", navigateOnClick);
     document.addEventListener("click", handleAction);

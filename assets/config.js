@@ -16,6 +16,7 @@ export const config = {
   // Google 表單只接收圈選事件。
   googleForm: {
     action: "https://docs.google.com/forms/d/e/1FAIpQLSeVv0Y7YC5aEJspfj3qvzWYJ5Fek9Gy0tY9iY7eAhucEhg9Ig/formResponse",  // 表單接收網址
-    picksEntry: "entry.1333646016" // 「圈選事件」題的代號
+    picksEntry: "entry.1333646016", // 「圈選事件」題的代號
+    picksValueWidth: 2 // 表單選項為 01 至 28，送出時補足兩位數
   }
 };

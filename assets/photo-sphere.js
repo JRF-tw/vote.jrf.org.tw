@@ -371,6 +371,7 @@ function mount(surface, initialAngles = { pitch: -.12, yaw: .24 }) {
 
   return {
     focusTopic,
+    turn,
     entrance(progress, geometry, exitProgress = 0) {
       formation = progress;
       opening = geometry;
