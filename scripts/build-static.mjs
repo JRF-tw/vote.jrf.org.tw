@@ -37,7 +37,7 @@ const staticRoutes = { polls: "/polls/", about: "/about/", ...Object.fromEntries
 const relink = html => html.replace(/href="#([\w-]+)"(\s+data-go="[\w-]+")?/g, (m, route) =>
   `href="${staticRoutes[route] || `/#${route}`}"`);
 
-function page({ path, title, description, body, ld = [], breadcrumb = [] }) {
+function page({ path, title, description, body, ld = [], breadcrumb = [], survey = "" }) {
   const url = SITE + path;
   const crumbs = [["年度司法大事紀", "/"], ...breadcrumb];
   const breadcrumbLd = {
@@ -72,7 +72,7 @@ function page({ path, title, description, body, ld = [], breadcrumb = [] }) {
 <link rel="stylesheet" href="/assets/static-page.css">
 ${[breadcrumbLd, ...ld].map(jsonLd).join("\n")}
 </head>
-<body class="static-page">
+<body class="static-page"${survey ? ` data-survey="${survey}"` : ""}>
 <a class="site-skip" href="#main">跳到主要內容</a>
 <header class="topbar"><div class="wrap">
   <a class="brand" href="/">
@@ -89,7 +89,7 @@ ${body}
   <div>© 財團法人民間司法改革基金會<br>台北市大同區民生西路290號4樓｜(02)2523-1178</div>
   <div><a href="https://www.jrf.org.tw/" target="_blank" rel="noopener">司改會官網</a>　<a href="/about/">隱私與免責聲明</a></div>
 </div></footer>
-</body>
+${survey ? `<script type="module" src="/assets/static-survey.js"></script>\n` : ""}</body>
 </html>
 `;
 }
@@ -195,6 +195,7 @@ function buildPages() {
       description: `${survey.subtitle.replace("｜", "，")}。${description}民間司改會整理歷年數據與原始出處。`,
       breadcrumb: [["司法民調觀測站", "/polls/"], [survey.title, `/${route}/`]],
       body: relink(survey.render()),
+      survey: route,
       ld: [{
         "@context": "https://schema.org",
         "@type": "Dataset",

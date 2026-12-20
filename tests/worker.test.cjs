@@ -53,7 +53,7 @@ test('requests are rejected before reaching the form', async () => {
     [request({ picks: ['01'], token: 't' }), env({ SUBMIT_LIMIT: { limit: async () => ({ success: false }) } }), 429, 'rate_limited'],
     [request({ picks: ['99'], token: 't' }), env(), 400, 'bad_picks'],
     [request('not json'), env(), 400, 'bad_request'],
-    [request({ picks: ['01'], token: 'x'.repeat(3000) }), env(), 413, 'too_large'],
+    [request({ picks: ['01'], token: 'x'.repeat(9000) }), env(), 413, 'too_large'],
     [request({ picks: ['01'], token: 't' }, { 'Content-Type': 'text/plain' }), env(), 415, 'content_type']
   ];
   for (const [req, e, status, error] of cases) {

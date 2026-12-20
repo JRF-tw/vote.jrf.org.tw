@@ -26,7 +26,7 @@
 1. 複製現有表單，得到新表單。題目維持核取方塊，選項 01～28。
 2. 在新表單用「取得預先填入的連結」找出 `entry.數字`，送出網址是 `https://docs.google.com/forms/d/e/新表單ID/formResponse`。
 3. **新表單的網址不要放進網站任何檔案，也不要 commit。**
-4. 舊表單在切換完成後設為「不再接受回應」。舊表單已收到的回應保留，公布結果時兩份合併計算。
+4. 舊表單何時關閉見第四節第 5 步。舊表單開著的期間仍然可以被直接灌票，所以切換後進到舊表單的回應要另外檢查。
 
 ## 三、部署 Worker
 
@@ -54,29 +54,41 @@ curl -s -X POST https://vote.jrf.org.tw/api/submit -H 'Origin: https://vote.jrf.
 
 ## 四、切換網站
 
-在 `assets/config.js`：
+**順序很重要，弄錯會掉票。** 已經開著的分頁和瀏覽器快取（約 10 分鐘）裡的舊程式，會繼續用看不到回應的方式直接送舊表單；舊表單一關，這些票會靜默消失，使用者還會看到「已送出」。
 
-```js
-submit: {
-  endpoint: "/api/submit",
-  turnstileSiteKey: "（Turnstile Site key）"
-},
-googleForm: {
-  action: "",          // 清空，不再公開表單網址
-  picksEntry: "",
-  picksValueWidth: 2
-}
-```
+1. 先用 Turnstile 的測試金鑰（Cloudflare 文件提供一組永遠通過的 site key／secret key）和一份測試表單，在本機或預覽網址走完整流程，確認測試表單收到資料。
+2. 在 `assets/config.js` 填上：
 
-推上線後實際投一票，確認新表單收到，再把舊表單設為不再接受回應。這樣切換期間不會有票送不進來。
+   ```js
+   submit: {
+     endpoint: "/api/submit",
+     turnstileSiteKey: "（正式的 Turnstile Site key）"
+   },
+   googleForm: {
+     action: "",          // 清空，前端不再公開表單網址
+     picksEntry: "",
+     picksValueWidth: 2   // 保留，送出前補足兩位數
+   }
+   ```
+
+3. 同一次更新也要修改「關於」頁的隱私說明（`assets/site/reading.js` 的 `aboutMarkup`）：送出時會經過 Cloudflare 人機驗證，Cloudflare 會處理 IP 等連線資訊。改完執行 `node scripts/build-static.mjs` 再推上線。
+4. 上線後實際投一票，確認**新表單**收到。
+5. **舊表單繼續開著至少一天**（或乾脆開到截止），接住還在用舊程式的分頁。切換時間點之後進到舊表單的回應另外標記，公布前檢查是否有灌票痕跡，再與新表單合併計算。
 
 ## 五、GitHub Pages 改用 GitHub Actions 部署
 
 `.github/workflows/pages.yml` 只上傳網站需要的檔案。目前用分支直接部署時，`.frontend-slides/`、`.taste-skill/`、`scrollcraft/`、`docs/`、`tests/`、`.vscode/`、`README.md` 等開發檔案都能從正式網址讀到。
 
 1. GitHub 儲存庫 → Settings → Pages → Build and deployment → Source 改選 **GitHub Actions**。
-2. 推上 main 後，Actions 會先跑測試、確認靜態頁與資料同步，再部署。
-3. 新增年度或靜態頁目錄時，要把目錄加進 workflow 的 `cp -r` 那一行。
+2. 切換來源不會自動重新部署：到 Actions 分頁手動執行一次「Deploy site」（Run workflow）。
+3. 部署完成後確認開發檔案已不公開，下列網址都應回 404：
+
+   ```sh
+   for p in /.frontend-slides/slide-previews/index.html /.taste-skill/gate.json /docs/ideas/2026-judicial-exhibition-design.md /tests/vote-submission.test.cjs /.vscode/tasks.json /README.md; do curl -s -o /dev/null -w "%{http_code} $p\n" https://vote.jrf.org.tw$p; done
+   ```
+
+4. 之後每次推上 main，Actions 會先跑測試、確認靜態頁與資料同步，再部署。
+5. 新增年度或靜態頁目錄時，要把目錄加進 workflow 的 `cp -r` 那一行。
 
 改了 `data/` 或民調資料後，執行 `node scripts/build-static.mjs` 重新產生靜態頁（`npm test` 會檢查是否同步）。
 

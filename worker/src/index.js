@@ -36,7 +36,7 @@ export default {
 
     if (!(req.headers.get("Content-Type") || "").includes("application/json")) return json(415, { ok: false, error: "content_type" });
     const raw = await req.text();
-    if (raw.length > 2000) return json(413, { ok: false, error: "too_large" });
+    if (raw.length > 8192) return json(413, { ok: false, error: "too_large" });
     let body;
     try { body = JSON.parse(raw); } catch { return json(400, { ok: false, error: "bad_request" }); }
     if (!validPicks(body?.picks, env)) return json(400, { ok: false, error: "bad_picks" });
