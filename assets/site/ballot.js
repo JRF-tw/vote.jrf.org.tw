@@ -13,7 +13,7 @@ export function createBallot(config, yearData, byCode, now = () => Date.now()) {
     try {
       if (document.cookie?.split("; ").includes(cookieName + "=1")) return true;
     } catch { /* Cookies may be disabled. */ }
-    try { return !!JSON.parse(localStorage.getItem(round))?.sent; }
+    try { return JSON.parse(localStorage.getItem(round))?.sent === true; }
     catch { return false; }
   }
   let stored;
@@ -22,10 +22,13 @@ export function createBallot(config, yearData, byCode, now = () => Date.now()) {
   } catch {
     // 圖章仍可在停用儲存空間的瀏覽器中使用。
   }
-  const selection = stored || { picks: [], sent: false, at: 0 };
-  selection.picks = [...new Set((selection.picks || []).filter(code => Object.hasOwn(byCode, code)))];
-
-  selection.sent ||= alreadySent();
+  // 儲存的資料可能被擴充套件或舊版程式改壞：格式不對就當作沒有紀錄，避免整站無法載入。
+  const valid = stored && typeof stored === "object" && !Array.isArray(stored);
+  const selection = { picks: [], sent: false, at: 0, ...(valid ? stored : {}) };
+  selection.picks = Array.isArray(selection.picks)
+    ? [...new Set(selection.picks.filter(code => typeof code === "string" && Object.hasOwn(byCode, code)))]
+    : [];
+  selection.sent = selection.sent === true || alreadySent();
   function save() {
     try {
       localStorage.setItem(round, JSON.stringify(selection));
@@ -58,32 +61,88 @@ export function createBallot(config, yearData, byCode, now = () => Date.now()) {
   };
 }
 
+/* Cloudflare Turnstile：打開確認視窗時才載入，瀏覽網站本身不會連到 Cloudflare 驗證服務 */
+let turnstileReady;
+function loadTurnstile() {
+  if (globalThis.turnstile) return Promise.resolve(globalThis.turnstile);
+  turnstileReady ??= new Promise((resolve, reject) => {
+    const script = document.createElement("script");
+    script.src = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
+    script.async = true;
+    script.onload = () => globalThis.turnstile ? resolve(globalThis.turnstile) : reject(new Error("turnstile"));
+    script.onerror = () => { turnstileReady = null; reject(new Error("turnstile")); };
+    document.head.appendChild(script);
+  });
+  return turnstileReady;
+}
+
+const workerErrors = {
+  closed: "圈選已截止，謝謝你的關注。",
+  rate_limited: "這個網路送出的次數太多，請稍等一分鐘再試。",
+  captcha: "人機驗證沒有通過，請再按一次送出。",
+  captcha_unavailable: "驗證服務暫時無法使用，請稍後再試。",
+  bad_picks: "圈選內容有誤，請重新整理頁面後再試。"
+};
+
 export function createSubmission({ config, ballot, byCode, eventNumbers, onBack, onSent }) {
   eventNumbers ??= new Map(Object.keys(byCode).sort((a, b) => Number(a) - Number(b)).map((code, index) => [code, index + 1]));
   const YEAR = config.year;
   const { state: selection } = ballot;
   const form = config.googleForm || {};
+  // 設定了送出服務（Cloudflare Worker）與 Turnstile site key 就走送出服務；否則維持直接送 Google 表單
+  const service = config.submit?.endpoint && config.submit?.turnstileSiteKey ? config.submit : null;
+  const ready = () => service ? true : !!(form.action && form.picksEntry);
+  let widget = null, token = "";
+  function mountCaptcha() {
+    token = "";
+    widget = null;
+    const box = $("#voteCaptcha"), btn = $("#doSend");
+    if (!box) return;
+    btn.disabled = true;
+    loadTurnstile().then(ts => {
+      if (!box.isConnected) return;
+      widget = ts.render(box, {
+        sitekey: service.turnstileSiteKey,
+        appearance: "interaction-only",
+        language: "zh-tw",
+        action: "submit",
+        callback: t => { token = t; if (!ballot.sending) btn.disabled = false; },
+        "expired-callback": () => { token = ""; btn.disabled = true; },
+        "error-callback": () => { token = ""; btn.disabled = true; $("#voteError").textContent = "人機驗證載入失敗，請重新整理頁面後再試。"; }
+      });
+    }).catch(() => {
+      if (box.isConnected) $("#voteError").textContent = "人機驗證載入失敗，請檢查網路或關閉阻擋程式後重新整理。";
+    });
+  }
+  function resetCaptcha() {
+    token = "";
+    if (widget !== null) try { globalThis.turnstile?.reset(widget); } catch { /* 視窗已關閉 */ }
+  }
   function confirmList() {
     if (!ballot.editable || !ballot.hasValidPickCount) return;
     openDialog(`
       <h2>這是你心中的 ${YEAR} 司法大事</h2>
       <ul class="mylist">${[...selection.picks].sort((a, b) => eventNumbers.get(a) - eventNumbers.get(b)).map(c => `<li><span class="event-number" aria-label="第 ${eventNumbers.get(c)} 號事件">${String(eventNumbers.get(c)).padStart(2, "0")}</span><span>${esc(byCode[c].title)}<small>${dateOf(byCode[c])}</small></span></li>`).join("")}</ul>
       <p class="draft-note">每人限投一次，送出後無法修改。票選結果將於 ${config.announce} 公布。</p>
-      <p class="vote-error" id="voteError" role="alert"></p>
+      <p class="vote-error" id="voteError" role="alert"></p>${service ? `
+      <div class="vote-captcha" id="voteCaptcha"></div>` : ""}
       <div class="dlg-actions">
         <button class="btn btn-primary" id="doSend">送出我的結果</button>
         <button class="btn btn-ghost" id="dlgBack">再確認一次</button>
       </div>`);
     $("#dlgBack").onclick = onBack;
     $("#doSend").onclick = sendList;
-    if (!form.action || !form.picksEntry) {
+    if (!ready()) {
       $("#doSend").disabled = true;
       $("#voteError").textContent = "投票服務尚未開放，請稍後再試。";
+      return;
     }
+    if (service) mountCaptcha();
   }
 
   async function sendList() {
-    if (!ballot.editable || !ballot.hasValidPickCount || !form.action || !form.picksEntry) return;
+    if (!ballot.editable || !ballot.hasValidPickCount || !ready()) return;
+    if (service && !token) return;
     const btn = $("#doSend"), back = $("#dlgBack"), error = $("#voteError");
     ballot.sending = btn.disabled = back.disabled = true;
     error.textContent = "";
@@ -92,6 +151,25 @@ export function createSubmission({ config, ballot, byCode, eventNumbers, onBack,
       if (ballot.alreadySent()) return "此瀏覽器已投過票，請重新整理頁面。";
       if (ballot.hasEnded()) return "圈選已截止，謝謝你的關注。";
       if (!$("#dlg").open || !btn.isConnected) return "送出已取消。";
+      if (service) {
+        const picks = selection.picks.map(code => code.padStart(form.picksValueWidth ?? 2, "0"));
+        const used = token;
+        token = "";
+        const res = await fetch(service.endpoint, {
+          method: "POST",
+          credentials: "omit",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ picks, token: used })
+        });
+        let result = {};
+        try { result = await res.json(); } catch { /* 非 JSON 回應 */ }
+        if (!res.ok || !result.ok) {
+          resetCaptcha();
+          return workerErrors[result.error] || "無法確認收件，請稍後再試一次。";
+        }
+        ballot.markSent();
+        return;
+      }
       const body = new URLSearchParams();
       selection.picks.forEach(code => body.append(form.picksEntry, code.padStart(form.picksValueWidth ?? 0, "0")));
       // 跨來源回應無法確認實際入表，請由管理者核對回覆。
@@ -104,9 +182,11 @@ export function createSubmission({ config, ballot, byCode, eventNumbers, onBack,
         ? await navigator.locks.request(ballot.round, submit)
         : await submit();
     } catch {
+      if (service) resetCaptcha();
       message = "無法確認收件，請檢查網路後再試一次。";
     } finally {
-      ballot.sending = btn.disabled = back.disabled = false;
+      ballot.sending = back.disabled = false;
+      btn.disabled = !!service && !token;
       btn.textContent = "送出我的結果";
     }
     if (message) {

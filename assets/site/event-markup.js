@@ -1,4 +1,4 @@
-import { esc, STAMP } from "./ui.js";
+import { esc, safeUrl, STAMP } from "./ui.js";
 
 export function createEventMarkup(devPreview, mediaColors, { tagsOf, tagClass }) {
   const tagsHTML = (e, interactive = false, activeTag) => tagsOf(e).map(t => {
@@ -25,7 +25,7 @@ export function createEventMarkup(devPreview, mediaColors, { tagsOf, tagClass })
     if (!e.image || !e.imageSource || !e.imageSource.some(Boolean)) return "";
     const [name, url] = e.imageSource;
     const label = esc(name || url);
-    return `<p class="pic-source">${url ? `<a class="source-tag" href="${esc(url)}" target="_blank" rel="noopener">圖片來源：${label}</a>` : `<span class="source-tag">圖片來源：${label}</span>`}</p>`;
+    return `<p class="pic-source">${url ? `<a class="source-tag" href="${esc(safeUrl(url))}" target="_blank" rel="noopener">圖片來源：${label}</a>` : `<span class="source-tag">圖片來源：${label}</span>`}</p>`;
   };
   const mediaStyle = m => { const c = mediaColors[m] || ["#ECEEF2", "#4A5168"]; return `background:${c[0]};color:${c[1]}`; };
   return { tagsHTML, paras, picHTML, hasPic, imgBtn, picCredit, mediaStyle };
