@@ -1,4 +1,11 @@
 /* 靜態頁（scripts/build-static.mjs 產生）專用的少量樣式，其餘沿用 style.css */
+/* 跳到主要內容：與互動版相同，鍵盤聚焦時才出現（互動版寫在 exhibition.css） */
+.site-skip {
+  position: fixed; z-index: 100; top: 8px; left: 12px;
+  background: var(--surface); color: var(--ink); padding: 10px 16px;
+  transform: translateY(-160%);
+}
+.site-skip:focus { transform: none; }
 .static-page .nav{overflow-x:auto;scrollbar-width:none}
 .static-page .nav::-webkit-scrollbar{display:none}
 .static-crumbs{padding-top:16px;font-size:14px;color:var(--muted)}
