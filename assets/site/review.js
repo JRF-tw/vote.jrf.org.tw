@@ -116,7 +116,7 @@ export function createReview({ year: YEAR, pickRange, closed, state: selection, 
     }
     $("#filters").innerHTML = options.map(t => {
       const n = t === "全部" ? events.length : tagCounts.get(t);
-      return `<button class="chip${t === "全部" ? "" : ` ${tagClass(t)}`}" aria-pressed="${t === filter}" data-f="${t}">${t}<span class="n">${n}</span></button>`;
+      return `<button class="chip${t === "全部" ? "" : ` ${tagClass(t)}`}" aria-pressed="${t === filter}" data-f="${esc(t)}">${esc(t)}<span class="n">${n}</span></button>`;
     }).join("");
     const locked = selection.sent || closed;
     timeline.className = locked ? "locked-list" : "";

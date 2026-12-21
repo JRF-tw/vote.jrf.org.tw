@@ -62,7 +62,14 @@
 - 依年度與 ballotVersion 區分投票輪次，一般推送請勿更動版本。
 - 跨來源請求完成不代表已寫入表單，上線前請核對表單設定及回覆試算表。
 - 司法民調各專頁使用對應資料檔；目錄的資料整理日期設定在 `assets/config.js` 的 `pollsUpdated`。
-- GitHub Pages 使用根目錄部署；保留 `CNAME` 與 `.nojekyll`。網域、分享圖片或網站圖示變動時，同步檢查 `index.html`、`robots.txt` 與 `sitemap.xml`。
+- 防灌票的送出服務（Cloudflare Worker＋Turnstile）、換新表單、GitHub Actions 部署與 Cloudflare 安全標頭，步驟見 `worker/README.md`。
+- GitHub Pages 改用 GitHub Actions 部署（`.github/workflows/pages.yml`），只上傳網站需要的檔案；設計稿、測試與文件不會公開。網域、分享圖片或網站圖示變動時，同步檢查 `index.html` 與 `robots.txt`。
+
+## 搜尋引擎與文字版頁面
+
+互動網站的內容由 JavaScript 產生，搜尋引擎與 AI 爬蟲不一定讀得到。`scripts/build-static.mjs` 用同一份資料產生有真實網址的靜態頁：`/2026/`（事件總覽）、`/2026/events/NN/`（各事件）、`/polls/` 與三份民調頁、`/about/`，同時更新 `sitemap.xml` 與 `llms.txt`。
+
+改了 `data/`、民調資料或 `assets/site/reading.js` 的文字後，執行 `node scripts/build-static.mjs`；`npm test` 會檢查靜態頁是否與資料同步。
 
 ## 聯絡
 

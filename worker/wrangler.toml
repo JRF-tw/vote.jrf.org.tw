@@ -1,0 +1,28 @@
+# 年度司法大事紀：圈選送出服務（Cloudflare Worker）
+# 掛在 vote.jrf.org.tw/api/submit（與網站同網域，不需要 CORS）。部署步驟見 worker/README.md。
+name = "jrf-vote-submit"
+main = "src/index.js"
+compatibility_date = "2026-12-01"
+
+routes = [
+  { pattern = "vote.jrf.org.tw/api/*", zone_name = "jrf.org.tw" }
+]
+
+[vars]
+ALLOWED_HOSTS = "vote.jrf.org.tw"            # 允許的網站網域（Origin 與 Turnstile hostname 都要符合）
+EVENT_COUNT = "28"                            # 本年度事件數（代碼 01 到此數字）
+MIN_PICKS = "1"
+MAX_PICKS = "7"
+DEADLINE = "2026-12-31T23:59:59+08:00"        # 圈選截止時間，過了一律拒收（與 assets/config.js 一致）
+
+# 同一個 IP 每 60 秒最多送出幾次（Cloudflare Workers Rate Limiting）。
+# 學校、公司、手機網路常有很多人共用一個 IP，不要設得太嚴。
+[[ratelimits]]
+name = "SUBMIT_LIMIT"
+namespace_id = "1001"
+simple = { limit = 5, period = 60 }
+
+# 下列是密鑰，不寫在這裡，用指令設定：
+#   npx wrangler secret put TURNSTILE_SECRET   Cloudflare Turnstile 的 secret key
+#   npx wrangler secret put FORM_ACTION        「新的」Google 表單送出網址（…/formResponse），不可再放進網站前端
+#   npx wrangler secret put PICKS_ENTRY        「圈選事件」題的代號（entry.數字）

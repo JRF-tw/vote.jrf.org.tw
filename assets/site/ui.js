@@ -1,5 +1,7 @@
 export const $ = s => document.querySelector(s);
-export const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+export const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+/* 外部連結只接受 https，避免資料誤植 javascript: 之類的網址 */
+export const safeUrl = u => /^https:\/\//i.test(String(u ?? "")) ? String(u) : "#";
 export const STAMP = cls => `<svg class="stamp-svg ${cls || ""}" viewBox="0 0 100 100" aria-hidden="true"><use href="#bu"/></svg>`;
 
 export function voteButton(event, number, { large = false, selected = false, disabled = false } = {}) {

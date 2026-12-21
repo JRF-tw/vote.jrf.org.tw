@@ -125,7 +125,10 @@ export function createResults(config, yearData, { byCode, eventNumbers, personaO
     try {
       if (navigator.share) { await navigator.share({ title: `${YEAR} 年度司法大事紀`, text, url }); return; }
       await navigator.clipboard.writeText(text + "\n" + url); toast("已複製分享文字，貼到社群就能分享");
-    } catch (e) { }
+    } catch (e) {
+      // 使用者自己取消分享不用提示；其他失敗（例如剪貼簿權限被拒）要讓人知道
+      if (e?.name !== "AbortError") toast("無法自動分享，請手動複製網址：" + url);
+    }
   }
   return { render: pageResult, scrollToResult };
 }
