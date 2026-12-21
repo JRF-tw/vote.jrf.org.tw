@@ -16,12 +16,12 @@ const request = (body, headers = {}) => new Request('https://vote.jrf.org.tw/api
   headers: { Origin: 'https://vote.jrf.org.tw', 'Content-Type': 'application/json', 'CF-Connecting-IP': '203.0.113.9', ...headers },
   body: typeof body === 'string' ? body : JSON.stringify(body)
 });
-function mockUpstream(verdict = { success: true, hostname: 'vote.jrf.org.tw' }) {
+function mockUpstream(verdict = { success: true, hostname: 'vote.jrf.org.tw' }, formStatus = 200) {
   const calls = [];
   globalThis.fetch = async (url, options) => {
     calls.push([String(url), options]);
     if (String(url).includes('turnstile')) return new Response(JSON.stringify(verdict));
-    return new Response('', { status: 200 });
+    return new Response(null, { status: formStatus, headers: formStatus >= 300 && formStatus < 400 ? { Location: 'https://accounts.google.com/' } : {} });
   };
   return calls;
 }
@@ -77,4 +77,14 @@ test('failed or foreign-site Turnstile tokens are rejected', async () => {
 test('other paths and methods are not served', async () => {
   assert.equal((await worker.fetch(new Request('https://vote.jrf.org.tw/api/other', { method: 'POST' }), env())).status, 404);
   assert.equal((await worker.fetch(new Request('https://vote.jrf.org.tw/api/submit'), env())).status, 405);
+});
+
+test('the vote only counts as sent when the form answers 2xx', async () => {
+  // 302：表單要求登入或已停止收件；4xx／5xx：題目代號錯誤或 Google 故障
+  for (const status of [302, 400, 500]) {
+    mockUpstream(undefined, status);
+    const res = await worker.fetch(request({ picks: ['01'], token: 't' }), env());
+    assert.equal(res.status, 502, String(status));
+    assert.deepEqual(await res.json(), { ok: false, error: 'form' });
+  }
 });

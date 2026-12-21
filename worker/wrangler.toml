@@ -26,3 +26,24 @@ simple = { limit = 5, period = 60 }
 #   npx wrangler secret put TURNSTILE_SECRET   Cloudflare Turnstile 的 secret key
 #   npx wrangler secret put FORM_ACTION        「新的」Google 表單送出網址（…/formResponse），不可再放進網站前端
 #   npx wrangler secret put PICKS_ENTRY        「圈選事件」題的代號（entry.數字）
+
+# ---------------------------------------------------------------
+# 測試用：部署到 workers.dev 網址，不掛在正式網域，用來確認 Worker 能寫進 Google 表單。
+#   npx wrangler deploy --env test
+# 搭配 Turnstile 的「永遠通過」測試 secret key，驗證結果的 hostname 會是 example.com，
+# 所以這裡的允許網域多加 example.com。測完用 npx wrangler delete --env test 刪掉。
+[env.test]
+workers_dev = true
+routes = []
+
+[env.test.vars]
+ALLOWED_HOSTS = "vote.jrf.org.tw,example.com"
+EVENT_COUNT = "28"
+MIN_PICKS = "1"
+MAX_PICKS = "7"
+DEADLINE = "2026-12-31T23:59:59+08:00"
+
+[[env.test.ratelimits]]
+name = "SUBMIT_LIMIT"
+namespace_id = "1002"
+simple = { limit = 5, period = 60 }

@@ -57,7 +57,8 @@ export default {
     body.picks.forEach(code => form.append(env.PICKS_ENTRY, code));
     let res;
     try { res = await fetch(env.FORM_ACTION, { method: "POST", body: form, redirect: "manual" }); } catch { return json(502, { ok: false, error: "form" }); }
-    if (res.status >= 400) return json(502, { ok: false, error: "form" });
+    // 只有 2xx 算寫入成功。Google 表單需要登入或已停止收件時會回 302 轉址，票並沒有寫進去。
+    if (res.status < 200 || res.status >= 300) return json(502, { ok: false, error: "form" });
     return json(200, { ok: true });
   }
 };

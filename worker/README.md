@@ -15,7 +15,7 @@
 ## 一、建立 Turnstile
 
 1. Cloudflare 後台 → Turnstile → Add widget。
-2. Hostname 填 `vote.jrf.org.tw`（本機測試可另建一個填 `localhost` 的 widget）。
+2. Hostname 填 `vote.jrf.org.tw`。
 3. Widget mode 選 **Managed**。
 4. 記下兩個值：**Site key** 是公開值，放進網站；**Secret key** 是密鑰，只放進 Worker。
 
@@ -26,22 +26,58 @@
 1. 複製現有表單，得到新表單。題目維持核取方塊，選項 01～28。
 2. 在新表單用「取得預先填入的連結」找出 `entry.數字`，送出網址是 `https://docs.google.com/forms/d/e/新表單ID/formResponse`。
 3. **新表單的網址不要放進網站任何檔案，也不要 commit。**
-4. 舊表單何時關閉見第四節第 5 步。舊表單開著的期間仍然可以被直接灌票，所以切換後進到舊表單的回應要另外檢查。
+4. 新表單的設定要關掉「需要登入」「每人限填一次」「收集電子郵件」，回應改由 Worker 代送，這些設定會讓 Google 拒收。
+5. 舊表單何時關閉見第四節第 4 步。舊表單開著的期間仍然可以被直接灌票，所以切換後進到舊表單的回應要另外檢查。
 
 ## 三、部署 Worker
+
+先登入 Cloudflare（會開瀏覽器授權，帳號要能管理 jrf.org.tw 這個 zone）：
 
 ```sh
 cd worker
 npx wrangler login
-npx wrangler secret put TURNSTILE_SECRET   # 貼上 Turnstile Secret key
-npx wrangler secret put FORM_ACTION        # 貼上新表單的 …/formResponse 網址
-npx wrangler secret put PICKS_ENTRY        # 貼上 entry.數字
-npx wrangler deploy
+```
+
+### 先用測試環境確認能寫進表單
+
+測試環境部署在 `jrf-vote-submit-test.<帳號>.workers.dev`，不掛在正式網域，網站不會用到它。
+
+```sh
+npx wrangler deploy --env test
+npx wrangler secret put TURNSTILE_SECRET --env test   # 貼上 Turnstile 測試用「永遠通過」secret key：1x0000000000000000000000000000000AA
+npx wrangler secret put FORM_ACTION --env test        # 貼上新表單的 …/formResponse 網址
+npx wrangler secret put PICKS_ENTRY --env test        # 貼上 entry.數字
+```
+
+用 curl 送一票，應回 `{"ok":true}`，新表單也要真的多一筆回應：
+
+```sh
+curl -s -X POST https://jrf-vote-submit-test.<帳號>.workers.dev/api/submit \
+  -H 'Origin: https://example.com' -H 'Content-Type: application/json' \
+  -d '{"picks":["01","02"],"token":"test"}'
+```
+
+回 `{"ok":false,"error":"form"}` 代表 Google 沒收下：檢查新表單是否開了「需要登入」「限填一次」「收集電子郵件」，以及 `entry.數字` 是否正確。
+
+確認後刪掉測試環境，並到新表單刪除測試回應：
+
+```sh
+npx wrangler delete --env test
+```
+
+### 部署正式環境
+
+```sh
+npx wrangler secret put TURNSTILE_SECRET --env=""   # 貼上正式 Turnstile Secret key
+npx wrangler secret put FORM_ACTION --env=""        # 貼上新表單的 …/formResponse 網址
+npx wrangler secret put PICKS_ENTRY --env=""        # 貼上 entry.數字
+npx wrangler deploy --env=""   # --env="" 指最上層的正式設定
 ```
 
 - `wrangler.toml` 的 `routes` 把 `vote.jrf.org.tw/api/*` 交給 Worker，需要 jrf.org.tw 這個 zone 在同一個 Cloudflare 帳號。
 - 事件數、圈選上限、截止時間在 `wrangler.toml` 的 `[vars]`，要和 `assets/config.js` 一致。
 - 頻率限制在 `[[ratelimits]]`。學校、公司、手機網路常有很多人共用 IP，不要設得太嚴。
+- Worker 只把 Google 回 2xx 當成寫入成功；回轉址（需要登入、已停止收件）或錯誤時，網站會告訴使用者送出失敗，不會顯示「已送出」。
 
 部署後先用 curl 確認擋得住：
 
@@ -56,8 +92,7 @@ curl -s -X POST https://vote.jrf.org.tw/api/submit -H 'Origin: https://vote.jrf.
 
 **順序很重要，弄錯會掉票。** 已經開著的分頁和瀏覽器快取（約 10 分鐘）裡的舊程式，會繼續用看不到回應的方式直接送舊表單；舊表單一關，這些票會靜默消失，使用者還會看到「已送出」。
 
-1. 先用 Turnstile 的測試金鑰（Cloudflare 文件提供一組永遠通過的 site key／secret key）和一份測試表單，在本機或預覽網址走完整流程，確認測試表單收到資料。
-2. 在 `assets/config.js` 填上：
+1. 在 `assets/config.js` 填上：
 
    ```js
    submit: {
@@ -71,9 +106,9 @@ curl -s -X POST https://vote.jrf.org.tw/api/submit -H 'Origin: https://vote.jrf.
    }
    ```
 
-3. 同一次更新也要修改「關於」頁的隱私說明（`assets/site/reading.js` 的 `aboutMarkup`）：送出時會經過 Cloudflare 人機驗證，Cloudflare 會處理 IP 等連線資訊。改完執行 `node scripts/build-static.mjs` 再推上線。
-4. 上線後實際投一票，確認**新表單**收到。
-5. **舊表單繼續開著至少一天**（或乾脆開到截止），接住還在用舊程式的分頁。切換時間點之後進到舊表單的回應另外標記，公布前檢查是否有灌票痕跡，再與新表單合併計算。
+2. 「關於」頁的隱私說明會在 `submit.endpoint` 有值時自動加上 Cloudflare 人機驗證那一條。改完 config 要執行 `node scripts/build-static.mjs` 更新靜態版「關於」頁，否則部署前的同步檢查會失敗。
+3. 上線後實際投一票，確認**新表單**收到。
+4. **舊表單繼續開著至少一天**（或乾脆開到截止），接住還在用舊程式的分頁。切換時間點之後進到舊表單的回應另外標記，公布前檢查是否有灌票痕跡，再與新表單合併計算。
 
 ## 五、GitHub Pages 改用 GitHub Actions 部署
 

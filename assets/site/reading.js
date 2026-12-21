@@ -51,7 +51,8 @@ export function aboutMarkup(config, deadline, embedded = false) {
         <div class="card" style="margin-top:18px"><h2>參與方式與隱私</h2>
           <ol class="rules">
             <li>每人可圈選多件， ${config.minPicks} 件即可送出，最多可圈選 ${config.maxPicks} 件，送出後無法修改。</li>
-            <li>不需登入，每人限投一次。圈選項目透過 Google 表單送出。網站使用瀏覽器儲存空間與 Cookie 記住本輪投票狀態。</li>
+            <li>不需登入，每人限投一次。圈選項目透過 Google 表單送出。網站使用瀏覽器儲存空間與 Cookie 記住本輪投票狀態。</li>${config.submit?.endpoint ? `
+            <li>為防止程式大量灌票，送出時會經過 Cloudflare 人機驗證，Cloudflare 會處理 IP 位址等連線資訊。司改會不保存 IP 位址，只用於驗證與限制同一來源短時間內重複送出。</li>` : ""}
             <li>圈選到 ${fmtDate(deadline)}截止，結果在 ${config.announce} 公布。</li>
           </ol></div>
         <div class="card" style="margin-top:18px"><h2>注意事項</h2>
