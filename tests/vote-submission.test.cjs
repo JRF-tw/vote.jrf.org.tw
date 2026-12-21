@@ -2,96 +2,124 @@ const { before, test } = require('node:test');
 const assert = require('node:assert/strict');
 const { setBrowserGlobals } = require('./browser-globals.cjs');
 
-let createBallot, createSubmission;
+let createBallot, createSubmission, formLink;
 before(async () => {
-  ({ createBallot, createSubmission } = await import('../assets/site/ballot.js'));
+  ({ createBallot, createSubmission, formLink } = await import('../assets/site/ballot.js'));
 });
 
 const eventCodes = ['1', '2', '3', '4', '5', '6', '7', '8'];
+const viewUrl = 'https://docs.google.com/forms/d/e/FORM/viewform';
 
-function setup(fetchImpl = async () => ({}), count = 5, entry = "entry.picks", extra = {}) {
-  const elements = Object.fromEntries(['#doSend', '#dlgBack', '#dlg', '#dlgInner', '#toast', '#voteError', '#voteCaptcha'].map(id => [id, {
-    isConnected: true, addEventListener() {}, disabled: false, focus() {}, scrollIntoView() {}, close() {}, showModal() { this.open = true; }
-  }]));
-  const requests = [], messages = [], saved = [];
-  for (const id of ['#toast']) {
-    elements[id].classList = { add() { messages.push({ id, text: elements[id].textContent }); }, remove() {} };
-  }
-  const C = { year: 2026, deadline: '2026-12-31T23:59:59+08:00', minPicks: 1, maxPicks: 7, announce: '2027 年 1 月', googleForm: { action: 'https://example.com/formResponse', picksEntry: entry, picksValueWidth: 2 }, ...extra.config };
-  const context = { C, now: Date.parse(C.deadline) - 60000 };
+function element() {
+  return { isConnected: true, disabled: false, open: false, textContent: '', innerHTML: '', focus() {}, close() { this.open = false; }, showModal() { this.open = true; } };
+}
+
+function setup({ count = 5, form = { viewUrl, picksEntry: 'entry.picks', picksValueWidth: 2 }, userAgent = 'Mozilla/5.0', cookie = '' } = {}) {
+  const elements = Object.fromEntries(['#doSend', '#dlgBack', '#dlg', '#dlgInner', '#toast', '#voteError', '#doneSend', '#reopen'].map(id => [id, element()]));
+  elements['#toast'].classList = { add() {}, remove() {} };
+  const saved = [], timers = [];
+  const C = { year: 2026, deadline: '2026-12-31T23:59:59+08:00', minPicks: 1, maxPicks: 7, announce: '2027 年 1 月', googleForm: form };
+  const context = { C, now: Date.parse(C.deadline) - 60000, sentCount: 0 };
   setBrowserGlobals({
-    document: { querySelector: id => elements[id], querySelectorAll: () => [] },
+    document: { cookie, querySelector: id => elements[id], querySelectorAll: () => [] },
+    navigator: { userAgent },
     localStorage: {
       getItem: () => JSON.stringify({ picks: eventCodes.slice(0, count), sent: false }),
       setItem: (key, value) => saved.push(value)
     },
-    setTimeout: () => 0,
+    setTimeout: fn => { timers.push(fn); return timers.length; },
     clearTimeout: () => {},
-    fetch: async (...args) => { requests.push(args); return fetchImpl(...args); },
-    ...extra.globals
+    fetch: async () => { throw new Error('the site must not contact the form directly'); }
   });
   const byCode = Object.fromEntries(eventCodes.map(code => [code, { title: `事件 ${code}`, news: [] }]));
   const ballot = createBallot(C, { status: 'open' }, byCode, () => context.now);
-  const { confirmList, sendList } = createSubmission({ config: C, ballot, byCode, onSent: () => { context.page = 'result'; } });
-  Object.assign(context, { sendList, st: ballot.state });
-  confirmList();
-  context.dialog = elements['#dlgInner'].innerHTML;
-  return { context, elements, requests, messages, saved };
+  const submission = createSubmission({ config: C, ballot, byCode, onBack() {}, onSent: () => { context.sentCount++; } });
+  const runTimers = () => timers.splice(0).forEach(fn => fn());
+  return { context, elements, saved, ballot, submission, runTimers };
 }
 
-test('confirmation collects no contact details and submits only the selected codes once', async () => {
+const hrefOf = html => (html.match(/id="doSend" href="([^"]+)"/) || [])[1]?.replaceAll('&amp;', '&');
+
+test('the form link pre-fills zero-padded picks in event order', () => {
+  const url = new URL(formLink({ viewUrl, picksEntry: 'entry.9', picksValueWidth: 2 }, ['3', '12']));
+  assert.equal(url.origin + url.pathname, viewUrl);
+  assert.equal(url.searchParams.get('usp'), 'pp_url');
+  assert.deepEqual(url.searchParams.getAll('entry.9'), ['03', '12']);
+  assert.equal(url.searchParams.has('openExternalBrowser'), false);
+  assert.equal(formLink({ viewUrl: '', picksEntry: 'entry.9' }, ['1']), '');
+  assert.equal(formLink({ viewUrl, picksEntry: '' }, ['1']), '');
+});
+
+test('LINE gets a link that opens outside the in-app browser', () => {
+  const url = new URL(formLink({ viewUrl, picksEntry: 'entry.9' }, ['1'], 'Mozilla/5.0 Line/14.2.0'));
+  assert.equal(url.searchParams.get('openExternalBrowser'), '1');
+});
+
+test('confirming opens the pre-filled form in a new tab without contacting the form', () => {
   for (const count of [1, 7]) {
-    const { context, requests, saved } = setup(undefined, count);
-    assert.doesNotMatch(context.dialog, /email|電子郵件|<input/i);
-    await Promise.all([context.sendList(), context.sendList()]);
-    assert.equal(requests.length, 1);
-    const [url, options] = requests[0];
-    assert.equal(url, context.C.googleForm.action);
-    assert.equal(options.credentials, 'omit');
-    assert.equal(options.mode, 'no-cors');
-    assert.deepEqual([...options.body], eventCodes.slice(0, count).map(code => ['entry.picks', code.padStart(2, '0')]));
-    assert.equal(JSON.parse(saved.at(-1)).sent, true);
-    assert.equal(context.page, 'result');
+    const { elements, ballot, submission } = setup({ count });
+    submission.confirmList();
+    const html = elements['#dlgInner'].innerHTML;
+    assert.match(html, /target="_blank" rel="noopener"/);
+    assert.match(html, /登入 Google 帳號/);
+    assert.doesNotMatch(html, /<input|<form/i);
+    assert.deepEqual(new URL(hrefOf(html)).searchParams.getAll('entry.picks'), eventCodes.slice(0, count).map(c => c.padStart(2, '0')));
+    assert.equal(ballot.state.sent, false, 'opening the form alone does not count as sent');
   }
 });
 
-test('invalid counts and expired votes are not submitted', async () => {
-  for (const count of [0, 8, 2]) {
-    const { context, requests } = setup(undefined, count);
-    if (count === 2) context.now += 61000;
-    await context.sendList();
-    assert.equal(requests.length, 0);
+test('the vote is recorded only after the voter confirms sending it on Google', () => {
+  const { context, elements, saved, ballot, submission, runTimers } = setup();
+  submission.confirmList();
+  elements['#doSend'].onclick();
+  runTimers();
+  assert.match(elements['#dlgInner'].innerHTML, /在 Google 表單送出了嗎/);
+  assert.match(elements['#dlgInner'].innerHTML, /id="reopen" href="https:\/\/docs\.google\.com/);
+  assert.equal(ballot.state.sent, false);
+  elements['#doneSend'].onclick();
+  assert.equal(ballot.state.sent, true);
+  assert.equal(JSON.parse(saved.at(-1)).sent, true);
+  assert.equal(context.sentCount, 1);
+  submission.markDone();
+  assert.equal(context.sentCount, 1, 'a second confirmation is ignored');
+});
+
+test('in-app browsers are warned that Google sign-in may fail', () => {
+  const { elements, submission } = setup({ userAgent: 'Mozilla/5.0 [FBAN/FBIOS;FBAV/450.0]' });
+  submission.confirmList();
+  assert.match(elements['#dlgInner'].innerHTML, /App 內建的瀏覽器/);
+  const plain = setup();
+  plain.submission.confirmList();
+  assert.doesNotMatch(plain.elements['#dlgInner'].innerHTML, /App 內建的瀏覽器/);
+});
+
+test('invalid counts, expired ballots and earlier votes do not open the form', () => {
+  for (const count of [0, 8]) {
+    const { elements, submission } = setup({ count });
+    submission.confirmList();
+    assert.equal(elements['#dlgInner'].innerHTML, '', String(count));
   }
+  const late = setup();
+  late.context.now += 61000;
+  late.submission.confirmList();
+  assert.equal(late.elements['#dlgInner'].innerHTML, '', 'deadline passed while the page was open');
+  const lateClick = setup();
+  lateClick.submission.confirmList();
+  lateClick.context.now += 61000;
+  let prevented = false;
+  lateClick.elements['#doSend'].onclick({ preventDefault() { prevented = true; } });
+  assert.ok(prevented);
+  assert.match(lateClick.elements['#voteError'].textContent, /截止/);
+  const voted = setup({ cookie: 'jrf-review-2026-launch-1-sent=1' });
+  voted.submission.confirmList();
+  assert.equal(voted.elements['#dlgInner'].innerHTML, '');
 });
 
-test('network failure preserves the draft and allows retry', async () => {
-  let retry = false;
-  const { context, elements, requests } = setup(async () => {
-    if (!retry) throw new Error('offline');
-  });
-  await context.sendList();
-  assert.equal(context.st.sent, false);
-  assert.ok(elements['#voteError'].textContent);
-  assert.equal(elements['#doSend'].disabled, false);
-  retry = true;
-  await context.sendList();
-  assert.equal(context.st.sent, true);
-  assert.equal(requests[0][1].body.toString(), requests[1][1].body.toString());
-});
-
-test('missing configuration disables submission without a fallback', async () => {
-  const { context, elements, requests } = setup(undefined, 1, '');
-  assert.equal(elements['#doSend'].disabled, true);
+test('missing form configuration disables the button', () => {
+  const { elements, submission } = setup({ form: { viewUrl: '', picksEntry: 'entry.picks' } });
+  submission.confirmList();
+  assert.match(elements['#dlgInner'].innerHTML, /<button class="btn btn-primary" id="doSend" disabled>/);
   assert.match(elements['#voteError'].textContent, /尚未開放/);
-  await context.sendList();
-  assert.equal(requests.length, 0);
-});
-
-test('a sent cookie prevents resubmission without local storage', async () => {
-  const { context, requests } = setup();
-  document.cookie = 'jrf-review-2026-launch-1-sent=1';
-  await context.sendList();
-  assert.equal(requests.length, 0);
 });
 
 test('corrupted local storage falls back to an empty ballot instead of crashing', () => {
@@ -107,53 +135,4 @@ test('corrupted local storage falls back to an empty ballot instead of crashing'
     assert.ok(ballot.state.picks.every(code => typeof code === 'string' && Object.hasOwn(byCode, code)), raw);
     assert.equal(ballot.state.sent, false, raw);
   }
-});
-
-function fakeTurnstile() {
-  const calls = { render: 0, reset: 0 };
-  return { calls, turnstile: {
-    render(box, options) { calls.render++; this.options = options; options.callback('token-' + calls.render); return 'w1'; },
-    reset() { calls.reset++; this.options.callback('token-reset-' + calls.reset); }
-  } };
-}
-const serviceConfig = { submit: { endpoint: '/api/submit', turnstileSiteKey: 'site-key' } };
-const tick = () => new Promise(resolve => setImmediate(resolve));
-
-test('submission service sends zero-padded picks with the Turnstile token and confirms receipt', async () => {
-  const { calls, turnstile } = fakeTurnstile();
-  const { context, requests } = setup(async () => ({ ok: true, json: async () => ({ ok: true }) }), 3, 'entry.picks',
-    { config: serviceConfig, globals: { turnstile } });
-  await tick();
-  assert.equal(calls.render, 1);
-  assert.match(context.dialog, /id="voteCaptcha"/);
-  await context.sendList();
-  assert.equal(requests.length, 1);
-  const [url, options] = requests[0];
-  assert.equal(url, '/api/submit');
-  assert.deepEqual(JSON.parse(options.body), { picks: ['01', '02', '03'], token: 'token-1' });
-  assert.equal(context.st.sent, true);
-});
-
-test('submission service rejection keeps the draft, shows the reason and refreshes the token', async () => {
-  const { calls, turnstile } = fakeTurnstile();
-  let reply = { status: 429, body: { ok: false, error: 'rate_limited' } };
-  const { context, elements, requests } = setup(async () => ({ ok: reply.status < 400, json: async () => reply.body }), 2, 'entry.picks',
-    { config: serviceConfig, globals: { turnstile } });
-  await tick();
-  await context.sendList();
-  assert.equal(context.st.sent, false);
-  assert.match(elements['#voteError'].textContent, /次數太多/);
-  assert.equal(calls.reset, 1);
-  reply = { status: 200, body: { ok: true } };
-  await context.sendList();
-  assert.equal(JSON.parse(requests[1][1].body).token, 'token-reset-1');
-  assert.equal(context.st.sent, true);
-});
-
-test('submission service does not send without a Turnstile token', async () => {
-  const turnstile = { render() { return 'w1'; }, reset() {} };
-  const { context, requests } = setup(undefined, 2, 'entry.picks', { config: serviceConfig, globals: { turnstile } });
-  await tick();
-  await context.sendList();
-  assert.equal(requests.length, 0);
 });

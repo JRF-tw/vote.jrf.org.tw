@@ -13,19 +13,11 @@ export const config = {
   logo: "images/JRF-Logo.png",             // 頁首左側網站 LOGO
   devPreview: false,                       // true＝設計預覽模式（顯示圖片預留文字、示意連結），正式上線請保持 false
 
-  // 送出服務（Cloudflare Worker，見 worker/README.md）。兩個值都填上才會啟用，
-  // 啟用後網站改經 Worker 做人機驗證與頻率限制，不再直接送 Google 表單。
-  submit: {
-    endpoint: "",          // 例："/api/submit"
-    turnstileSiteKey: ""   // Cloudflare Turnstile 的 Site key（公開值）
-  },
-
-  // Google 表單只接收圈選事件。啟用送出服務後，這裡的 action 與 picksEntry 請清空，
-  // 新表單的網址只存在 Worker 的密鑰裡。
-
+  // Google 表單：網站把圈選預先填進表單，民眾在表單頁登入 Google 帳號後按「提交」。
+  // 表單要開啟「限制每人只能回覆 1 次」，由 Google 依帳號擋下重複送出與程式灌票。
   googleForm: {
-    action: "https://docs.google.com/forms/d/e/1FAIpQLSeVv0Y7YC5aEJspfj3qvzWYJ5Fek9Gy0tY9iY7eAhucEhg9Ig/formResponse",  // 表單接收網址
+    viewUrl: "https://docs.google.com/forms/d/e/1FAIpQLSeVv0Y7YC5aEJspfj3qvzWYJ5Fek9Gy0tY9iY7eAhucEhg9Ig/viewform",  // 表單網址（結尾是 /viewform）
     picksEntry: "entry.1333646016", // 「圈選事件」題的代號
-    picksValueWidth: 2 // 表單選項為 01 至 28，送出時補足兩位數
+    picksValueWidth: 2 // 表單選項為 01 至 28，預先填入時補足兩位數
   }
 };
