@@ -8,7 +8,6 @@ Disallow: /scrollcraft/
 Disallow: /docs/
 Disallow: /tests/
 Disallow: /scripts/
-Disallow: /worker/
 Disallow: /api/
 
 Sitemap: https://vote.jrf.org.tw/sitemap.xml

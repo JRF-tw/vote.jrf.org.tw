@@ -58,11 +58,12 @@
 
 ## 投票與部署維護
 
-- 在 `assets/config.js` 設定 Google 表單接收網址與圈選題代號。表單須允許免登入、關閉自動收集個人資料，僅保留圈選題，必填且最多 7 件。現行選項為 `01` 至 `28`，網站依 `picksValueWidth` 將事件代碼補足兩位數再送出。
+- 在 `assets/config.js` 設定 Google 表單網址（`/viewform`）與圈選題代號。網站把圈選預先填進表單，在新分頁開啟，民眾登入 Google 帳號後自己按「提交」。
+- 表單設定：開啟「限制每人只能回覆 1 次」（會要求登入），「收集電子郵件地址」選不收集，僅保留圈選題，必填且最多 7 件。現行選項為 `01` 至 `28`，網站依 `picksValueWidth` 將事件代碼補足兩位數再預先填入。
+- 網站看不到民眾有沒有真的在表單按「提交」，「已送出」是依民眾在網站上按「我已經送出了」記錄的，票數以表單回覆為準。
 - 依年度與 ballotVersion 區分投票輪次，一般推送請勿更動版本。
-- 跨來源請求完成不代表已寫入表單，上線前請核對表單設定及回覆試算表。
 - 司法民調各專頁使用對應資料檔；目錄的資料整理日期設定在 `assets/config.js` 的 `pollsUpdated`。
-- 防灌票的送出服務（Cloudflare Worker＋Turnstile）、換新表單、GitHub Actions 部署與 Cloudflare 安全標頭，步驟見 `worker/README.md`。
+- Cloudflare 安全標頭的設定見 `docs/Cloudflare安全標頭.md`。
 - GitHub Pages 改用 GitHub Actions 部署（`.github/workflows/pages.yml`），只上傳網站需要的檔案；設計稿、測試與文件不會公開。網域、分享圖片或網站圖示變動時，同步檢查 `index.html` 與 `robots.txt`。
 
 ## 搜尋引擎與文字版頁面

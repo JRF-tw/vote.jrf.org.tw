@@ -61,143 +61,79 @@ export function createBallot(config, yearData, byCode, now = () => Date.now()) {
   };
 }
 
-/* Cloudflare Turnstile：打開確認視窗時才載入，瀏覽網站本身不會連到 Cloudflare 驗證服務 */
-let turnstileReady;
-function loadTurnstile() {
-  if (globalThis.turnstile) return Promise.resolve(globalThis.turnstile);
-  turnstileReady ??= new Promise((resolve, reject) => {
-    const script = document.createElement("script");
-    script.src = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
-    script.async = true;
-    script.onload = () => globalThis.turnstile ? resolve(globalThis.turnstile) : reject(new Error("turnstile"));
-    script.onerror = () => { turnstileReady = null; reject(new Error("turnstile")); };
-    document.head.appendChild(script);
-  });
-  return turnstileReady;
+/* 送出：網站把圈選預先填進 Google 表單，民眾在 Google 表單頁登入後自己按「提交」。
+   表單設定「每人限填一次」，由 Google 依帳號擋下重複送出與程式灌票。 */
+export function formLink(form, picks, userAgent = "") {
+  if (!form?.viewUrl || !form?.picksEntry) return "";
+  const url = new URL(form.viewUrl);
+  url.searchParams.set("usp", "pp_url");
+  picks.forEach(code => url.searchParams.append(form.picksEntry, String(code).padStart(form.picksValueWidth ?? 2, "0")));
+  // LINE 內建瀏覽器多半無法登入 Google：加上這個參數，LINE 會改用手機的預設瀏覽器開啟
+  if (/\bLine\//.test(userAgent)) url.searchParams.set("openExternalBrowser", "1");
+  return url.href;
 }
 
-const workerErrors = {
-  closed: "圈選已截止，謝謝你的關注。",
-  rate_limited: "這個網路送出的次數太多，請稍等一分鐘再試。",
-  captcha: "人機驗證沒有通過，請再按一次送出。",
-  captcha_unavailable: "驗證服務暫時無法使用，請稍後再試。",
-  bad_picks: "圈選內容有誤，請重新整理頁面後再試。"
-};
+// Facebook、Instagram、LINE 等 App 內建的瀏覽器，Google 常會拒絕登入
+const inAppBrowser = ua => /\bLine\/|FBAN|FBAV|FB_IAB|Instagram|Threads|MicroMessenger/i.test(ua);
 
 export function createSubmission({ config, ballot, byCode, eventNumbers, onBack, onSent }) {
   eventNumbers ??= new Map(Object.keys(byCode).sort((a, b) => Number(a) - Number(b)).map((code, index) => [code, index + 1]));
   const YEAR = config.year;
   const { state: selection } = ballot;
-  const form = config.googleForm || {};
-  // 設定了送出服務（Cloudflare Worker）與 Turnstile site key 就走送出服務；否則維持直接送 Google 表單
-  const service = config.submit?.endpoint && config.submit?.turnstileSiteKey ? config.submit : null;
-  const ready = () => service ? true : !!(form.action && form.picksEntry);
-  let widget = null, token = "";
-  function mountCaptcha() {
-    token = "";
-    widget = null;
-    const box = $("#voteCaptcha"), btn = $("#doSend");
-    if (!box) return;
-    btn.disabled = true;
-    loadTurnstile().then(ts => {
-      if (!box.isConnected) return;
-      widget = ts.render(box, {
-        sitekey: service.turnstileSiteKey,
-        appearance: "interaction-only",
-        language: "zh-tw",
-        action: "submit",
-        callback: t => { token = t; if (!ballot.sending) btn.disabled = false; },
-        "expired-callback": () => { token = ""; btn.disabled = true; },
-        "error-callback": () => { token = ""; btn.disabled = true; $("#voteError").textContent = "人機驗證載入失敗，請重新整理頁面後再試。"; }
-      });
-    }).catch(() => {
-      if (box.isConnected) $("#voteError").textContent = "人機驗證載入失敗，請檢查網路或關閉阻擋程式後重新整理。";
-    });
-  }
-  function resetCaptcha() {
-    token = "";
-    if (widget !== null) try { globalThis.turnstile?.reset(widget); } catch { /* 視窗已關閉 */ }
-  }
+  const ua = globalThis.navigator?.userAgent || "";
+  const ordered = () => [...selection.picks].sort((a, b) => eventNumbers.get(a) - eventNumbers.get(b));
+  const inAppNote = inAppBrowser(ua)
+    ? `<p class="draft-note">你正在 App 內建的瀏覽器裡瀏覽，可能無法登入 Google。如果表單要求登入時出現錯誤，請用 Safari 或 Chrome 開啟本網站再送出。</p>`
+    : "";
+
   function confirmList() {
     if (!ballot.editable || !ballot.hasValidPickCount) return;
+    // 頁面開著跨過截止時間時，ballot.closed 不會自動更新，這裡再確認一次
+    if (ballot.hasEnded()) return toast("圈選已截止，謝謝你的關注。");
+    const link = formLink(config.googleForm, ordered(), ua);
     openDialog(`
       <h2>這是你心中的 ${YEAR} 司法大事</h2>
-      <ul class="mylist">${[...selection.picks].sort((a, b) => eventNumbers.get(a) - eventNumbers.get(b)).map(c => `<li><span class="event-number" aria-label="第 ${eventNumbers.get(c)} 號事件">${String(eventNumbers.get(c)).padStart(2, "0")}</span><span>${esc(byCode[c].title)}<small>${dateOf(byCode[c])}</small></span></li>`).join("")}</ul>
-      <p class="draft-note">每人限投一次，送出後無法修改。票選結果將於 ${config.announce} 公布。</p>
-      <p class="vote-error" id="voteError" role="alert"></p>${service ? `
-      <div class="vote-captcha" id="voteCaptcha"></div>` : ""}
+      <ul class="mylist">${ordered().map(c => `<li><span class="event-number" aria-label="第 ${eventNumbers.get(c)} 號事件">${String(eventNumbers.get(c)).padStart(2, "0")}</span><span>${esc(byCode[c].title)}<small>${dateOf(byCode[c])}</small></span></li>`).join("")}</ul>
+      <p class="draft-note">按下按鈕會在新分頁開啟 Google 表單，已經幫你勾好這些事件。登入 Google 帳號後，按表單最下方的「提交」才算完成。每個 Google 帳號限投一次，送出後無法修改。票選結果將於 ${config.announce} 公布。</p>${inAppNote}
+      <p class="vote-error" id="voteError" role="alert"></p>
       <div class="dlg-actions">
-        <button class="btn btn-primary" id="doSend">送出我的結果</button>
+        ${link
+          ? `<a class="btn btn-primary" id="doSend" href="${esc(link)}" target="_blank" rel="noopener">前往 Google 表單送出</a>`
+          : `<button class="btn btn-primary" id="doSend" disabled>前往 Google 表單送出</button>`}
         <button class="btn btn-ghost" id="dlgBack">再確認一次</button>
       </div>`);
     $("#dlgBack").onclick = onBack;
-    $("#doSend").onclick = sendList;
-    if (!ready()) {
-      $("#doSend").disabled = true;
+    if (!link) {
       $("#voteError").textContent = "投票服務尚未開放，請稍後再試。";
       return;
     }
-    if (service) mountCaptcha();
+    // 連結照常在新分頁開啟；這個視窗換成「送出了嗎？」的確認
+    $("#doSend").onclick = event => {
+      if (ballot.hasEnded()) { event?.preventDefault(); $("#voteError").textContent = "圈選已截止，謝謝你的關注。"; return; }
+      setTimeout(() => askDone(link), 0);
+    };
   }
 
-  async function sendList() {
-    if (!ballot.editable || !ballot.hasValidPickCount || !ready()) return;
-    if (service && !token) return;
-    const btn = $("#doSend"), back = $("#dlgBack"), error = $("#voteError");
-    ballot.sending = btn.disabled = back.disabled = true;
-    error.textContent = "";
-    btn.textContent = "送出中…";
-    async function submit() {
-      if (ballot.alreadySent()) return "此瀏覽器已投過票，請重新整理頁面。";
-      if (ballot.hasEnded()) return "圈選已截止，謝謝你的關注。";
-      if (!$("#dlg").open || !btn.isConnected) return "送出已取消。";
-      if (service) {
-        const picks = selection.picks.map(code => code.padStart(form.picksValueWidth ?? 2, "0"));
-        const used = token;
-        token = "";
-        const res = await fetch(service.endpoint, {
-          method: "POST",
-          credentials: "omit",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ picks, token: used })
-        });
-        let result = {};
-        try { result = await res.json(); } catch { /* 非 JSON 回應 */ }
-        if (!res.ok || !result.ok) {
-          resetCaptcha();
-          return workerErrors[result.error] || "無法確認收件，請稍後再試一次。";
-        }
-        ballot.markSent();
-        return;
-      }
-      const body = new URLSearchParams();
-      selection.picks.forEach(code => body.append(form.picksEntry, code.padStart(form.picksValueWidth ?? 0, "0")));
-      // 跨來源回應無法確認實際入表，請由管理者核對回覆。
-      await fetch(form.action, { method: "POST", mode: "no-cors", credentials: "omit", body });
-      ballot.markSent();
-    }
-    let message;
-    try {
-      message = navigator.locks
-        ? await navigator.locks.request(ballot.round, submit)
-        : await submit();
-    } catch {
-      if (service) resetCaptcha();
-      message = "無法確認收件，請檢查網路後再試一次。";
-    } finally {
-      ballot.sending = back.disabled = false;
-      btn.disabled = !!service && !token;
-      btn.textContent = "送出我的結果";
-    }
-    if (message) {
-      if ($("#dlg").open && btn.isConnected) {
-        error.textContent = message;
-      }
-      return;
-    }
-    if (btn.isConnected) $("#dlg").close();
+  function askDone(link) {
+    if (!$("#dlg").open) return;
+    openDialog(`
+      <h2>在 Google 表單送出了嗎？</h2>
+      <p>表單已在新分頁開啟。登入 Google 帳號、確認勾選的事件後，按表單最下方的「提交」才算完成。</p>
+      <p class="draft-note">沒看到新分頁，可能是被瀏覽器擋下了，請按「重新開啟表單」。表單如果顯示你已經回覆過，代表這個 Google 帳號已經投過票。</p>${inAppNote}
+      <div class="dlg-actions">
+        <button class="btn btn-primary" id="doneSend">我已經送出了</button>
+        <a class="btn btn-ghost" id="reopen" href="${esc(link)}" target="_blank" rel="noopener">重新開啟表單</a>
+      </div>`);
+    $("#doneSend").onclick = markDone;
+  }
+
+  // 網站看不到 Google 表單的結果，只依民眾的回答記住「已送出」，用來顯示結果頁
+  function markDone() {
+    if (!ballot.editable || !ballot.hasValidPickCount) return;
+    ballot.markSent();
+    $("#dlg").close();
     onSent();
     toast("謝謝你一起回顧這一年！");
   }
-  return { confirmList, sendList };
+  return { confirmList, markDone };
 }
