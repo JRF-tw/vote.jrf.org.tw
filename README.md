@@ -70,7 +70,7 @@
 
 ## 搜尋引擎與文字版頁面
 
-互動網站的內容由 JavaScript 產生，搜尋引擎與 AI 爬蟲不一定讀得到。`scripts/build-static.mjs` 用同一份資料產生有真實網址的靜態頁：`/2026/`（事件總覽）、`/2026/events/NN/`（各事件）、`/polls/` 與三份民調頁、`/about/`，同時更新 `sitemap.xml` 與 `llms.txt`。
+互動網站的內容由 JavaScript 產生，搜尋引擎與 AI 爬蟲不一定讀得到。`scripts/build-static.mjs` 用同一份資料產生有真實網址的靜態頁：`/events/`（歷年司法大事總覽）、`/events/2026/`（年度事件總覽）、`/events/2026/NN/`（各事件）、`/polls/` 與三份民調頁、`/about/`，同時更新 `sitemap.xml` 與 `llms.txt`。
 
 改了 `data/`、民調資料或 `assets/site/reading.js` 的文字後，執行 `node scripts/build-static.mjs`；`npm test` 會檢查靜態頁是否與資料同步。
 

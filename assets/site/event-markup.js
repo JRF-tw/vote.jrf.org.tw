@@ -1,3 +1,4 @@
+import { fmtD } from "./event-dates.js";
 import { esc, safeUrl, STAMP } from "./ui.js";
 
 export function createEventMarkup(devPreview, mediaColors, { tagsOf, tagClass }) {
@@ -28,5 +29,10 @@ export function createEventMarkup(devPreview, mediaColors, { tagsOf, tagClass })
     return `<p class="pic-source">${url ? `<a class="source-tag" href="${esc(safeUrl(url))}" target="_blank" rel="noopener">圖片來源：${label}</a>` : `<span class="source-tag">圖片來源：${label}</span>`}</p>`;
   };
   const mediaStyle = m => { const c = mediaColors[m] || ["#ECEEF2", "#4A5168"]; return `background:${c[0]};color:${c[1]}`; };
-  return { tagsHTML, paras, picHTML, hasPic, imgBtn, picCredit, mediaStyle };
+  const timelineHTML = event => `<ol class="tl">${[...event.news].sort((x, y) => x.date.localeCompare(y.date)).map(n => `
+        <li class="${n.key ? "key" : ""}"><${n.url ? `a href="${esc(safeUrl(n.url))}" target="_blank" rel="noopener"` : `div class="nolink"`}>
+          <time class="when" datetime="${esc(n.date.replaceAll("/", "-"))}">${fmtD(n.date)}</time>
+          <span class="h">${esc(n.title)}</span><span class="media" style="${mediaStyle(n.media)}">${esc(n.media)}</span>
+        </${n.url ? "a" : "div"}></li>`).join("")}</ol>`;
+  return { tagsHTML, timelineHTML, paras, picHTML, hasPic, imgBtn, picCredit, mediaStyle };
 }

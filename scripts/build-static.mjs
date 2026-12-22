@@ -12,10 +12,12 @@ import { fileURLToPath } from "node:url";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const { config } = await import("../assets/config.js");
-const { data } = await import("../data/events.js");
+const { data, media, tags } = await import("../data/events.js");
 const { surveys, pollsMarkup, aboutMarkup } = await import("../assets/site/reading.js");
 const { surveyData: ccuData } = await import("../data/ccu-survey.js");
-const { dateOf, fmtD, keyNews } = await import("../assets/site/event-dates.js");
+const { createEventMarkup } = await import("../assets/site/event-markup.js");
+const { createEventCatalog } = await import("../assets/site/event-catalog.js");
+const { dateOf, keyNews } = await import("../assets/site/event-dates.js");
 
 const SITE = config.siteUrl.replace(/\/$/, "");
 const YEAR = config.year;
@@ -29,7 +31,12 @@ const ORG = {
 const esc = text => String(text ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const paras = text => String(text || "").split("\n").filter(Boolean).map(p => `<p>${esc(p)}</p>`).join("\n");
 const pad = code => String(code).padStart(2, "0");
-const eventPath = code => `/${YEAR}/events/${pad(code)}/`;
+const archive = Object.keys(data).filter(year => /^\d{4}$/.test(year) && data[year].events?.length)
+  .sort((a, b) => b - a).map(year => ({
+    year, path: `/events/${year}/`,
+    events: [...data[year].events].sort((a, b) => Number(a.code) - Number(b.code))
+  }));
+const eventPath = (year, code) => `/events/${year}/${pad(code)}/`;
 const eventThumbnail = image => image?.replace(/(images\/\d+\/)(\d+)(\.png)$/i, "$1thumbs/$2.jpg");
 const jsonLd = obj => `<script type="application/ld+json">${JSON.stringify(obj).replace(/</g, "\\u003c")}</script>`;
 
@@ -80,7 +87,7 @@ ${[breadcrumbLd, ...ld].map(jsonLd).join("\n")}
     <img class="brand-logo" src="/images/JRF-Logo.png" alt="民間司法改革基金會" width="160" height="40">
     <span class="brand-wordmark"><span class="brand-title">${YEAR} 司法大事紀</span><small>民間司法改革基金會</small></span>
   </a>
-  <nav class="nav" aria-label="主要選單"><a href="/${YEAR}/">${YEAR} 司法大事</a><a href="/polls/">司法民調觀測站</a><a href="/about/">關於</a></nav>
+  <nav class="nav" aria-label="主要選單"><a href="/events/">歷年司法大事</a><a href="/polls/">司法民調觀測站</a><a href="/about/">關於</a></nav>
 </div></header>
 <nav class="static-crumbs wrap" aria-label="麵包屑">${crumbs.map(([name, p], i) => i === crumbs.length - 1 ? `<span aria-current="page">${esc(name)}</span>` : `<a href="${p}">${esc(name)}</a>`).join(" ／ ")}</nav>
 <main id="main" tabindex="-1">
@@ -95,34 +102,31 @@ ${survey ? `<script type="module" src="/assets/static-survey.js"></script>\n` : 
 `;
 }
 
-const ctaInteractive = `<p class="static-cta"><a class="btn btn-primary" href="/">去票選年度司法大事</a></p>`;
+const ctaInteractive = `<p class="static-cta"><a class="btn btn-primary" href="/">票選年度司法大事</a></p>`;
 const presumption = `<p class="static-note">尚未判決確定的案件，被告依法推定無罪；列入大事紀不代表民間司改會認定任何人有罪。事件內容依公開的新聞報導、判決與官方資料整理，反映整理當時的資訊。</p>`;
 
-function eventBody(e) {
+function eventBody(e, { tagsHTML, timelineHTML }) {
   const credit = Array.isArray(e.imageSource) && e.imageSource[0]
     ? `<figcaption>圖片來源：${e.imageSource[1] ? `<a href="${esc(e.imageSource[1])}" target="_blank" rel="noopener">${esc(e.imageSource[0])}</a>` : esc(e.imageSource[0])}</figcaption>` : "";
   const image = e.image ? `<figure class="static-figure"><img src="/${esc(e.image)}" alt="${esc(e.title)}" loading="lazy" decoding="async"${e.imageWidth ? ` width="${e.imageWidth}" height="${e.imageHeight}"` : ""}>${credit}</figure>` : "";
-  const news = [...e.news].sort((a, b) => a.date.localeCompare(b.date)).map(n =>
-    `<li${n.key ? ' class="key"' : ""}><time datetime="${n.date.replace(/\//g, "-")}">${fmtD(n.date)}</time>　${n.url ? `<a href="${esc(n.url)}" target="_blank" rel="noopener">${esc(n.title)}</a>` : esc(n.title)}（${esc(n.media)}）</li>`).join("\n");
-  return `<article class="wrap static-article">
-<p class="static-kicker">${YEAR} 年度司法大事 第 ${pad(e.code)} 號｜${esc(e.tags.join("、"))}｜${dateOf(e)}</p>
+  return `<article class="wrap static-article static-event-detail">
+<div class="d-meta"><span class="static-event-no">${pad(e.code)}</span>${tagsHTML(e)}<span>${dateOf(e)}</span></div>
 <h1 class="page-title">${esc(e.title)}</h1>
 <section><h2>摘要</h2>${paras(e.summary)}</section>
 ${image}
 ${e.full ? `<section><h2>事件回顧</h2>${paras(e.full)}</section>` : ""}
-<section><h2>相關新聞時間軸</h2><ol class="static-news">${news}</ol></section>
-${presumption}
+<section><h2 class="d-sec">相關新聞時間軸</h2>${timelineHTML(e)}</section>
 ${ctaInteractive}
 </article>`;
 }
 
-function eventsIndexBody(events) {
+function eventsIndexBody(year, events) {
   return `<div class="wrap static-article">
-<h1 class="page-title">${YEAR} 年度司法大事</h1>
-<p>民間司法改革基金會整理 ${YEAR} 年台灣 ${events.length} 件重要的司法事件。以下依最早的主要新聞日期排序，點進各事件可閱讀完整回顧與新聞出處。</p>
+<h1 class="page-title">${year} 年度司法大事</h1>
+<p>民間司法改革基金會整理 ${year} 年台灣 ${events.length} 件重要的司法事件。以下依最早的主要新聞日期排序，點進各事件可閱讀完整回顧與新聞出處。</p>
 ${ctaInteractive}
 <ol class="static-event-list">
-${events.map(e => `<li><img src="/${esc(eventThumbnail(e.image))}" alt="" loading="lazy" decoding="async"><div class="static-event-content"><a href="${eventPath(e.code)}"><span class="static-event-no">${pad(e.code)}</span><strong>${esc(e.title)}</strong></a><span class="static-event-meta">${dateOf(e)}｜${esc(e.tags.join("、"))}</span><div class="static-event-summary">${paras(e.summary)}</div></div></li>`).join("\n")}
+${events.map(e => `<li><img src="/${esc(eventThumbnail(e.image))}" alt="" loading="lazy" decoding="async"><div class="static-event-content"><a href="${eventPath(year, e.code)}"><span class="static-event-no">${pad(e.code)}</span><strong>${esc(e.title)}</strong></a><span class="static-event-meta">${dateOf(e)}｜${esc(e.tags.join("、"))}</span><div class="static-event-summary">${paras(e.summary)}</div></div></li>`).join("\n")}
 </ol>
 ${presumption}
 </div>`;
@@ -135,34 +139,33 @@ const surveyMeta = {
   "ccu-survey": { creator: { "@type": "CollegeOrUniversity", name: "國立中正大學犯罪研究中心", url: ccuData.seriesUrl }, temporal: "2018/2025" }
 };
 
-function buildPages() {
-  const yearData = data[YEAR];
-  const events = [...yearData.events].sort((a, b) => Number(a.code) - Number(b.code));
-  const out = new Map();
+const archiveCrumb = ["歷年司法大事", "/events/"];
 
-  out.set(`${YEAR}/index.html`, page({
-    path: `/${YEAR}/`,
-    title: `${YEAR} 年度司法大事｜${events.length} 件台灣重要司法事件回顧｜民間司改會`,
-    description: `民間司法改革基金會整理 ${YEAR} 年台灣 ${events.length} 件重要司法事件，附事件回顧與新聞出處。`,
-    breadcrumb: [[`${YEAR} 年度司法大事`, `/${YEAR}/`]],
-    body: eventsIndexBody(events),
+function addYearPages(out, { year, path: eventsPath, events }) {
+  const eventMarkup = createEventMarkup(false, media, createEventCatalog(events, tags));
+  out.set(`${eventsPath.slice(1)}index.html`, page({
+    path: eventsPath,
+    title: `${year} 年度司法大事｜${events.length} 件台灣重要司法事件回顧｜民間司改會`,
+    description: `民間司法改革基金會整理 ${year} 年台灣 ${events.length} 件重要司法事件，附事件回顧與新聞出處。`,
+    breadcrumb: [archiveCrumb, [`${year} 年度司法大事`, eventsPath]],
+    body: eventsIndexBody(year, events),
     ld: [{
       "@context": "https://schema.org",
       "@type": "ItemList",
-      name: `${YEAR} 年度司法大事`,
+      name: `${year} 年度司法大事`,
       numberOfItems: events.length,
-      itemListElement: events.map((e, i) => ({ "@type": "ListItem", position: i + 1, url: SITE + eventPath(e.code), name: e.title }))
+      itemListElement: events.map((e, i) => ({ "@type": "ListItem", position: i + 1, url: SITE + eventPath(year, e.code), name: e.title }))
     }]
   }));
 
   for (const e of events) {
     const dates = keyNews(e).map(n => n.date.replace(/\//g, "-")).sort();
-    out.set(`${YEAR}/events/${pad(e.code)}/index.html`, page({
-      path: eventPath(e.code),
-      title: `${e.title}｜${YEAR} 年度司法大事｜民間司改會`,
+    out.set(`${eventPath(year, e.code).slice(1)}index.html`, page({
+      path: eventPath(year, e.code),
+      title: `${e.title}｜${year} 年度司法大事｜民間司改會`,
       description: e.summary.replace(/\n/g, "").slice(0, 120),
-      breadcrumb: [[`${YEAR} 年度司法大事`, `/${YEAR}/`], [`第 ${pad(e.code)} 號`, eventPath(e.code)]],
-      body: eventBody(e),
+      breadcrumb: [archiveCrumb, [`${year} 年度司法大事`, eventsPath], [`第 ${pad(e.code)} 號`, eventPath(year, e.code)]],
+      body: eventBody(e, eventMarkup),
       ld: [{
         "@context": "https://schema.org",
         "@type": "Article",
@@ -171,7 +174,7 @@ function buildPages() {
         inLanguage: "zh-Hant-TW",
         about: e.tags,
         datePublished: dates[0],
-        url: SITE + eventPath(e.code),
+        url: SITE + eventPath(year, e.code),
         author: ORG,
         publisher: ORG,
         isPartOf: { "@type": "WebSite", name: "年度司法大事紀", url: SITE + "/" },
@@ -179,6 +182,32 @@ function buildPages() {
       }]
     }));
   }
+}
+
+function buildPages() {
+  const out = new Map();
+  out.set("events/index.html", page({
+    path: "/events/",
+    title: "歷年司法大事總覽｜民間司改會",
+    description: "按年份瀏覽民間司法改革基金會整理的台灣司法大事，閱讀事件摘要、完整回顧與相關新聞時間軸。",
+    breadcrumb: [archiveCrumb],
+    body: `<div class="wrap static-archive">
+<h1 class="page-title">歷年司法大事總覽</h1>
+<p>選擇年份，回顧台灣重要司法事件，查閱事件摘要、新聞時間軸與報導原文。</p>
+${archive.map(({ year, path, events }) => `<section class="archive-year">
+  <div class="archive-heading">
+    <h2><a href="${path}">${year} 年度司法大事</a></h2>
+    <a href="${path}">查看全部 ${events.length} 件事件 <span aria-hidden="true">→</span></a>
+  </div>
+  <ul>${events.slice(0, 3).map(e => `<li><a href="${eventPath(year, e.code)}">
+    <img src="/${esc(eventThumbnail(e.image))}" alt="" decoding="async">
+    <strong>${esc(e.title)}</strong>
+  </a></li>`).join("")}</ul>
+</section>`).join("")}
+</div>`
+  }));
+
+  for (const entry of archive) addYearPages(out, entry);
 
   out.set("polls/index.html", page({
     path: "/polls/",
@@ -234,7 +263,7 @@ ${urls.map(u => `  <url><loc>${SITE}${u}</loc><lastmod>${today}</lastmod></url>`
 `;
 }
 
-function llmsTxt(events) {
+function llmsTxt() {
   return `# 年度司法大事紀｜民間司法改革基金會
 
 > 民間司法改革基金會（司改會）每年整理台灣重要的司法事件，邀請民眾回顧並圈選年度司法大事；另整理司法院、中正大學與臺灣法律與社會變遷調查的歷年司法民調。
@@ -243,10 +272,10 @@ function llmsTxt(events) {
 - 票選規則：圈選 ${config.minPicks}～${config.maxPicks} 件，截止於 ${config.deadline.slice(0, 10)}，結果於 ${config.announce} 公布。票選結果是參與者自願圈選的統計，不是抽樣民調。
 - 尚未判決確定的案件，被告依法推定無罪；列入大事紀不代表司改會認定任何人有罪。
 
-## ${YEAR} 年度司法大事
+## [歷年司法大事總覽](${SITE}/events/)
 
-- [${YEAR} 年度司法大事總覽](${SITE}/${YEAR}/)
-${events.map(e => `- [${pad(e.code)} ${e.title}](${SITE}${eventPath(e.code)})`).join("\n")}
+${archive.map(({ year, path, events }) => `- [${year} 年度司法大事總覽](${SITE}${path})
+${events.map(e => `- [${pad(e.code)} ${e.title}](${SITE}${eventPath(year, e.code)})`).join("\n")}`).join("\n\n")}
 
 ## 司法民調
 
@@ -261,8 +290,28 @@ ${Object.entries(surveys).map(([route, { page: s }]) => `- [${s.title}（${s.sub
 }
 
 const pages = buildPages();
-const events = [...data[YEAR].events].sort((a, b) => Number(a.code) - Number(b.code));
-const files = new Map([...pages, ["sitemap.xml", sitemap(pages)], ["llms.txt", llmsTxt(events)]]);
+const files = new Map([...pages, ["sitemap.xml", sitemap(pages)], ["llms.txt", llmsTxt()]]);
+
+// GitHub Pages 沒有伺服器端轉址，保留舊連結，但不列入網站地圖。
+function redirect(target) {
+  return `<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="refresh" content="0; url=${target}">
+<link rel="canonical" href="${SITE}${target}">
+<title>前往年度司法大事紀</title>
+</head>
+<body><a href="${target}">前往年度司法大事紀新網址</a></body>
+</html>
+`;
+}
+for (const { year, path, events } of archive) {
+  files.set(`${year}/index.html`, redirect(path));
+  for (const event of events) {
+    files.set(`${year}/events/${pad(event.code)}/index.html`, redirect(eventPath(year, event.code)));
+  }
+}
 
 if (process.argv.includes("--check")) {
   const stale = [];

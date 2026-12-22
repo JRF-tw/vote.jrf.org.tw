@@ -27,7 +27,7 @@ function mount(surface, initialAngles = { pitch: -.12, yaw: .24 }) {
   surface.style.setProperty("--tile-density", tileDensity);
   const photos = [...surface.querySelectorAll(".sphere-position")];
   const ring = surface.querySelector(".sphere-rings");
-  const title = surface.querySelector(".sphere-title");
+  const visibleTitles = new Set();
   const world = surface.closest(".exhibit-journey");
   const topbar = document.querySelector(".topbar");
   const viewport = window.visualViewport;
@@ -50,47 +50,69 @@ function mount(surface, initialAngles = { pitch: -.12, yaw: .24 }) {
   let targetPitch = pitch, targetYaw = yaw, radius = 0, frame = 0, drag, suppressClick = false;
   let lastInteractionAt = -Infinity, lastFrameTime, autoRotating = false;
   let hoverPitch = 0, hoverYaw = 0;
-  let touchTitles = touch.matches, centerPhoto, trackedButton;
+  let touchTitles = touch.matches;
   let lastCoverFrame, coverWidth = 0, coverHeight = 0;
   let coverOrder = [];
   surface.classList.toggle("touch-titles", touchTitles);
 
-  function placeTitle() {
-    const button = !surface.inert && !surface.hidden && (
+  function placeTitles(central) {
+    const active = !surface.inert && !surface.hidden && (
       surface.querySelector(".sphere-position:not(.filtered) .sphere-photo:focus-visible") ||
-      (touchTitles ? centerPhoto?.querySelector(".sphere-photo") :
-        surface.querySelector(".sphere-position:not(.filtered) .sphere-photo:hover") ||
-        (autoRotating ? centerPhoto?.querySelector(".sphere-photo") : null))
+      (!touchTitles && surface.querySelector(".sphere-position:not(.filtered) .sphere-photo:hover"))
     );
-    // Interpolate both axes together only while following the same rotating photo.
-    // A new title, hover or keyboard focus must snap to its own photo immediately.
-    const tracking = autoRotating && button && button.parentElement === centerPhoto &&
-      !button.matches(":hover, :focus-visible");
-    title.classList.toggle("tracking", Boolean(tracking && trackedButton === button));
-    trackedButton = tracking ? button : null;
-    title.hidden = !button;
-    if (!button) return;
+    if (active) {
+      if (!autoRotating) central.clear();
+      central.add(active.parentElement);
+    }
+    for (const photo of visibleTitles) {
+      if (central.has(photo)) continue;
+      photo.removeAttribute("data-center-title");
+      photo.nextElementSibling.hidden = true;
+      visibleTitles.delete(photo);
+    }
+    if (!central.size) return;
 
-    const text = button.getAttribute("aria-label");
-    if (title.textContent !== text) title.textContent = text;
     const bounds = surface.getBoundingClientRect();
     const gap = 8;
     const viewLeft = viewport?.offsetLeft ?? 0;
     const viewTop = viewport?.offsetTop ?? 0;
     const right = Math.min(bounds.right, viewLeft + (viewport?.width ?? document.documentElement.clientWidth)) - gap;
     const left = Math.max(bounds.left, viewLeft) + gap;
-    title.style.maxWidth = `${Math.max(0, right - left)}px`;
-    // Keep the label on the same fractional pixel grid as the projected photo.
-    const { width, height } = title.getBoundingClientRect();
-    const photo = button.getBoundingClientRect();
     const bottom = Math.min(bounds.bottom, viewTop + (viewport?.height ?? document.documentElement.clientHeight)) - gap;
-    const top = Math.max(bounds.top, viewTop, Math.min(topbar?.getBoundingClientRect().bottom ?? 0, bottom - height - gap)) + gap;
-    const below = photo.bottom + gap;
-    const above = photo.top - gap - height;
-    const preferred = below + height <= bottom ? below : above >= top ? above : below;
-    const x = Math.max(left, Math.min((photo.left + photo.right - width) / 2, right - width));
-    const y = Math.max(top, Math.min(preferred, bottom - height));
-    title.style.transform = `translate3d(${x - bounds.left}px, ${y - bounds.top}px, 0)`;
+    const header = topbar?.getBoundingClientRect().bottom ?? 0;
+    for (const photo of central) {
+      const title = photo.nextElementSibling;
+      title.classList.toggle("tracking", autoRotating && visibleTitles.has(photo) && photo !== active?.parentElement);
+      title.style.maxWidth = `${Math.max(0, right - left)}px`;
+      if (visibleTitles.has(photo)) continue;
+      photo.setAttribute("data-center-title", "");
+      title.hidden = false;
+      visibleTitles.add(photo);
+    }
+
+    // Place upper photos first, keeping each label attached to its own photo.
+    const labels = [...central].map(photo => ({
+      title: photo.nextElementSibling,
+      rect: photo.querySelector(".sphere-photo").getBoundingClientRect(),
+      size: photo.nextElementSibling.getBoundingClientRect()
+    })).sort((a, b) => a.rect.top - b.rect.top);
+    const placed = [];
+    for (const { title, rect, size: { width, height } } of labels) {
+      const top = Math.max(bounds.top, viewTop, Math.min(header, bottom - height - gap)) + gap;
+      const x = Math.max(left, Math.min((rect.left + rect.right - width) / 2, right - width));
+      const below = rect.bottom + gap;
+      const above = rect.top - gap - height;
+      const candidates = [below, above];
+      for (const other of placed) candidates.push(other.bottom + gap, other.top - height - gap);
+      const clears = (y, other) => x + width + gap <= other.left || x >= other.right + gap ||
+        y + height + gap <= other.top || y >= other.bottom + gap;
+      const available = candidates.filter(y => y >= top && y + height <= bottom &&
+        placed.every(other => clears(y, other)));
+      const y = available.find(y => labels.every(other => other.rect === rect || clears(y, other.rect)))
+        ?? available[0] ?? Math.max(top, Math.min(below, bottom - height));
+      placed.push({ left: x, right: x + width, top: y, bottom: y + height });
+      title.style.transform = `translate3d(${x - bounds.left}px, ${y - bounds.top}px, 0)`;
+    }
   }
 
   function stackCoverPhotos(layers) {
@@ -149,6 +171,7 @@ function mount(surface, initialAngles = { pitch: -.12, yaw: .24 }) {
     const coverStep = animateCover && lastCoverFrame !== undefined ? Math.min(now - lastCoverFrame, 50) : 0;
     const coverLayers = new Map();
     let coverMoving = false;
+    const central = new Set();
     let frontPhoto, frontDepth = -Infinity;
     points.forEach(([x, y, z], index) => {
       const side = x * cosY + z * sinY;
@@ -158,7 +181,8 @@ function mount(surface, initialAngles = { pitch: -.12, yaw: .24 }) {
       const projection = 1 / (1 - depth * .19);
       const photo = photos[index];
       const cover = openingPhotos.get(photo.dataset.event);
-      // The frontmost visible photo projects closest to the center.
+      // On a unit sphere, depth selects a circular cap facing the viewer.
+      if (autoRotating && !photo.inert && depth >= .84) central.add(photo);
       if (showCenterTitle && !photo.inert && depth > frontDepth) {
         frontPhoto = photo;
         frontDepth = depth;
@@ -226,12 +250,8 @@ function mount(surface, initialAngles = { pitch: -.12, yaw: .24 }) {
       photo.style.setProperty("--photo-turn", `${turn}deg`);
     });
     if (coverLayers.size || coverOrder.length) stackCoverPhotos(coverLayers);
-    if (frontPhoto !== centerPhoto) {
-      centerPhoto?.removeAttribute("data-center-title");
-      frontPhoto?.setAttribute("data-center-title", "");
-      centerPhoto = frontPhoto;
-    }
-    placeTitle();
+    if (frontPhoto && !central.size) central.add(frontPhoto);
+    placeTitles(central);
     ring.style.setProperty("--bearing", `${-22 + Math.sin(yaw) * 24}deg`);
     lastCoverFrame = coverMoving ? now : undefined;
     if (coverMoving || autoRotating ||
@@ -366,7 +386,7 @@ function mount(surface, initialAngles = { pitch: -.12, yaw: .24 }) {
     listen(surface, type, schedule);
   }
   const repositionTitle = () => {
-    if (!title.hidden) schedule();
+    if (visibleTitles.size) schedule();
   };
   listen(window, "scroll", repositionTitle, { passive: true });
   if (viewport) {

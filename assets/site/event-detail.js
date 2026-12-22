@@ -1,10 +1,10 @@
-import { $, esc, safeUrl, voteButton } from "./ui.js";
+import { $, esc, voteButton } from "./ui.js";
 import { openDialog } from "./dialog.js";
-import { dateOf, fmtD } from "./event-dates.js";
+import { dateOf } from "./event-dates.js";
 
 export function createEventDetail({ data, yearData, devPreview, ballot, eventMarkup, openFolder, getExhibit, eventNumbers }) {
   const { state: selection } = ballot;
-  const { tagsHTML, hasPic, picHTML, picCredit, paras, mediaStyle } = eventMarkup;
+  const { tagsHTML, hasPic, picHTML, picCredit, paras, timelineHTML } = eventMarkup;
   /* 從主題新聞球空白處退回的新聞頁：再次點詳情外背景時退回全部新聞 */
   let detailBackToAll = false, resetTopicOnClose = false;
   function openDetail(code, year, trigger, { backToAll = false } = {}) {
@@ -30,11 +30,7 @@ export function createEventDetail({ data, yearData, devPreview, ballot, eventMar
       <h3 class="d-sec">事件回顧</h3>
       <div class="full">${event.full ? paras(event.full) : paras(event.summary) + (devPreview ? `<p class="draft-note" style="text-indent:0">詳細版撰寫中，目前先顯示簡短版。</p>` : "")}</div>
       <h3 class="d-sec">相關事件時間軸</h3>
-      <ol class="tl">${[...event.news].sort((x, y) => x.date.localeCompare(y.date)).map(n => `
-        <li class="${n.key ? "key" : ""}"><${n.url ? `a href="${esc(safeUrl(n.url))}" target="_blank" rel="noopener"` : `div class="nolink"`}>
-          <span class="when">${fmtD(n.date)}</span>
-          <span class="h">${esc(n.title)}</span><span class="media" style="${mediaStyle(n.media)}">${esc(n.media)}</span>
-        </${n.url ? "a" : "div"}></li>`).join("")}</ol>
+      ${timelineHTML(event)}
       <div class="dlg-actions" style="margin-top:24px">
         <button class="btn btn-ghost" id="dlgBack">${fromFolder ? "返回資料夾" : "關閉"}</button>
       </div>`);

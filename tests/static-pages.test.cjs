@@ -24,11 +24,12 @@ test('every sitemap URL has a page with its own canonical, title and description
   }
 });
 
-test('event pages carry the presumption-of-innocence notice and no hash-only internal links', async () => {
+test('the presumption-of-innocence notice appears on the annual list, not individual events', async () => {
   const { data } = await import('../data/events.js');
+  assert.match(read('events/2026/index.html'), /被告依法推定無罪/);
   for (const event of data[2026].events) {
-    const html = read(`2026/events/${event.code.padStart(2, '0')}/index.html`);
-    assert.match(html, /被告依法推定無罪/, event.code);
+    const html = read(`events/2026/${event.code.padStart(2, '0')}/index.html`);
+    assert.doesNotMatch(html, /被告依法推定無罪/, event.code);
     assert.ok(html.includes(event.title.replace(/&/g, '&amp;')), event.code);
   }
   for (const file of ['polls/index.html', 'ccu-survey/index.html', 'about/index.html']) {
@@ -37,5 +38,33 @@ test('event pages carry the presumption-of-innocence notice and no hash-only int
 });
 
 test('no tracking parameters are left in outbound links', () => {
-  for (const file of ['data/events.js', '2026/index.html']) assert.doesNotMatch(read(file), /utm_source=/, file);
+  for (const file of ['data/events.js', 'events/2026/index.html']) assert.doesNotMatch(read(file), /utm_source=/, file);
+});
+
+test('legacy event links redirect to the indexed event URLs', async () => {
+  const { data } = await import('../data/events.js');
+  const sitemap = read('sitemap.xml');
+  const index = read('events/2026/index.html');
+  const checkRedirect = (from, to) => {
+    assert.ok(read(from + 'index.html').includes(`http-equiv="refresh" content="0; url=/${to}"`));
+    assert.ok(sitemap.includes(`<loc>https://vote.jrf.org.tw/${to}</loc>`));
+    assert.ok(!sitemap.includes(`<loc>https://vote.jrf.org.tw/${from}</loc>`));
+  };
+  checkRedirect('2026/', 'events/2026/');
+  for (const event of data[2026].events) {
+    const code = event.code.padStart(2, '0');
+    checkRedirect(`2026/events/${code}/`, `events/2026/${code}/`);
+    assert.ok(index.includes(`href="/events/2026/${code}/"><span class="static-event-no">${code}</span>`));
+  }
+});
+
+test('event archive links each available year to its full list, newest first', async () => {
+  const { data } = await import('../data/events.js');
+  const archive = read('events/index.html');
+  const years = Object.keys(data).filter(year => data[year].events?.length).sort((a, b) => b - a);
+  assert.deepEqual([...archive.matchAll(/<h2><a href="\/events\/(\d{4})\/"/g)].map(m => m[1]), years);
+  for (const year of years) {
+    assert.ok(archive.includes(`href="/events/${year}/">查看全部 ${data[year].events.length} 件事件`));
+    assert.ok(read(`events/${year}/index.html`).includes('<a href="/events/">歷年司法大事</a>'));
+  }
 });
