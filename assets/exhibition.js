@@ -25,7 +25,7 @@ function markup({ events, tags, year, announce, pickRange, esc, firstKey, monthL
 
   function monthItem(event) {
     const date = firstKey(event);
-    const photo = thumb(event);
+    const photo = event.image;
     const number = eventNumbers.get(event.code);
     return `<li class="exhibit-month-item">
       ${photo ? `<button type="button" class="exhibit-month-photo-open" data-open="${esc(event.code)}" aria-label="開啟新聞：${esc(event.title)}">
@@ -52,7 +52,7 @@ function markup({ events, tags, year, announce, pickRange, esc, firstKey, monthL
         <div class="exhibit-depth" aria-hidden="true"></div>
         <section class="exhibit-curtain" aria-labelledby="exhibit-title">
           <div class="wrap">
-            <h1 id="exhibit-title">年度司法 <span>大事紀</span></h1>
+            <h1 id="exhibit-title">${year}年度司法<span>大事紀</span></h1>
             <p>新聞會過去，但重要的事不該被遺忘。</p>
           </div>
           <a class="exhibit-scroll-cue" href="#exhibit-callout" aria-label="前往年度司法大事回顧">

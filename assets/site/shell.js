@@ -9,7 +9,7 @@ export function renderChrome(config, navItems) {
     <header class="topbar"><div class="wrap">
       <a class="brand" href="#" data-go="home" aria-label="回首頁">
         <img class="brand-logo" src="${esc(config.logo || "images/JRF-Logo.png")}" alt="民間司法改革基金會">
-        <span class="brand-wordmark"><span class="brand-title">${config.year} 司法大事紀</span><small>民間司法改革基金會</small></span>
+        <span class="brand-wordmark"><span class="brand-title">${esc(config.siteName)}</span><small>民間司法改革基金會</small></span>
       </a>
       <nav class="nav" aria-label="主要選單">${navItems.filter(([k]) => k !== "review").map(([k, t]) => `<a href="#${k}" data-go="${k}">${t}</a>`).join("")}</nav>
       <button type="button" class="theme-toggle" data-theme-toggle aria-label="切換至深色模式" aria-pressed="false" title="切換至深色模式">

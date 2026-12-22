@@ -45,7 +45,7 @@ test('directory cards and browser tab titles use the same survey names', () => {
     assert.equal(card.match(/<span class="poll-directory-meta">(.*?)<\/span>/)[1],subtitle,route);
     assert.ok(card.indexOf('<h3>') < card.indexOf('class="poll-directory-meta"'));
     go(route, {}, true);
-    assert.equal(document.title, title + '｜' + config.year + ' 年度司法大事紀｜民間司改會');
+    assert.equal(document.title, title + '｜' + config.year + '年度司法大事紀｜民間司改會');
   }
 });
 

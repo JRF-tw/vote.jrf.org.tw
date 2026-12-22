@@ -123,7 +123,7 @@ export function createResults(config, yearData, { byCode, eventNumbers, personaO
     const text = `我心中的 ${YEAR} 司法大事：\n${selection.picks.map(c => "・" + byCode[c].title).join("\n")}\n一起來回顧今年的司法大事吧！`;
     const url = config.siteUrl || location.href.split("#")[0];
     try {
-      if (navigator.share) { await navigator.share({ title: `${YEAR} 年度司法大事紀`, text, url }); return; }
+      if (navigator.share) { await navigator.share({ title: config.siteName, text, url }); return; }
       await navigator.clipboard.writeText(text + "\n" + url); toast("已複製分享文字，貼到社群就能分享");
     } catch (e) {
       // 使用者自己取消分享不用提示；其他失敗（例如剪貼簿權限被拒）要讓人知道

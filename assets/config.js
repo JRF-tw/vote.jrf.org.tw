@@ -3,6 +3,7 @@
    ========================================================= */
 export const config = {
   year: 2026,                              // 目前回顧的年度（對應 data/events.js 裡的年度）
+  get siteName() { return `${this.year}年度司法大事紀`; },
   ballotVersion: "launch-1",               // 投票輪次；本次啟用新紀錄，不沿用測試紀錄。一般推送請勿更動。
   minPicks: 1,                             // 送出時至少幾件
   maxPicks: 7,                             // 送出時最多幾件

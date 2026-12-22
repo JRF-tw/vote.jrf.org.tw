@@ -84,7 +84,7 @@ export function createSite({ config, data, media, tags, now }) {
     document.body.dataset.page = currentPage;
     const survey = surveys[currentPage];
     const navName = survey?.page.title || navItems.find(([name]) => name === currentPage)?.[1];
-    document.title = (navName ? navName + "｜" : "") + `${YEAR} 年度司法大事紀｜民間司改會`;
+    document.title = (navName ? navName + "｜" : "") + `${config.siteName}｜民間司改會`;
     if ($("#dlg").open) $("#dlg").close();
     const currentNav = survey ? "polls" : currentPage;
     document.querySelectorAll(".nav [data-go]").forEach(link => {

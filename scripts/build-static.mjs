@@ -20,7 +20,6 @@ const { createEventCatalog } = await import("../assets/site/event-catalog.js");
 const { dateOf, keyNews } = await import("../assets/site/event-dates.js");
 
 const SITE = config.siteUrl.replace(/\/$/, "");
-const YEAR = config.year;
 const ORG = {
   "@type": "NGO",
   name: "財團法人民間司法改革基金會",
@@ -37,7 +36,6 @@ const archive = Object.keys(data).filter(year => /^\d{4}$/.test(year) && data[ye
     events: [...data[year].events].sort((a, b) => Number(a.code) - Number(b.code))
   }));
 const eventPath = (year, code) => `/events/${year}/${pad(code)}/`;
-const eventThumbnail = image => image?.replace(/(images\/\d+\/)(\d+)(\.png)$/i, "$1thumbs/$2.jpg");
 const jsonLd = obj => `<script type="application/ld+json">${JSON.stringify(obj).replace(/</g, "\\u003c")}</script>`;
 
 /* 民調頁的 render() 會產生 href="#route" data-go="route" 的站內連結，靜態頁改成真實網址 */
@@ -47,7 +45,7 @@ const relink = html => html.replace(/href="#([\w-]+)"(\s+data-go="[\w-]+")?/g, (
 
 function page({ path, title, description, body, ld = [], breadcrumb = [], survey = "" }) {
   const url = SITE + path;
-  const crumbs = [["年度司法大事紀", "/"], ...breadcrumb];
+  const crumbs = [[config.siteName, "/"], ...breadcrumb];
   const breadcrumbLd = {
     "@context": "https://schema.org",
     "@type": "BreadcrumbList",
@@ -62,7 +60,7 @@ function page({ path, title, description, body, ld = [], breadcrumb = [], survey
 <meta name="description" content="${esc(description)}">
 <link rel="canonical" href="${url}">
 <meta property="og:type" content="article">
-<meta property="og:site_name" content="年度司法大事紀｜民間司改會">
+<meta property="og:site_name" content="${esc(config.siteName)}">
 <meta property="og:locale" content="zh_TW">
 <meta property="og:title" content="${esc(title)}">
 <meta property="og:description" content="${esc(description)}">
@@ -85,7 +83,7 @@ ${[breadcrumbLd, ...ld].map(jsonLd).join("\n")}
 <header class="topbar"><div class="wrap">
   <a class="brand" href="/">
     <img class="brand-logo" src="/images/JRF-Logo.png" alt="民間司法改革基金會" width="160" height="40">
-    <span class="brand-wordmark"><span class="brand-title">${YEAR} 司法大事紀</span><small>民間司法改革基金會</small></span>
+    <span class="brand-wordmark"><span class="brand-title">${esc(config.siteName)}</span><small>民間司法改革基金會</small></span>
   </a>
   <nav class="nav" aria-label="主要選單"><a href="/events/">歷年司法大事</a><a href="/polls/">司法民調觀測站</a><a href="/about/">關於</a></nav>
 </div></header>
@@ -126,7 +124,7 @@ function eventsIndexBody(year, events) {
 <p>民間司法改革基金會整理 ${year} 年台灣 ${events.length} 件重要的司法事件。以下依最早的主要新聞日期排序，點進各事件可閱讀完整回顧與新聞出處。</p>
 ${ctaInteractive}
 <ol class="static-event-list">
-${events.map(e => `<li><img src="/${esc(eventThumbnail(e.image))}" alt="" loading="lazy" decoding="async"><div class="static-event-content"><a href="${eventPath(year, e.code)}"><span class="static-event-no">${pad(e.code)}</span><strong>${esc(e.title)}</strong></a><span class="static-event-meta">${dateOf(e)}｜${esc(e.tags.join("、"))}</span><div class="static-event-summary">${paras(e.summary)}</div></div></li>`).join("\n")}
+${events.map(e => `<li><img src="/${esc(e.image)}" alt="" loading="lazy" decoding="async"><div class="static-event-content"><a href="${eventPath(year, e.code)}"><span class="static-event-no">${pad(e.code)}</span><strong>${esc(e.title)}</strong></a><span class="static-event-meta">${dateOf(e)}｜${esc(e.tags.join("、"))}</span><div class="static-event-summary">${paras(e.summary)}</div></div></li>`).join("\n")}
 </ol>
 ${presumption}
 </div>`;
@@ -162,7 +160,7 @@ function addYearPages(out, { year, path: eventsPath, events }) {
     const dates = keyNews(e).map(n => n.date.replace(/\//g, "-")).sort();
     out.set(`${eventPath(year, e.code).slice(1)}index.html`, page({
       path: eventPath(year, e.code),
-      title: `${e.title}｜${year} 年度司法大事｜民間司改會`,
+      title: `${e.title}｜${year}年度司法大事紀｜民間司改會`,
       description: e.summary.replace(/\n/g, "").slice(0, 120),
       breadcrumb: [archiveCrumb, [`${year} 年度司法大事`, eventsPath], [`第 ${pad(e.code)} 號`, eventPath(year, e.code)]],
       body: eventBody(e, eventMarkup),
@@ -177,7 +175,7 @@ function addYearPages(out, { year, path: eventsPath, events }) {
         url: SITE + eventPath(year, e.code),
         author: ORG,
         publisher: ORG,
-        isPartOf: { "@type": "WebSite", name: "年度司法大事紀", url: SITE + "/" },
+        isPartOf: { "@type": "WebSite", name: config.siteName, url: SITE + "/" },
         citation: e.news.filter(n => n.url).map(n => ({ "@type": "CreativeWork", name: n.title, url: n.url, publisher: n.media }))
       }]
     }));
@@ -200,7 +198,7 @@ ${archive.map(({ year, path, events }) => `<section class="archive-year">
     <a href="${path}">查看全部 ${events.length} 件事件 <span aria-hidden="true">→</span></a>
   </div>
   <ul>${events.slice(0, 3).map(e => `<li><a href="${eventPath(year, e.code)}">
-    <img src="/${esc(eventThumbnail(e.image))}" alt="" decoding="async">
+    <img src="/${esc(e.image)}" alt="" decoding="async">
     <strong>${esc(e.title)}</strong>
   </a></li>`).join("")}</ul>
 </section>`).join("")}
@@ -245,8 +243,8 @@ ${archive.map(({ year, path, events }) => `<section class="archive-year">
   /* 截止日寫死在設定裡，靜態頁不隨讀取時間變動 */
   out.set("about/index.html", page({
     path: "/about/",
-    title: "關於年度司法大事紀｜民間司改會",
-    description: "年度司法大事紀的緣起、參與方式、隱私說明與注意事項。",
+    title: `關於${config.siteName}｜民間司改會`,
+    description: `${config.siteName}的緣起、參與方式、隱私說明與注意事項。`,
     breadcrumb: [["關於", "/about/"]],
     body: relink(aboutMarkup(config, new Date(config.deadline)))
   }));
@@ -264,7 +262,7 @@ ${urls.map(u => `  <url><loc>${SITE}${u}</loc><lastmod>${today}</lastmod></url>`
 }
 
 function llmsTxt() {
-  return `# 年度司法大事紀｜民間司法改革基金會
+  return `# ${config.siteName}｜民間司法改革基金會
 
 > 民間司法改革基金會（司改會）每年整理台灣重要的司法事件，邀請民眾回顧並圈選年度司法大事；另整理司法院、中正大學與臺灣法律與社會變遷調查的歷年司法民調。
 

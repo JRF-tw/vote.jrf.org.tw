@@ -43,7 +43,7 @@ export function pollsMarkup(embedded = false) {
 
 export function aboutMarkup(config, deadline, embedded = false) {
   const titleTag = embedded ? "h2" : "h1";
-  return `<div class="wrap page-head"><${titleTag} class="page-title">關於年度司法大事紀</${titleTag}></div>
+  return `<div class="wrap page-head"><${titleTag} class="page-title">關於${config.siteName}</${titleTag}></div>
     <section style="padding-top:24px"><div class="wrap">
         <div class="card"><h2>為什麼要回顧一年的司法大事？</h2>
           <p>司法離每個人的生活都很近，但新聞一則接一則，很容易看過就忘。每到年底，我們把這一年重要的司法事件整理成大事紀，邀請大家一起回頭看看：哪些事情影響了我們的權利，哪些改革還在路上。</p>
