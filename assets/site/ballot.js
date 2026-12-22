@@ -1,4 +1,5 @@
-import { $, toast } from "./ui.js";
+import { $, esc, toast } from "./ui.js";
+import { openDialog } from "./dialog.js";
 
 export function createBallot(config, yearData, byCode, now = () => Date.now()) {
   const YEAR = config.year;
@@ -59,155 +60,82 @@ export function createBallot(config, yearData, byCode, now = () => Date.now()) {
   };
 }
 
-const validEmail = email => /^[^\s@]+@[^\s@.]+(?:\.[^\s@.]+)+$/.test(email);
-const emailDomains = ["gmail.com", "hotmail.com", "outlook.com", "yahoo.com.tw", "yahoo.com", "icloud.com"];
-
-function showEmailCaret(input) {
-  const caret = input.nextElementSibling;
-  if (!caret) return;
-  const track = caret.firstElementChild;
-  let frame, lastScroll;
-
-  function update() {
-    const start = input.selectionStart;
-    const text = input.value.slice(0, start);
-    const selected = start !== input.selectionEnd;
-    const scroll = input.scrollLeft;
-    if (caret.hidden !== selected) caret.hidden = selected;
-    if (track.textContent !== text) track.textContent = text;
-    if (scroll !== lastScroll) {
-      track.style.translate = `${-scroll}px`;
-      lastScroll = scroll;
-    }
-    if (document.activeElement === input && !input.disabled) frame = requestAnimationFrame(update);
-  }
-
-  input.addEventListener("focus", update);
-  input.addEventListener("blur", () => {
-    cancelAnimationFrame(frame);
-    caret.hidden = true;
-    track.textContent = "";
-  });
+/* 送出：網站把圈選預先填進 Google 表單，在新分頁開啟，民眾登入 Google 帳號後自己按「提交」。
+   表單設定「收集電子郵件地址：已驗證」與「限制每人只能回覆 1 次」，由 Google 依帳號擋下重複送出與程式灌票。 */
+export function formLink(form, picks, userAgent = "") {
+  if (!form?.viewUrl || !form?.picksEntry) return "";
+  const url = new URL(form.viewUrl);
+  url.searchParams.set("usp", "pp_url");
+  picks.forEach(code => url.searchParams.append(form.picksEntry, String(code).padStart(2, "0")));
+  // LINE 內建瀏覽器多半無法登入 Google：加上這個參數，LINE 會改用手機的預設瀏覽器開啟
+  if (/\bLine\//.test(userAgent)) url.searchParams.set("openExternalBrowser", "1");
+  return url.href;
 }
+
+// Facebook、Instagram、LINE 等 App 內建的瀏覽器，Google 常會拒絕登入
+const inAppBrowser = ua => /\bLine\/|FBAN|FBAV|FB_IAB|Instagram|Threads|MicroMessenger/i.test(ua);
 
 export function createSubmission({ config, ballot, onSent }) {
   const { state: selection } = ballot;
   const form = config.googleForm || {};
-  const configured = form.action && form.picksEntry && form.emailEntry;
+  const configured = !!(form.viewUrl && form.picksEntry);
   const exceedsFormLimit = () => selection.picks.length > (form.maxSelections ?? config.maxPicks);
-  let draft = "";
-  const clearDraft = () => { draft = ""; };
+  const ua = globalThis.navigator?.userAgent || "";
+  const ordered = () => [...selection.picks].sort((a, b) => Number(a) - Number(b));
+  const inAppNote = inAppBrowser(ua)
+    ? `<p class="draft-note">你正在 App 內建的瀏覽器裡瀏覽，可能無法登入 Google。如果表單要求登入時出現錯誤，請用 Safari 或 Chrome 開啟本網站再送出。</p>`
+    : "";
   const fields = `
-      <label class="email-field" for="voterEmail">E-mail（必填）</label>
-      <div class="email-entry" dir="ltr">
-        <input class="email-input" id="voterEmail" type="text" inputmode="email" autocomplete="email" placeholder="請填寫您的 E-mail" aria-required="true" aria-describedby="emailHint">
-        <span class="email-caret" aria-hidden="true" hidden><span></span></span>
-      </div>
-      <div class="email-suggestions" id="emailSuggestions" role="group" aria-label="常用信箱後綴">
-        ${emailDomains.map(domain => `<button type="button" data-domain="${domain}">@${domain}</button>`).join("")}
-      </div>
-      <p class="email-hint" id="emailHint">您的 E-mail 僅用於核對是否重複投票，以及於票選結果公布時寄送通知，不會作為其他用途。若重複提交，將以首次投票結果為準，不會重新計票。</p>
-      <p class="draft-note">每人限投一次，送出後無法修改。票選結果將於 ${config.announce} 公布。</p>
+      <p class="draft-note">按「送出投票」會在新分頁開啟 Google 表單，已經幫你勾好這些事件。登入 Google 帳號後，按表單最下方的「提交」才算完成。每個 Google 帳號限投一次，送出後無法修改。票選結果將於 ${config.announce} 公布。</p>
+      <p class="draft-note">表單會記錄你登入的 Google 帳號 E-mail，只用於核對是否重複投票，以及在結果公布時寄送通知，不會作為其他用途。</p>${inAppNote}
       <p class="vote-error" id="voteError" role="alert"></p>`;
 
   function bind() {
-    $("#dlg").addEventListener("close", clearDraft, { once: true });
-    const input = $("#voterEmail");
-    const suggestions = $("#emailSuggestions");
-    input.oninput = () => {
-      draft = input.value;
-      const prefix = input.value.trim().split("@")[1]?.toLowerCase();
-      for (const button of suggestions.children) {
-        button.classList.toggle("is-match", !!prefix && button.dataset.domain.startsWith(prefix));
-      }
-      $("#doSend").disabled = !configured || exceedsFormLimit() || ballot.sending || !validEmail(input.value.trim());
-      input.removeAttribute?.("aria-invalid");
-    };
-    input.onblur = () => {
-      const email = input.value.trim();
-      if (email && !validEmail(email)) {
-        input.setAttribute("aria-invalid", "true");
-      }
-    };
-    suggestions.onclick = event => {
-      const domain = event.target.dataset.domain;
-      if (input.disabled || !emailDomains.includes(domain)) return;
-      const account = input.value.trim().split("@")[0];
-      input.value = account + "@" + domain;
-      input.oninput();
-      input.focus();
-      if (!account) input.setSelectionRange(0, 0);
-    };
-    $("#doSend").onclick = sendList;
-    if (draft) {
-      input.value = draft;
-      input.oninput();
-    }
-    showEmailCaret(input);
+    const btn = $("#doSend");
+    btn.onclick = sendList;
     if (exceedsFormLimit()) {
+      btn.disabled = true;
       $("#voteError").textContent = `目前 Google 表單最多接受 ${form.maxSelections} 件。請調整清單，或保留清單稍後再試。`;
     } else if (!configured) {
-      $("#doSend").disabled = true;
+      btn.disabled = true;
       $("#voteError").textContent = "投票服務尚未開放，請稍後再試。";
+    } else {
+      btn.disabled = false;
     }
   }
 
-  async function sendList() {
+  function sendList() {
     if (!ballot.editable || !ballot.hasValidPickCount || !configured || exceedsFormLimit()) return;
-    const input = $("#voterEmail");
-    const email = input.value.trim();
-    if (!email) {
-      $("#doSend").disabled = true;
-      input.focus();
-      return toast("請先填寫 E-mail");
-    }
-    if (!validEmail(email)) {
-      $("#doSend").disabled = true;
-      input.focus();
-      input.setAttribute?.("aria-invalid", "true");
-      input.scrollIntoView({ block: "center", behavior: "instant" });
+    // 頁面開著跨過截止時間時，ballot.closed 不會自動更新，這裡再確認一次
+    if (ballot.hasEnded()) {
+      const error = $("#voteError");
+      if (error) error.textContent = "圈選已截止，謝謝你的關注。";
       return;
     }
-    const btn = $("#doSend"), back = $("#folderClose"), error = $("#voteError");
-    const items = $(".folder-items"), leave = $("#folderLeave");
-    if (leave) leave.disabled = true;
-    if (items) items.inert = true;
-    ballot.sending = input.disabled = btn.disabled = back.disabled = true;
-    error.textContent = "";
-    btn.textContent = "送出中…";
-    async function submit() {
-      if (ballot.alreadySent()) return "此瀏覽器已投過票，請重新整理頁面。";
-      if (ballot.hasEnded()) return "圈選已截止，謝謝你的關注。";
-      if (!$("#dlg").open || !btn.isConnected) return "送出已取消。";
-      const body = new URLSearchParams();
-      selection.picks.forEach(code => body.append(form.picksEntry, code.padStart(2, "0")));
-      body.append(form.emailEntry, email);
-      // 跨來源回應無法確認實際入表，請由管理者核對回覆。
-      await fetch(form.action, { method: "POST", mode: "no-cors", credentials: "omit", body });
-      ballot.markSent();
-    }
-    let message;
-    try {
-      message = navigator.locks
-        ? await navigator.locks.request(ballot.round, submit)
-        : await submit();
-    } catch {
-      message = "無法確認收件，請檢查網路後再試一次。";
-    } finally {
-      if (leave) leave.disabled = false;
-      if (items) items.inert = false;
-      ballot.sending = input.disabled = btn.disabled = back.disabled = false;
-      btn.textContent = "送出投票";
-    }
-    if (message) {
-      if ($("#dlg").open && btn.isConnected) {
-        error.textContent = message;
-      }
-      return;
-    }
+    const link = formLink(form, ordered(), ua);
+    globalThis.open?.(link, "_blank", "noopener");
+    askDone(link);
+  }
+
+  function askDone(link) {
+    openDialog(`
+      <h2>在 Google 表單送出了嗎？</h2>
+      <p>表單已在新分頁開啟。登入 Google 帳號、確認勾選的事件後，按表單最下方的「提交」才算完成。</p>
+      <p class="draft-note">沒看到新分頁，可能是被瀏覽器擋下了，請按「重新開啟表單」。表單如果顯示你已經回覆過，代表這個 Google 帳號已經投過票。</p>${inAppNote}
+      <div class="dlg-actions vote-actions">
+        <button type="button" class="btn btn-primary" id="doneSend">我已經送出了</button>
+        <a class="btn btn-ghost" id="reopen" href="${esc(link)}" target="_blank" rel="noopener">重新開啟表單</a>
+      </div>`);
+    $("#doneSend").onclick = markDone;
+  }
+
+  // 網站看不到 Google 表單的結果，只依民眾的回答記住「已送出」，用來顯示結果頁
+  function markDone() {
+    if (!ballot.editable || !ballot.hasValidPickCount) return;
+    ballot.markSent();
     $("#dlg").close();
     onSent();
     toast("謝謝你一起回顧這一年！");
   }
-  return { fields, bind, sendList };
+  return { fields, bind, sendList, markDone };
 }
