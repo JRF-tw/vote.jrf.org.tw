@@ -11,14 +11,14 @@ before(async () => {
 const eventCodes = ['1', '2', '3', '4', '5', '6', '7', '8'];
 
 function setup(fetchImpl = async () => ({}), count = 5, entry = "entry.picks", form = {}) {
-  const elements = Object.fromEntries(['#emailSuggestions', '#voterEmail', '#emailError', '#emailFormatToast', '#doSend', '#folderClose', '#folderLeave', '#dlg', '#dlgInner', '#toast', '#voteError'].map(id => [id, {
+  const elements = Object.fromEntries(['#emailSuggestions', '#voterEmail', '#doSend', '#folderClose', '#folderLeave', '#dlg', '#dlgInner', '#toast', '#voteError'].map(id => [id, {
     isConnected: true, addEventListener() {}, disabled: false, focus() {}, scrollIntoView() {}, close() {}, showModal() { this.open = true; }
   }]));
   elements['#emailSuggestions'].children = ['gmail.com', 'hotmail.com'].map(domain => ({
     dataset: { domain }, classList: { toggle(name, active) { this[name] = active; } }
   }));
   const requests = [], messages = [], saved = [];
-  for (const id of ['#toast', '#emailFormatToast']) {
+  for (const id of ['#toast']) {
     elements[id].classList = { add() { messages.push({ id, text: elements[id].textContent }); }, remove() {} };
   }
   const C = { year: 2026, deadline: '2026-12-31T23:59:59+08:00', minPicks: 1, maxPicks: 7, announce: '2027 年 1 月', googleForm: { action: 'https://example.com/formResponse', picksEntry: entry, emailEntry: "entry.email", ...form } };
@@ -50,6 +50,8 @@ test('folder combines editable picks and submission and retains Email when remov
   const { context, elements } = setup(undefined, 2);
   assert.match(context.dialog, /data-folder-remove="2"/);
   assert.match(context.dialog, /id="voterEmail"/);
+  assert.match(context.dialog, /E-mail（必填）/);
+  assert.doesNotMatch(context.dialog, /emailError|name@example.com/);
   assert.match(context.dialog, /id="doSend"/);
   assert.doesNotMatch(context.dialog, /下一步|再確認一次/);
   context.st.picks.pop();
@@ -69,12 +71,16 @@ test('leaving offers submission without navigating or sending automatically', ()
     context.openFolder({ onLeave: () => exits++ });
     const html = elements['#dlgInner'].innerHTML;
     assert.match(html, /<h2>送出投票<\/h2>/);
-    assert.match(html, /id="folderLeave"/);
+    const row = html.match(/class="dlg-actions vote-actions">([\s\S]*?)<\/div>/)[1];
+    assert.match(row, /id="folderLeave">暫不投票<\/button>/);
+    assert.deepEqual([...row.matchAll(/<button[^>]+id="([^"]+)"/g)].map(m => m[1]),
+      count ? ['doSend', 'folderClose', 'folderLeave'] : ['folderClose', 'folderLeave']);
     assert.equal(html.includes('id="doSend"'), count > 0);
     elements['#folderClose'].onclick();
     assert.equal(exits, 0);
     context.openFolder({ onLeave: () => exits++ });
     elements['#folderLeave'].onclick();
+    elements['#folderLeave'].onclick(); // Double activation must not resume the same exit twice.
     assert.equal(exits, 1);
     assert.equal(requests.length, 0);
   }
@@ -83,7 +89,7 @@ test('leaving offers submission without navigating or sending automatically', ()
 test('folder submits trimmed Email and selected codes once', async () => {
   for (const count of [1, 7]) {
     const { context, requests, saved } = setup(undefined, count);
-    assert.match(context.dialog, /請填寫您的 Email/);
+    assert.match(context.dialog, /請填寫您的 E-mail/);
     await Promise.all([context.sendList(), context.sendList()]);
     assert.equal(requests.length, 1);
     const [url, options] = requests[0];
@@ -160,8 +166,7 @@ test('basic Email format rejects missing parts, spaces, and repeated @ without s
     await context.sendList();
     assert.equal(requests.length, 0, email);
     assert.equal(context.st.sent, false);
-    assert.deepEqual(messages.at(-1), { id: '#emailFormatToast', text: elements['#emailError'].textContent });
-    assert.match(messages.at(-1).text, /Email 格式/);
+    assert.equal(messages.length, 0);
     assert.equal(elements['#doSend'].disabled, true);
   }
 });

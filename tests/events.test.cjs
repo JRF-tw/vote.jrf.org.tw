@@ -22,7 +22,7 @@ function setup(storage = {}, options = {}) {
   const elements = new Map();
   const clickListeners = [];
   let timelineButtons = [];
-  const document = { querySelectorAll: selector => {
+  const document = { cookie: options.cookie || "", querySelectorAll: selector => {
     if (selector === '#dlgInner .d-pic img.pic') return options.dialogImages || [];
     const match = selector.match(/^#timeline \.ev-pick\[data-pick="([^"]+)"\]$/);
     return match ? timelineButtons.filter(button => button.dataset.pick === match[1]) : [];
@@ -156,9 +156,9 @@ test('ballot versions isolate old votes and preserve this round’s duplicate-vo
   assert.ok(second, 'selection tests require at least two events');
   const { year, ballotVersion } = baseline.JRF_CONFIG;
   const previousVote = JSON.stringify({ picks: [first.code], sent: true, at: 1 });
-  const legacyKey = `jrf-review-${year}`, oldVersionKey = `${legacyKey}-previous-test-round`;
+  const legacyKey = `jrf-review-${year}`, oldVersionKey = `${legacyKey}-launch-1`;
   const storage = { [legacyKey]: previousVote, [oldVersionKey]: previousVote };
-  const fresh = setup(storage, { fixtures: true });
+  const fresh = setup(storage, { fixtures: true, cookie: `${oldVersionKey}-sent=1` });
   assert.equal(fresh.test.st.sent, false);
   assert.equal(fresh.test.st.picks.length, 0);
   fresh.test.togglePick(second.code);
@@ -166,6 +166,8 @@ test('ballot versions isolate old votes and preserve this round’s duplicate-vo
   assert.deepEqual(JSON.parse(storage[key]).picks, [second.code]);
   assert.equal(storage[legacyKey], previousVote);
   assert.equal(storage[oldVersionKey], previousVote);
+  const cookieOnly = setup({}, { fixtures: true, cookie: `${key}-sent=1` });
+  assert.equal(cookieOnly.test.st.sent, true);
   storage[key] = previousVote;
   const sent = setup(storage, { fixtures: true });
   sent.test.togglePick(second.code);
@@ -281,10 +283,24 @@ test('numbered vote buttons share ballot state and emit one change per toggle', 
   assert.equal(window.VoteBtn.isSelected('01'), true);
   app.openDetail('1');
   assert.match(element('#dlgInner').innerHTML, /data-pick="1" aria-pressed="true"/);
+  assert.match(element('#dlgInner').innerHTML, /class="vote-btn__label--on">點此取消/);
   window.VoteBtn.set('01', true);
   window.VoteBtn.set('01', false);
   assert.deepEqual(app.st.picks, []);
   assert.deepEqual(changes, [true, false].map(selected => ['vote:change', { id: '01', selected }]));
+});
+
+test('desktop submit opens the voting form without leaving the gallery', () => {
+  const { start, click, test: app, element } = setup({}, { hash: '#review' });
+  app.togglePick('1');
+  start();
+  click('[data-exhibit-submit]');
+  const html = element('#dlgInner').innerHTML;
+  assert.match(html, /<h2>送出投票<\/h2>/);
+  assert.match(html, /id="voterEmail"/);
+  assert.match(html, /id="doSend" disabled>送出投票/);
+  assert.doesNotMatch(html, /id="folderLeave"/);
+  assert.equal(app.st.sent, false);
 });
 
 test('the folder button opens a saved pick with its exhibition thumbnail', () => {
@@ -292,7 +308,7 @@ test('the folder button opens a saved pick with its exhibition thumbnail', () =>
   const event = events.find(event => /^images\/\d+\/\d+\.png$/.test(event.image));
   app.togglePick(event.code);
   start();
-  click('[data-exhibit-folder]');
+  click('[data-exhibit-submit]');
 
   const thumbnailPath = event.image.replace(/(\d+)(\.png)$/, 'thumbs/$1.jpg');
   const folder = element('#dlgInner').innerHTML;
@@ -306,7 +322,7 @@ test('saved picks use an event-specific thumbnail when supplied', () => {
   const event = events.find(event => event.imageThumbnail);
   app.togglePick(event.code);
   start();
-  click('[data-exhibit-folder]');
+  click('[data-exhibit-submit]');
 
   assert.ok(element('#dlgInner').innerHTML.includes(`src="${event.imageThumbnail}"`));
 });
@@ -535,6 +551,7 @@ test('topic news and month browsing share cards without a separate review button
     esc: escape, firstKey: firstKeyOf, monthLabel: date => monthLabelOf(date, JRF_CONFIG.year),
     stamp: () => '<svg class="stamp-svg"></svg>', tagsHTML: () => '', tagClass: () => '', tagsOf: event => event.tags
   });
+  assert.equal((html.match(/data-exhibit-submit/g) || []).length, 1);
   assert.ok(!html.includes('exhibit-topic-news-item'));
   assert.ok(!html.includes('exhibit-topic-news-summary'));
   assert.match(html, /<div class="exhibit-topic-cards" data-nosnippet>/);

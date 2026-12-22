@@ -49,7 +49,7 @@ npm test                               # 執行全部測試，包含靜態頁同
 | 首頁展區、開場轉場、新聞球 | [exhibition.js](./assets/exhibition.js)、[exhibition-journey.js](./assets/exhibition-journey.js)、[photo-sphere.js](./assets/photo-sphere.js) |
 | 事件資料、新聞來源、年度結果、主題分類 | [data/events.js](./data/events.js)、[event-topics.js](./assets/event-topics.js) |
 | 事件排序與編號、彈窗、共用新聞時間軸 | [event-catalog.js](./assets/site/event-catalog.js)、[event-detail.js](./assets/site/event-detail.js)、[event-markup.js](./assets/site/event-markup.js) |
-| 圈選、我的票選清單、送出、結果與分享圖卡 | [ballot.js](./assets/site/ballot.js)、[folder.js](./assets/site/folder.js)、[results.js](./assets/site/results.js)、[result-card.js](./assets/site/result-card.js) |
+| 圈選、送出投票、結果與分享圖卡 | [ballot.js](./assets/site/ballot.js)、[folder.js](./assets/site/folder.js)、[results.js](./assets/site/results.js)、[result-card.js](./assets/site/result-card.js) |
 | 民調目錄、關於及捐款內容 | [reading.js](./assets/site/reading.js) |
 | 全站、展區、轉場與靜態頁樣式 | [style.css](./assets/style.css)、[exhibition.css](./assets/exhibition.css)、[exhibition-journey.css](./assets/exhibition-journey.css)、[static-page.css](./assets/static-page.css) |
 | 靜態頁共用版型、網址、搜尋索引 | [scripts/build-static.mjs](./scripts/build-static.mjs) |
@@ -68,7 +68,7 @@ npm test                               # 執行全部測試，包含靜態頁同
 
 ## 投票、隱私與結果公布
 
-在「我的票選清單」中可直接核對或移除事件、填寫 Email 並送出。網站以背景請求將圈選代碼及 Email 直接送至 Google 表單，不需要登入或另開表單。每人限投一次。依網站隱私說明，Email 僅用於核對重複投票和寄送結果通知，不公開，結果公布後刪除。
+在「送出投票」視窗中可直接核對或移除事件、填寫 Email 並送出。網站以背景請求將圈選代碼及 Email 直接送至 Google 表單，不需要登入或另開表單。每人限投一次。依網站隱私說明，Email 僅用於核對重複投票和寄送結果通知，不公開，結果公布後刪除。
 
 - **表單對應**：`googleForm.action` 指向表單的 `formResponse`；`picksEntry` 對應核取方塊題（2026 年需包含 `01`～`30`），`emailEntry` 對應必填 Email 簡答題。表單不要求登入、不自動收集帳號信箱，也不要另加網站未送出的必填題。
 - **件數限制**：目前送出範圍為 1～7 件。調整時核對 `minPicks`、`maxPicks`、`googleForm.maxSelections` 及表單回覆驗證。

@@ -4,7 +4,7 @@
 export const config = {
   year: 2026,                              // 目前回顧的年度（對應 data/events.js 裡的年度）
   get siteName() { return `${this.year}年度司法大事紀`; },
-  ballotVersion: "launch-1",               // 投票輪次；本次啟用新紀錄，不沿用測試紀錄。一般推送請勿更動。
+  ballotVersion: "official-20261222",      // 正式投票輪次；一般更新請勿更動，以免重設已送出狀態。
   minPicks: 1,                             // 送出時至少幾件
   maxPicks: 7,                             // 送出時最多幾件
   deadline: "2026-12-31T23:59:59+08:00",   // 圈選截止時間（過了就不能再送出）

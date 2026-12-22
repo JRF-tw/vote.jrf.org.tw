@@ -280,11 +280,17 @@ dialog .draft-note{font-size:14px;color:var(--muted);border-left:3px solid var(-
 .news .d{color:var(--muted);font-variant-numeric:tabular-nums}
 .news .m{grid-column:2;color:var(--muted);font-size:13px}
 .dlg-actions{display:flex;gap:10px;flex-wrap:wrap}
+.vote-actions{flex-wrap:nowrap;align-items:center;white-space:nowrap}
+.vote-actions .btn{flex:none;min-height:44px;padding:10px 16px;font-size:16px}
+@media(max-width:680px){
+  .vote-actions{gap:6px}
+  .vote-actions .btn{flex:1;min-width:0;padding:8px 2px;font-size:clamp(12px,4vw,14px)}
+}
 .ev-img{border-radius:14px;margin:0 0 16px;aspect-ratio:16/9;object-fit:cover;width:100%}
 
 .toast{position:fixed;left:50%;bottom:calc(96px + env(safe-area-inset-bottom,0px));transform:translateX(-50%) translateY(20px);background:var(--surface);color:var(--ink);border:2px solid var(--ink);padding:10px 18px;border-radius:12px;font-size:15px;opacity:0;pointer-events:none;transition:.25s;z-index:40;max-width:calc(100% - 32px)}
 .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
-.email-entry .email-format-toast{position:absolute;bottom:calc(100% + 8px);width:max-content;max-width:100%;overflow-wrap:anywhere}
+
 
 /* ===== RWD ===== */
 @media (max-width:900px){

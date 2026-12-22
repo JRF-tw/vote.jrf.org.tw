@@ -5,7 +5,7 @@ import { mount as mountJourney } from "./exhibition-journey.js";
 import { fmtD } from "./site/event-dates.js";
 
 const thumb = event => event.imageThumbnail || event.image?.replace(/(images\/\d+\/)(\d+)(\.png)$/i, "$1thumbs/$2.jpg");
-const folderLabel = "我的票選清單";
+const folderLabel = "送出投票";
 const folderIcon = '<svg viewBox="0 0 48 42" fill="none" aria-hidden="true"><path class="folder-back" d="M3 12V5h16l6 6h20v7H3Z"/><path class="folder-front" d="M3 15h42v23H3z"/><path d="M8 23h14" stroke="currentColor" stroke-width="2"/></svg>';
 const arrow = '<span aria-hidden="true">↗</span>';
 const dropdownChevron = '<svg aria-hidden="true" focusable="false" width="20" height="20" viewBox="0 0 20 20" fill="none"><path d="m5 7.5 5 5 5-5" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"/></svg>';
@@ -128,9 +128,11 @@ function markup({ events, tags, year, announce, pickRange, esc, firstKey, monthL
               ${tags.map(tag => `<section class="exhibit-topic-news-section" data-topic-section="${esc(tag)}" hidden>${monthSections(topicEntries.get(tag))}</section>`).join("")}
             </div>
           </div>
-          <button type="button" class="exhibit-folder" data-exhibit-folder aria-haspopup="dialog">
-            ${folderIcon}<span>${folderLabel}</span><strong>0</strong>
-          </button>
+          <div class="exhibit-actions">
+            <button type="button" class="exhibit-folder" data-exhibit-submit aria-haspopup="dialog">
+              ${folderIcon}<span>${folderLabel}</span><strong>0</strong>
+            </button>
+          </div>
         </div>
         <span class="exhibit-sr" data-exhibit-selection role="status"></span>
       </div>
@@ -162,7 +164,7 @@ function mount(root, { events, tagsOf, onReturnToDetail, onReady, beforeLeave },
   const topicNewsTitle = root.querySelector("[data-topic-news-title]");
   const topicCards = [...root.querySelectorAll("[data-topic-card]")];
   const topicSections = [...root.querySelectorAll("[data-topic-section]")];
-  const folder = root.querySelector("[data-exhibit-folder]");
+  const folder = root.querySelector("[data-exhibit-submit]");
   const folderCount = folder.querySelector("strong");
   const tagToggle = root.querySelector("#exhibit-filter-toggle");
   const tagsPanel = root.querySelector("#exhibit-tags");
@@ -456,19 +458,14 @@ function mount(root, { events, tagsOf, onReturnToDetail, onReady, beforeLeave },
     refresh(picks, sent, editable, addedPick) {
       if (pickCount !== undefined && picks.length !== pickCount) {
         const status = root.querySelector("[data-exhibit-selection]");
-        status.textContent = `資料夾已有 ${picks.length} 件事件`;
+        status.textContent = `已圈選 ${picks.length} 件事件`;
       }
       pickCount = picks.length;
-      const label = sent ? "送出投票" : folderLabel;
+      folder.classList.toggle("btn-primary", editable);
+      const label = sent || !editable ? "我的年度大事" : folderLabel;
       folder.querySelector("span").textContent = label;
       folder.setAttribute("aria-label", `${label}，${pickCount} 件`);
-      cancelPickup?.();
-      const showCount = () => {
-        folderCount.textContent = pickCount;
-        cancelPickup = null;
-      };
-      cancelPickup = addedPick && playFolderPickup(folder, addedPick, showCount);
-      if (!cancelPickup) showCount();
+      folderCount.textContent = pickCount;
       picked.forEach(button => {
         const saved = picks.includes(button.dataset.open);
         button.classList.toggle("is-saved", saved);
@@ -481,7 +478,10 @@ function mount(root, { events, tagsOf, onReturnToDetail, onReady, beforeLeave },
         button.disabled = !editable;
         button.setAttribute("aria-pressed", String(saved));
         button.querySelector(".vote-btn__label--off").textContent = editable ? "點此圈選" : "未圈選";
+        button.querySelector(".vote-btn__label--on").textContent = editable ? "點此取消" : "已圈選";
       });
+      cancelPickup?.();
+      cancelPickup = addedPick && playFolderPickup(folder, addedPick, () => { cancelPickup = null; });
     },
     destroy() {
       cancelPickup?.();

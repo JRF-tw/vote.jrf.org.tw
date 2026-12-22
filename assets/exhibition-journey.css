@@ -11,7 +11,11 @@ body[data-page="home"] .topbar {
   pointer-events: none;
 }
 body[data-page="home"] .exhibit-stage > .topbar { z-index: 1; }
-body[data-page="home"] .topbar.exhibit-header-solid { background: var(--bg); }
+/* 離開互動區時，讓頁首蓋住仍在移動的照片、標題及操作按鈕。 */
+body[data-page="home"] .exhibit-stage > .topbar.exhibit-header-solid,
+body[data-page="home"] .exhibit-flow .exhibit-live:not(.sphere-pinned) .topbar {
+  z-index: 300; background: var(--bg);
+}
 body[data-page="home"] .topbar .wrap {
   border-bottom-color: var(--ex-wire); pointer-events: none;
 }
@@ -199,6 +203,7 @@ body[data-page="home"] .topbar .brand-title { display: block; }
   position: absolute; inset: 0; padding: 0;
   background: none; border: 0; pointer-events: none;
 }
+.exhibit-flow .exhibit-live:not(.sphere-pinned) .exhibition { overflow: clip; }
 .exhibit-flow .exhibition > .wrap {
   height: 100%; display: block; position: relative; padding: 0;
 }
@@ -224,7 +229,7 @@ body[data-page="home"] .topbar .brand-title { display: block; }
   opacity: var(--ring-in); width: min(148%, 156cqh, 1120px);
   transform: translate(-50%, -50%) scale(calc((.64 + .36 * var(--ring-in)) * var(--topic-zoom, 1)));
 }
-.exhibit-flow .exhibit-folder {
+.exhibit-flow .exhibit-actions {
   position: absolute; right: 0; bottom: 6svh; margin: 0;
   opacity: var(--folder-in);
   translate: 0 calc(52px * (1 - var(--folder-in)));
@@ -242,7 +247,7 @@ body[data-page="home"] .topbar .brand-title { display: block; }
   position: absolute; inset: calc(clamp(83px, 12svh, 123px) + 82px) 0 clamp(16px, 3svh, 28px);
   overflow: auto; padding: 12px 6px; scrollbar-width: thin; scrollbar-gutter: stable;
 }
-.exhibit-flow .exhibit-live :is(.exhibit-gallery, .exhibit-view, .exhibit-filter, .exhibit-folder, .exhibit-months, .exhibit-topics) {
+.exhibit-flow .exhibit-live :is(.exhibit-gallery, .exhibit-view, .exhibit-filter, .exhibit-actions, .exhibit-months, .exhibit-topics) {
   pointer-events: auto;
 }
 /* The transparent part of the sphere must not block header links. */
@@ -269,7 +274,7 @@ body[data-page="home"] .topbar .brand-title { display: block; }
   .exhibit-flow .exhibit-gallery {
     --folder-right-offset: max(0px, calc(var(--ex-gutter) - 20px));
   }
-  .exhibit-flow .exhibit-gallery-list > .exhibit-folder {
+  .exhibit-flow .exhibit-gallery > .exhibit-actions {
     right: calc(-1 * var(--folder-right-offset));
   }
   .exhibit-flow :is(.exhibit-months, .exhibit-topics) {
@@ -279,7 +284,7 @@ body[data-page="home"] .topbar .brand-title { display: block; }
     display: grid; grid-template-columns: minmax(0, 1fr) max-content; column-gap: 16px;
   }
   .exhibit-static :is(.exhibit-months, .exhibit-topics) { padding-inline: 6px; }
-  .exhibit-static .exhibit-gallery-list > .exhibit-folder {
+  .exhibit-static .exhibit-gallery-list > .exhibit-actions {
     align-self: end; margin: 0;
   }
 }
@@ -290,6 +295,11 @@ body[data-page="home"] .topbar .brand-title { display: block; }
 }
 #exhibit-result :is(.page-title, .result-card, .mylist, .announce) {
   scroll-margin-block-start: calc(var(--ex-header-height) + env(safe-area-inset-top, 0px) + 16px);
+}
+/* 沒有投票結果時也要留足捲動距離，讓投票區完全退到頁首後方。 */
+.exhibit-result[hidden] + .exhibit-more {
+  min-height: calc(100vh - var(--ex-header-height));
+  min-height: calc(100dvh - var(--ex-header-height));
 }
 .exhibit-result:not([hidden]) + .exhibit-more { padding-top: clamp(28px, 4vw, 56px); }
 .exhibit-reading { padding: 12px 0 0; }
@@ -318,29 +328,25 @@ body[data-page="home"] .topbar .brand-title { display: block; }
   .exhibit-flow .exhibit-filter { max-width: 33vw; }
   #exhibit-filter-toggle { max-width: 100%; gap: 8px; padding-inline: 10px; }
   #exhibit-filter-toggle span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .exhibit-flow .exhibit-folder { bottom: calc(14px + env(safe-area-inset-bottom, 0px)); max-width: 100%; }
 }
 @media (max-width: 700px), (max-height: 490px) and (pointer: coarse) {
-  .exhibit-flow .exhibit-gallery-list {
-    display: flex; flex-direction: column; gap: 10px;
-    padding-block: 132px calc(14px + env(safe-area-inset-bottom, 0px));
+  .exhibit-flow .exhibit-gallery {
+    --action-bottom: calc(14px + env(safe-area-inset-bottom, 0px));
   }
+  .exhibit-flow .exhibit-actions { bottom: var(--action-bottom); max-width: 100%; }
   .exhibit-flow .exhibit-gallery-list > :is(.exhibit-months, .exhibit-topics) {
-    position: static; flex: 1 1 0; min-height: 0;
+    inset: 132px 0 calc(var(--action-bottom) + 52px + 10px);
   }
   .exhibit-static .exhibit-gallery-list > :is(.exhibit-months, .exhibit-topics) { padding-inline: 12px; }
-  :is(.exhibit-flow, .exhibit-static) .exhibit-gallery-list > .exhibit-folder {
-    position: relative; inset: auto; flex: none; align-self: flex-end;
-    margin: 0 0 0 auto; max-width: 100%;
+  .exhibit-static .exhibit-gallery-list > .exhibit-actions {
+    position: relative; inset: auto; margin: 0 0 0 auto; max-width: 100%;
   }
 }
 @media (min-width: 600px) and (max-width: 700px) and (max-height: 490px),
        (min-width: 600px) and (max-height: 490px) and (pointer: coarse) {
-  .exhibit-flow .exhibit-gallery-list {
-    display: grid; grid-template-columns: minmax(0, 1fr) max-content; grid-template-rows: minmax(0, 1fr);
-    padding-block-start: 168px;
+  .exhibit-flow .exhibit-gallery-list > :is(.exhibit-months, .exhibit-topics) {
+    inset: 168px 12rem var(--action-bottom) 0;
   }
-  .exhibit-flow .exhibit-gallery-list > .exhibit-folder { align-self: end; }
 }
 @media (max-height: 490px) and (orientation: landscape) {
   .exhibit-flow .exhibit-hero .wrap { padding-block-end: 10px; }

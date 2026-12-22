@@ -162,7 +162,7 @@ export function createSite({ config, data, media, tags, now }) {
 
   // 圈選與詳情（任何頁面都適用）
   function handleAction(ev) {
-    if (ev.target.closest("[data-exhibit-folder]")) return openFolder();
+    if (ev.target.closest("[data-exhibit-submit]")) return openFolder();
     const r = ev.target.closest("[data-folder-remove]");
     if (r) {
       const buttons = [...document.querySelectorAll("[data-folder-remove]")];
@@ -216,11 +216,11 @@ export function createSite({ config, data, media, tags, now }) {
     const selected = selection.picks.includes(code);
     const addedPick = source && byCode[code] && selected && !wasSelected
       ? { source, image: gallery.thumb(byCode[code]) } : null;
-    exhibit?.refresh(selection.picks, selection.sent, ballot.editable, addedPick);
     const id = String(eventNumbers.get(code)).padStart(2, "0");
     document.querySelectorAll(`#dlg .vote-btn[data-event-id="${id}"]`).forEach(button => {
       button.setAttribute("aria-pressed", String(selected));
     });
+    exhibit?.refresh(selection.picks, selection.sent, ballot.editable, addedPick);
     document.dispatchEvent?.(new CustomEvent("vote:change", { detail: { id, selected } }));
   }
 

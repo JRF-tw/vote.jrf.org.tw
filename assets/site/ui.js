@@ -16,7 +16,7 @@ export function voteButton(event, number, { large = false, selected = false, dis
     </span>
     <span class="vote-btn__label">
       <span class="vote-btn__label--off">${disabled ? "未圈選" : "點此圈選"}</span>
-      <span class="vote-btn__label--on">已圈選</span>
+      <span class="vote-btn__label--on">${disabled ? "已圈選" : "點此取消"}</span>
     </span>
   </button>`;
 }

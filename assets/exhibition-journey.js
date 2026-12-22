@@ -20,7 +20,7 @@ function mount(root, sphere, changeReady, beforeLeave) {
   // so photos can pass over the header without raising the stage background.
   stage.prepend(topbar);
   const area = root.querySelector(".sphere-area");
-  const controls = [...root.querySelectorAll(".exhibit-view, .exhibit-filter, .sphere-area, .exhibit-months, .exhibit-topics, .exhibit-folder")];
+  const controls = [...root.querySelectorAll(".exhibit-view, .exhibit-filter, .sphere-area, .exhibit-months, .exhibit-topics, .exhibit-actions")];
   const settings = matchMedia("(prefers-reduced-motion: reduce)");
   const events = new AbortController();
   const closeAct = root.querySelector(".exhibit-more");
@@ -166,19 +166,22 @@ function mount(root, sphere, changeReady, beforeLeave) {
   function nextSectionTop() {
     const result = root.querySelector("#exhibit-result");
     const next = result.hidden ? closeAct : result;
-    return window.scrollY + next.getBoundingClientRect().top - topbar.getBoundingClientRect().height;
+    const top = window.scrollY + next.getBoundingClientRect().top - topbar.getBoundingClientRect().height;
+    return Math.min(top, document.documentElement.scrollHeight - window.innerHeight);
   }
 
   // Animate only the boundary between the gallery and the free-scrolling page.
   function crossStage(returning) {
     const from = window.scrollY;
-    const distance = (returning ? sceneTop(2) : nextSectionTop()) - from;
+    // 確認離開後立即切換狀態，不以關閉彈窗時的暫時捲動位置判斷方向。
+    beyondStage = true;
     const start = performance.now();
     world.classList.remove("sphere-pinned");
     crossingStage = true;
     function step(now) {
       const elapsed = clamp((now - start) / 550);
-      scrollTo(from + distance * ease(elapsed));
+      const destination = returning ? sceneTop(2) : nextSectionTop();
+      scrollTo(from + (destination - from) * ease(elapsed));
       if (elapsed < 1) {
         frame = requestAnimationFrame(step);
       } else if (returning) {
@@ -188,14 +191,18 @@ function mount(root, sphere, changeReady, beforeLeave) {
       } else {
         crossingStage = false;
         previousTop = window.scrollY;
-        beyondStage = window.scrollY > sceneTop(2) + 2;
+        paint(exitProgress(previousTop), true);
       }
     }
     frame = requestAnimationFrame(step);
   }
 
   function requestLeave(direction) {
-    const resume = () => direction > 0 ? crossStage(false) : play(1);
+    const resume = () => {
+      if (crossingStage || transition || beyondStage || events.signal.aborted) return;
+      if (direction > 0) crossStage(false);
+      else play(1);
+    };
     return !!document.querySelector("dialog[open]") || beforeLeave?.(resume);
   }
 
@@ -289,10 +296,13 @@ function mount(root, sphere, changeReady, beforeLeave) {
   function wheel(event) {
     if (event.defaultPrevented || event.ctrlKey || event.metaKey || !event.deltaY ||
       Math.abs(event.deltaX) > Math.abs(event.deltaY) || !engine) return;
+    const direction = Math.sign(event.deltaY);
+    // 清單內的連續捲動不應吃掉抵達邊界後的第一個離開動作。
+    if (!handlesSceneInput(event.target, direction)) return;
     const now = performance.now();
     const fresh = now - lastWheel > gesturePause;
     lastWheel = now;
-    if (handlesSceneInput(event.target, Math.sign(event.deltaY)) && advance(Math.sign(event.deltaY), fresh)) event.preventDefault();
+    if (advance(direction, fresh)) event.preventDefault();
   }
 
   function keydown(event) {

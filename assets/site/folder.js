@@ -22,7 +22,7 @@ export function createFolder(ballot, byCode, eventNumbers, submission, scrollToR
       remaining === 0 ? `你已選滿 ${maxPicks} 件新聞，可以送出你的結果。` :
       `你還可以選擇 ${remaining} 件新聞，讓重要議題被看見，或直接送出你的結果。`;
     openDialog(`
-      <h2>${leave ? "送出投票" : folderLabel}</h2>
+      <h2>${selection.sent || closed ? "我的年度大事" : folderLabel}</h2>
       <p class="folder-summary" role="status">${summary}</p>
       ${count ? `<ul class="folder-items">${[...selection.picks].sort((a, b) => eventNumbers.get(a) - eventNumbers.get(b)).map(code => {
         const event = byCode[code], thumb = eventThumbnail(event);
@@ -33,14 +33,16 @@ export function createFolder(ballot, byCode, eventNumbers, submission, scrollToR
           ${canEdit ? `<button class="pick-remove folder-remove" type="button" data-folder-remove="${esc(code)}" aria-label="移除 ${esc(event.title)}">移除</button>` : ""}</li>`;
       }).join("")}</ul>` : `<p>讀到覺得重要的事件時圈選新聞，就會出現在這裡。</p>`}
       ${canSubmit ? submission.fields : ""}
-      <div class="dlg-actions">
-        ${canSubmit ? `<button type="button" class="btn btn-primary" id="doSend" disabled>送出我的結果</button>` : ""}
+      <div class="dlg-actions vote-actions">
+        ${canSubmit ? `<button type="button" class="btn btn-primary" id="doSend" disabled>送出投票</button>` : ""}
         <button type="button" class="btn btn-ghost" id="folderClose">${selection.sent ? "查看我的結果" : "返回瀏覽"}</button>
-        ${leave ? `<button type="button" class="btn btn-ghost" id="folderLeave">暫不投票，離開</button>` : ""}
+        ${leave ? `<button type="button" class="btn btn-ghost" id="folderLeave">暫不投票</button>` : ""}
       </div>`);
     if (canSubmit) submission.bind();
     if (leave) $("#folderLeave").onclick = () => {
+      if (!leave) return;
       const resume = leave;
+      clearLeave();
       $("#dlg").close();
       resume();
     };

@@ -256,13 +256,18 @@ body[data-page="home"] .exhibit-hero-start:active { box-shadow: 0 2px 0 var(--ex
 .sphere-position[data-opening-photo] .sphere-photo img { transform: none; }
 .sphere-position[data-opening-photo] .sphere-photo > .sphere-picked { display: none; }
 
+.exhibit-actions {
+  position: sticky; bottom: 18px; z-index: 219; width: max-content;
+  display: grid; gap: 10px; margin: -64px 16px 12px auto;
+}
 .exhibit-folder {
   display: flex; align-items: center; gap: 8px; min-height: 52px; padding: 5px 10px;
-  position: sticky; bottom: 18px; z-index: 219; width: max-content;
-  margin: -64px 16px 12px auto; border: 1px solid var(--ex-wire); border-radius: 4px;
+  border: 1px solid var(--ex-wire); border-radius: 4px;
   background: var(--ex-pane); backdrop-filter: blur(12px); color: var(--ink);
   font-weight: 700; font-size: 14px; transition: transform .2s ease, border-color .2s ease;
 }
+.exhibit-folder.btn-primary { background: var(--stamp); color: var(--stamp-ink); border-color: transparent; }
+.exhibit-folder.btn-primary svg { color: inherit; }
 .exhibit-folder:is(:hover,:focus-visible) { transform: translateY(-3px); border-color: var(--ex-accent); }
 .exhibit-folder:active { transform: translateY(1px); }
 .exhibit-folder svg { width: 32px; height: 30px; color: var(--stamp-foreground); }
@@ -332,7 +337,9 @@ body[data-page="home"] .exhibit-hero-start:active { box-shadow: 0 2px 0 var(--ex
   position: relative; align-self: stretch; width: 130px;
   display: flex; align-items: center; justify-content: center;
 }
+.vote-cell > .vote-btn { width: 100%; align-self: stretch; justify-content: center; }
 .vote-cell::before {
+  pointer-events: none;
   content: ""; position: absolute; left: 0; top: 32px; bottom: 32px;
   border-left: 1.5px dashed #ccc;
 }
@@ -494,8 +501,8 @@ body[data-page="home"] .exhibit-hero-start:active { box-shadow: 0 2px 0 var(--ex
 .exhibit-topic-news-head h4:focus { outline: none; }
 /* 主題新聞沿用月份清單形式（.exhibit-month / .exhibit-month-item），不另設卡片樣式 */
 .exhibit-topic-news-section .exhibit-month:first-child { padding-top: 0; }
-.folder-summary, .email-error, .vote-error { color: var(--stamp-foreground); }
-.email-error:empty, .vote-error:empty { display: none; }
+.folder-summary, .vote-error { color: var(--stamp-foreground); }
+.vote-error:empty { display: none; }
 .folder-items li { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 8px 0; border-top: 1px solid var(--line); }
 .folder-item {
   display: flex; align-items: center; gap: 12px;
@@ -610,7 +617,7 @@ body[data-page="home"] dialog[open] { animation: exhibit-dialog .25s ease-out bo
   .exhibit-filter { left: 8px; top: 8px; }
   .sphere-area { height: clamp(346px, 112vw, 520px); width: calc(100% - 4px); }
   .sphere-area .sphere-rings { width: 83%; }
-  .exhibit-folder { margin-right: 8px; bottom: 9px; }
+  .exhibit-actions { margin-right: 8px; bottom: 9px; }
   .exhibit-months { padding-inline: 12px; }
   .exhibit-links { grid-template-columns: 1fr; gap: 4px; }
   .result-feature { grid-template-columns: minmax(0, 1fr); }

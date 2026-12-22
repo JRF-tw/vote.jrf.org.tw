@@ -60,7 +60,6 @@ export function createBallot(config, yearData, byCode, now = () => Date.now()) {
 }
 
 const validEmail = email => /^[^\s@]+@[^\s@.]+(?:\.[^\s@.]+)+$/.test(email);
-const emailFormatMessage = "請填寫正確的 Email 格式，例如 name@example.com";
 const emailDomains = ["gmail.com", "hotmail.com", "outlook.com", "yahoo.com.tw", "yahoo.com", "icloud.com"];
 
 function showEmailCaret(input) {
@@ -99,17 +98,15 @@ export function createSubmission({ config, ballot, onSent }) {
   let draft = "";
   const clearDraft = () => { draft = ""; };
   const fields = `
-      <label class="email-field" for="voterEmail">Email</label>
+      <label class="email-field" for="voterEmail">E-mail（必填）</label>
       <div class="email-entry" dir="ltr">
-        <input class="email-input" id="voterEmail" type="text" inputmode="email" autocomplete="email" placeholder="請填寫您的 Email" aria-required="true" aria-describedby="emailHint emailError">
+        <input class="email-input" id="voterEmail" type="text" inputmode="email" autocomplete="email" placeholder="請填寫您的 E-mail" aria-required="true" aria-describedby="emailHint">
         <span class="email-caret" aria-hidden="true" hidden><span></span></span>
-        <div class="toast email-format-toast" id="emailFormatToast" aria-hidden="true"></div>
       </div>
       <div class="email-suggestions" id="emailSuggestions" role="group" aria-label="常用信箱後綴">
         ${emailDomains.map(domain => `<button type="button" data-domain="${domain}">@${domain}</button>`).join("")}
       </div>
-      <p class="email-hint" id="emailHint">您的 Email 僅用於核對是否重複投票，以及於票選結果公布時寄送通知，不會作為其他用途。若重複提交，將以首次投票結果為準，不會重新計票。</p>
-      <p class="email-error" id="emailError" aria-live="polite"></p>
+      <p class="email-hint" id="emailHint">您的 E-mail 僅用於核對是否重複投票，以及於票選結果公布時寄送通知，不會作為其他用途。若重複提交，將以首次投票結果為準，不會重新計票。</p>
       <p class="draft-note">每人限投一次，送出後無法修改。票選結果將於 ${config.announce} 公布。</p>
       <p class="vote-error" id="voteError" role="alert"></p>`;
 
@@ -125,14 +122,11 @@ export function createSubmission({ config, ballot, onSent }) {
       }
       $("#doSend").disabled = !configured || exceedsFormLimit() || ballot.sending || !validEmail(input.value.trim());
       input.removeAttribute?.("aria-invalid");
-      if ($("#emailError")) $("#emailError").textContent = "";
-      $("#emailFormatToast").classList.remove("show");
     };
     input.onblur = () => {
       const email = input.value.trim();
       if (email && !validEmail(email)) {
         input.setAttribute("aria-invalid", "true");
-        $("#emailError").textContent = emailFormatMessage;
       }
     };
     suggestions.onclick = event => {
@@ -165,16 +159,12 @@ export function createSubmission({ config, ballot, onSent }) {
     if (!email) {
       $("#doSend").disabled = true;
       input.focus();
-      return toast("請先填寫 Email");
+      return toast("請先填寫 E-mail");
     }
     if (!validEmail(email)) {
       $("#doSend").disabled = true;
       input.focus();
       input.setAttribute?.("aria-invalid", "true");
-      const message = emailFormatMessage;
-      const error = $("#emailError");
-      if (error) error.textContent = message;
-      toast(message, $("#emailFormatToast"));
       input.scrollIntoView({ block: "center", behavior: "instant" });
       return;
     }
@@ -207,7 +197,7 @@ export function createSubmission({ config, ballot, onSent }) {
       if (leave) leave.disabled = false;
       if (items) items.inert = false;
       ballot.sending = input.disabled = btn.disabled = back.disabled = false;
-      btn.textContent = "送出我的結果";
+      btn.textContent = "送出投票";
     }
     if (message) {
       if ($("#dlg").open && btn.isConnected) {
