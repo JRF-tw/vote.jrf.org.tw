@@ -7,6 +7,8 @@ const openingPhotos = new Map([
   ["27", [.25, .29, 1.03, .70, 20400]]
 ]);
 const sphereScale = .9;
+// Render at the front tile’s maximum size, then project down to the scene.
+const tileDensity = 2;
 const clamp = value => Math.min(1, Math.max(0, value));
 const ease = (value, start, end) => {
   const t = clamp((value - start) / (end - start));
@@ -20,6 +22,7 @@ function coverLayersOverlap(a, b) {
 }
 
 function mount(surface, initialAngles = { pitch: -.12, yaw: .24 }) {
+  surface.style.setProperty("--tile-density", tileDensity);
   const photos = [...surface.querySelectorAll(".sphere-position")];
   const ring = surface.querySelector(".sphere-rings");
   const title = surface.querySelector(".sphere-title");
@@ -179,7 +182,7 @@ function mount(surface, initialAngles = { pitch: -.12, yaw: .24 }) {
           sceneX = centerX + (1 - arrive) * direction * opening.width * .23 + depart * fromX;
           sceneY = centerY + (1 - arrive) * opening.height * .30 + depart * fromY;
           scale = coverScale * (opening.compact ? .79 : 1) * (.82 + arrive * .18 + depart * .1) * (1 + coverDepth * .30);
-          opacity = arrive * (1 - depart) * (.85 + coverDepth * .16);
+          opacity = arrive * (1 - depart);
           turn = 0;
           if (opacity > 0) {
             coverLayers.set(photo, {
@@ -201,7 +204,7 @@ function mount(surface, initialAngles = { pitch: -.12, yaw: .24 }) {
         }
       }
       if (cover) photo.toggleAttribute("data-opening-photo", coverLayers.has(photo));
-      photo.style.transform = `translate3d(${sceneX}px,${sceneY}px,0) translate(-50%,-50%) rotate(${roll}deg) scale(${scale})`;
+      photo.style.transform = `translate3d(${sceneX}px,${sceneY}px,0) translate(-50%,-50%) rotate(${roll}deg) scale(${scale / tileDensity})`;
       if (!coverLayers.has(photo)) photo.style.zIndex = String(order);
       photo.style.setProperty("--depth", opacity.toFixed(2));
       photo.style.setProperty("--photo-turn", `${turn}deg`);
@@ -270,8 +273,8 @@ function mount(surface, initialAngles = { pitch: -.12, yaw: .24 }) {
     ringSize = ring.offsetWidth;
     fullRadius = Math.min(width * .70, height * .78);
     // Leave room for the enlarged foreground tile and its neighbors.
-    coverWidth = photos[0]?.offsetWidth || 0;
-    coverHeight = photos[0]?.offsetHeight || 0;
+    coverWidth = (photos[0]?.offsetWidth || 0) / tileDensity;
+    coverHeight = (photos[0]?.offsetHeight || 0) / tileDensity;
     topicFit = Math.max(32, Math.min(width / 2 - coverWidth * .76, height / 2 - coverWidth * .48) * .90);
     if (!radius) radius = fullRadius * sphereScale;
     schedule();
@@ -381,5 +384,7 @@ function mount(surface, initialAngles = { pitch: -.12, yaw: .24 }) {
     destroy() { events.abort(); resize.disconnect(); cancelAnimationFrame(frame); }
   };
 }
+
+export function isOpeningPhoto(code) { return openingPhotos.has(code); }
 
 export { mount };

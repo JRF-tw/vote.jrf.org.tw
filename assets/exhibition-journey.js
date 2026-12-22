@@ -21,9 +21,15 @@ function mount(root, sphere, changeReady) {
   const settings = matchMedia("(prefers-reduced-motion: reduce)");
   const events = new AbortController();
   const closeAct = root.querySelector(".exhibit-more");
-  const headerBackground = new IntersectionObserver(([entry]) => {
-    topbar.classList.toggle("exhibit-header-solid", entry.isIntersecting);
+  const visibleSections = new Set();
+  const headerBackground = new IntersectionObserver(entries => {
+    for (const entry of entries) {
+      if (entry.isIntersecting) visibleSections.add(entry.target);
+      else visibleSections.delete(entry.target);
+    }
+    topbar.classList.toggle("exhibit-header-solid", visibleSections.size > 0);
   });
+  headerBackground.observe(root.querySelector("#exhibit-result"));
   headerBackground.observe(closeAct);
   let engine, progress = -1, ready;
   let scene = 0, transition, frame, beyondStage = false;

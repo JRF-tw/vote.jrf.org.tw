@@ -62,13 +62,13 @@ function markup({ events, tags, year, announce, pickRange, esc, firstKey, monthL
         <div class="exhibit-hero-grid">
           <div class="exhibit-intro">
             <h2 class="exhibit-callout" id="exhibit-callout" tabindex="-1"><span>2026 發生哪些司法大事？</span><span class="exhibit-callout-sub">選出你心中的<span class="exhibit-title-underline">年度司法新聞</span></span></h2>
-            <a class="btn exhibit-hero-start" href="#exhibition" data-exhibit-jump>開始回顧與圈選 <span aria-hidden="true">↓</span></a>
+            <a class="btn exhibit-hero-start" href="#exhibition" data-exhibit-jump>開始回顧與票選 <span aria-hidden="true">↓</span></a>
           </div>
           <div class="exhibit-cover" aria-hidden="true"><div class="cover-reticle"></div></div>
         </div>
         <ol class="exhibit-guide" role="list" aria-label="票選方式">
           <li><span class="exhibit-guide-number" aria-hidden="true">1</span><div><b>回顧</b><p>瀏覽今年的司法大事</p></div></li>
-          <li><span class="exhibit-guide-number" aria-hidden="true">2</span><div><b>圈選</b><p>選出你在乎的 7 則事件</p></div></li>
+          <li><span class="exhibit-guide-number" aria-hidden="true">2</span><div><b>投票</b><p>選出你在乎的 7 則事件</p></div></li>
           <li><span class="exhibit-guide-number" aria-hidden="true">3</span><div><b>分享</b><p>將你的專屬圖卡分享出去</p></div></li>
         </ol>
       </div>
@@ -101,7 +101,7 @@ function markup({ events, tags, year, announce, pickRange, esc, firstKey, monthL
           <div class="sphere-area" id="exhibit-sphere" role="group" tabindex="0" aria-label="新聞球，在球內拖曳或按方向鍵旋轉，球外可以繼續捲動">
             <div class="sphere-rings" aria-hidden="true"></div>
             ${events.map(event => `<div class="sphere-position" data-event="${esc(event.code)}"><button type="button" class="sphere-photo" data-open="${esc(event.code)}" aria-label="${esc(event.title)}">
-              <img src="${esc(thumb(event))}" alt="" width="420" height="280" decoding="async">
+              <img src="${esc(event.image)}" alt="" width="420" height="280" loading="eager" decoding="async">
               ${stamp("exhibit-picked sphere-picked")}
             </button></div>`).join("")}
             <span class="sphere-title" aria-hidden="true" hidden></span>
@@ -439,7 +439,7 @@ function mount(root, { events, tagsOf, onReturnToDetail }, previous = {}) {
       pickCount = picks.length;
       folder.querySelector("strong").textContent = picks.length;
       folder.setAttribute("aria-label", `我的重大新聞，${picks.length} 件`);
-      if (sent) folder.querySelector("span").textContent = "我的年度清單";
+      if (sent) folder.querySelector("span").textContent = "我的投票清單";
       picked.forEach(button => {
         const saved = picks.includes(button.dataset.open);
         button.classList.toggle("is-saved", saved);

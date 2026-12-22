@@ -21,6 +21,24 @@
 <meta name="twitter:image:alt" content="2026 年度司法大事紀，馬上選出你心中的年度司法新聞！">
 <meta name="theme-color" content="#fcfcfa">
 <script src="assets/theme.js"></script>
+<script type="module" async>
+  import { config } from "./assets/config.js";
+  import { data } from "./data/events.js";
+  import { isOpeningPhoto } from "./assets/photo-sphere.js";
+
+  // 首頁開場時就排入原圖下載，不等新聞球模組初始化，也不搶首屏資源。
+  if (["", "#home", "#exhibition", "#exhibit-callout"].includes(location.hash.split("?")[0])) {
+    for (const { code, image } of data[config.year].events) {
+      if (!image) continue;
+      const link = document.createElement("link");
+      link.rel = "preload";
+      link.as = "image";
+      link.fetchPriority = isOpeningPhoto(code) ? "high" : "low";
+      link.href = image;
+      document.head.append(link);
+    }
+  }
+</script>
 <link rel="icon" href="images/vote.svg" type="image/svg+xml">
 <link rel="icon" href="images/vote.png" sizes="192x192" type="image/png">
 <link rel="apple-touch-icon" href="images/vote.png" sizes="192x192">

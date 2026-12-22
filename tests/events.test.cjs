@@ -518,6 +518,9 @@ test('topic news and month browsing share cards without a separate review button
   });
   assert.ok(!html.includes('exhibit-topic-news-item'));
   assert.ok(!html.includes('exhibit-topic-news-summary'));
+  const sphere = html.slice(html.indexOf('id="exhibit-sphere"'), html.indexOf('id="exhibit-months"'));
+  assert.deepEqual([...sphere.matchAll(/<img src="([^"]+)".*?loading="eager" decoding="async"/g)].map(match => match[1]),
+    events.map(event => event.image));
   const months = html.slice(html.indexOf('id="exhibit-months"'), html.indexOf('id="exhibit-topics"'));
   assert.deepEqual([...months.matchAll(/class="vote-btn__circle">(\d+)/g)].map(match => match[1]),
     events.map((_, i) => String(i + 1).padStart(2, '0')));
