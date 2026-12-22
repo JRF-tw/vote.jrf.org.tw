@@ -100,7 +100,7 @@ function markup({ events, tags, year, announce, pickRange, esc, firstKey, monthL
             </div>
           </div>
           <p class="exhibit-matches" role="status">${events.length} 件事件</p>
-          <div class="sphere-area" id="exhibit-sphere" role="group" tabindex="0" aria-label="新聞球，在球內拖曳或按方向鍵旋轉，球外可以繼續捲動">
+          <div class="sphere-area" id="exhibit-sphere" role="group" tabindex="0" aria-label="新聞球，可拖曳或按方向鍵旋轉，向下捲動可繼續瀏覽">
             <div class="sphere-rings" aria-hidden="true"></div>
             ${events.map(event => `<div class="sphere-position" data-event="${esc(event.code)}"><button type="button" class="sphere-photo" data-open="${esc(event.code)}" aria-label="${esc(event.title)}">
               <img src="${esc(event.image)}" alt="" width="420" height="280" loading="eager" decoding="async">

@@ -4,7 +4,7 @@ const clamp = value => Math.min(1, Math.max(0, value));
 const range = (value, start, end) => clamp((value - start) / (end - start));
 const ease = value => value * value * (3 - 2 * value);
 const assemblyEnd = .80;
-const sceneStops = [0, .42 * assemblyEnd, assemblyEnd];
+const sceneStops = [0, .42 * assemblyEnd, 1];
 const sceneDurations = [1250, 1550];
 const gesturePause = 180;
 
@@ -34,7 +34,7 @@ function mount(root, sphere, changeReady) {
   let engine, progress = -1, ready;
   let scene = 0, transition, frame, beyondStage = false;
   let lastWheel = -Infinity, lastNativeScroll = -Infinity, touch;
-  let geometry;
+  let geometry, crossingStage = false, previousTop = 0;
 
   function measure() {
     if (!engine) return;
@@ -101,7 +101,7 @@ function mount(root, sphere, changeReady) {
       setReady(goingLive);
       measure();
     }
-    sphere.entrance(next, geometry, ease(range(raw, .86, 1)));
+    sphere.entrance(next, geometry, beyondStage ? 1 : 0);
   }
 
   function sceneTop(index) {
@@ -121,6 +121,7 @@ function mount(root, sphere, changeReady) {
   function cancelTransition() {
     cancelAnimationFrame(frame);
     transition = null;
+    crossingStage = false;
   }
 
   function settle(target, focusTarget) {
@@ -156,11 +157,47 @@ function mount(root, sphere, changeReady) {
     frame = requestAnimationFrame(step);
   }
 
+  function nextSectionTop() {
+    const result = root.querySelector("#exhibit-result");
+    const next = result.hidden ? closeAct : result;
+    return window.scrollY + next.getBoundingClientRect().top - topbar.getBoundingClientRect().height;
+  }
+
+  // Animate only the boundary between the gallery and the free-scrolling page.
+  function crossStage(returning) {
+    const from = window.scrollY;
+    const distance = (returning ? sceneTop(2) : nextSectionTop()) - from;
+    const start = performance.now();
+    crossingStage = true;
+    function step(now) {
+      const elapsed = clamp((now - start) / 550);
+      scrollTo(from + distance * ease(elapsed));
+      if (elapsed < 1) {
+        frame = requestAnimationFrame(step);
+      } else if (returning) {
+        lastWheel = now;
+        if (touch) touch.used = true;
+        settle(2);
+      } else {
+        crossingStage = false;
+        previousTop = window.scrollY;
+        beyondStage = window.scrollY > sceneTop(2) + 2;
+      }
+    }
+    frame = requestAnimationFrame(step);
+  }
+
   function syncScroll() {
-    if (!engine) return;
+    if (!engine || crossingStage) return;
     const top = window.scrollY;
     const anchor = sceneTop(scene);
     if (!transition && scene === 2 && top > anchor + 2) {
+      // Native momentum can cross the boundary between input events.
+      if (beyondStage && top < previousTop && top < nextSectionTop() - 2) {
+        crossStage(true);
+        return;
+      }
+      previousTop = top;
       beyondStage = true;
       paint(exitProgress(top));
       return;
@@ -181,17 +218,30 @@ function mount(root, sphere, changeReady) {
     if (!transition && fresh && !touch && now - lastWheel > gesturePause && sceneStops[target] !== undefined) play(target);
   }
 
-  function handlesSceneInput(target) {
+  function handlesSceneInput(target, direction) {
     if (!engine || document.querySelector("dialog[open]")) return false;
-    if (transition) return true;
-    return !beyondStage && window.scrollY <= sceneTop(2) + 2 &&
-      !target.closest?.(".exhibit-months, .exhibit-topics");
+    if (transition || crossingStage) return true;
+    if (beyondStage) return direction < 0 && window.scrollY <= nextSectionTop() + 2;
+    if (window.scrollY > sceneTop(2) + 2) return false;
+    const panel = target.closest?.(".exhibit-months, .exhibit-topics");
+    if (!panel) return true;
+    return direction > 0
+      ? panel.scrollTop + panel.clientHeight >= panel.scrollHeight - 1
+      : panel.scrollTop <= 0;
   }
 
   function advance(direction, fresh) {
-    if (transition) return true;
+    if (transition || crossingStage) return true;
+    if (beyondStage) {
+      crossStage(true);
+      return true;
+    }
+    if (scene === 2 && direction > 0) {
+      if (fresh) crossStage(false);
+      return true;
+    }
     const target = scene + direction;
-    if (sceneStops[target] === undefined) return scene === 2 && !fresh;
+    if (sceneStops[target] === undefined) return false;
     if (fresh) play(target);
     return true;
   }
@@ -202,7 +252,7 @@ function mount(root, sphere, changeReady) {
     const now = performance.now();
     const fresh = now - lastWheel > gesturePause;
     lastWheel = now;
-    if (handlesSceneInput(event.target) && advance(Math.sign(event.deltaY), fresh)) event.preventDefault();
+    if (handlesSceneInput(event.target, Math.sign(event.deltaY)) && advance(Math.sign(event.deltaY), fresh)) event.preventDefault();
   }
 
   function keydown(event) {
@@ -210,7 +260,7 @@ function mount(root, sphere, changeReady) {
       event.target.closest?.("input, textarea, select, [contenteditable]")) return;
     const direction = { ArrowUp: -1, PageUp: -1, ArrowDown: 1, PageDown: 1 }[event.key] ||
       (event.key === " " && !event.target.closest?.("button, a") ? (event.shiftKey ? -1 : 1) : 0);
-    if (direction && handlesSceneInput(event.target) && advance(direction, !event.repeat)) event.preventDefault();
+    if (direction && handlesSceneInput(event.target, direction) && advance(direction, !event.repeat)) event.preventDefault();
   }
 
   function touchStart(event) {
@@ -223,16 +273,16 @@ function mount(root, sphere, changeReady) {
   }
 
   function touchMove(event) {
-    if (!touch || event.touches.length !== 1 || event.defaultPrevented ||
-      !handlesSceneInput(event.target) || event.target.closest?.(".sphere-area:not([inert])")) return;
+    if (!touch || event.touches.length !== 1 || event.defaultPrevented) return;
     const { clientX, clientY } = event.touches[0];
     const dy = touch.y - clientY;
-    if (transition || touch.used) {
+    if (!handlesSceneInput(event.target, Math.sign(dy))) return;
+    if (transition || crossingStage || touch.used) {
       touch.used = true;
       event.preventDefault();
       return;
     }
-    if (Math.abs(dy) <= Math.abs(touch.x - clientX) || (scene === 2 && dy > 0) || (scene === 0 && dy < 0)) return;
+    if (Math.abs(dy) <= Math.abs(touch.x - clientX) || (scene === 0 && dy < 0)) return;
     event.preventDefault();
     if (Math.abs(dy) < 32) return;
     touch.used = true;
@@ -278,7 +328,7 @@ function mount(root, sphere, changeReady) {
     if (!engine) return;
     engine.layout();
     measure();
-    if (!beyondStage && Math.abs(window.scrollY - sceneTop(scene)) > 2) scrollTo(sceneTop(scene));
+    if (!crossingStage && !beyondStage && Math.abs(window.scrollY - sceneTop(scene)) > 2) scrollTo(sceneTop(scene));
     paint(beyondStage ? exitProgress(window.scrollY) : Math.max(0, progress), true);
   }
 
@@ -328,6 +378,7 @@ function mount(root, sphere, changeReady) {
       settle(2);
       beyondStage = true;
       scrollTo(top);
+      previousTop = window.scrollY;
       paint(exitProgress(top), true);
     } else {
       const closest = [0, 1, 2].reduce((best, index) =>

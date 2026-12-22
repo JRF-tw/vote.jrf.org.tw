@@ -311,12 +311,13 @@ function mount(surface, initialAngles = { pitch: -.12, yaw: .24 }) {
     if (Math.hypot(x, y) > radius * 1.28 + 24) return;
     if (world && !world.classList.contains("exhibit-static") &&
       world.getBoundingClientRect().bottom < innerHeight - 2) return;
+    const horizontal = event.deltaX || (event.shiftKey ? event.deltaY : 0);
+    if (!horizontal || (!event.shiftKey && Math.abs(horizontal) <= Math.abs(event.deltaY))) return;
     event.preventDefault();
     pauseAutoRotate();
     const unit = event.deltaMode === 1 ? 14 : event.deltaMode === 2 ? 120 : 1;
     const clamp = value => Math.max(-.55, Math.min(.55, value * unit * .004));
-    turn(clamp(event.deltaX || (event.shiftKey ? event.deltaY : event.deltaY * .3)),
-      event.shiftKey ? 0 : clamp(event.deltaY));
+    turn(clamp(horizontal), 0);
   }, { passive: false });
 
   listen(surface, "keydown", event => {

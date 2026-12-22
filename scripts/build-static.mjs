@@ -122,7 +122,7 @@ function eventsIndexBody(events) {
 <p>民間司法改革基金會整理 ${YEAR} 年台灣 ${events.length} 件重要的司法事件。以下依最早的主要新聞日期排序，點進各事件可閱讀完整回顧與新聞出處。</p>
 ${ctaInteractive}
 <ol class="static-event-list">
-${events.map(e => `<li><img src="/${esc(eventThumbnail(e.image))}" alt="" loading="lazy" decoding="async"><div class="static-event-content"><a href="${eventPath(e.code)}"><span class="static-event-no">${pad(e.code)}</span><strong>${esc(e.title)}</strong></a><span class="static-event-meta">${dateOf(e)}｜${esc(e.tags.join("、"))}</span><p>${esc(e.summary.split("\n")[0])}</p></div></li>`).join("\n")}
+${events.map(e => `<li><img src="/${esc(eventThumbnail(e.image))}" alt="" loading="lazy" decoding="async"><div class="static-event-content"><a href="${eventPath(e.code)}"><span class="static-event-no">${pad(e.code)}</span><strong>${esc(e.title)}</strong></a><span class="static-event-meta">${dateOf(e)}｜${esc(e.tags.join("、"))}</span><div class="static-event-summary">${paras(e.summary)}</div></div></li>`).join("\n")}
 </ol>
 ${presumption}
 </div>`;
