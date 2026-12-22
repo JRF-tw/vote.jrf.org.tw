@@ -47,5 +47,5 @@
 
 ## 其他
 
-- [關於、隱私與免責聲明](https://vote.jrf.org.tw/about/)
+- [關於、投票說明](https://vote.jrf.org.tw/about/)
 - [民間司法改革基金會官網](https://www.jrf.org.tw/)

@@ -30,6 +30,7 @@ const esc = text => String(text ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;",
 const paras = text => String(text || "").split("\n").filter(Boolean).map(p => `<p>${esc(p)}</p>`).join("\n");
 const pad = code => String(code).padStart(2, "0");
 const eventPath = code => `/${YEAR}/events/${pad(code)}/`;
+const eventThumbnail = image => image?.replace(/(images\/\d+\/)(\d+)(\.png)$/i, "$1thumbs/$2.jpg");
 const jsonLd = obj => `<script type="application/ld+json">${JSON.stringify(obj).replace(/</g, "\\u003c")}</script>`;
 
 /* 民調頁的 render() 會產生 href="#route" data-go="route" 的站內連結，靜態頁改成真實網址 */
@@ -87,15 +88,15 @@ ${body}
 </main>
 <footer><div class="wrap">
   <div>© 財團法人民間司法改革基金會<br>台北市大同區民生西路290號4樓｜(02)2523-1178</div>
-  <div><a href="https://www.jrf.org.tw/" target="_blank" rel="noopener">司改會官網</a>　<a href="/about/">隱私與免責聲明</a></div>
+  <div><a href="https://www.jrf.org.tw/" target="_blank" rel="noopener">司改會官網</a>　<a href="/about/">投票說明</a></div>
 </div></footer>
 ${survey ? `<script type="module" src="/assets/static-survey.js"></script>\n` : ""}</body>
 </html>
 `;
 }
 
-const ctaInteractive = `<p class="static-cta"><a class="btn btn-primary" href="/">到互動網站圈選年度司法大事</a></p>`;
-const presumption = `<p class="static-note">尚未判決確定的案件，被告依法推定無罪；列入大事紀不代表民間司改會認定任何人有罪。事件內容依公開的新聞報導、判決與官方資料整理，反映整理當時的資訊，不是法律意見。</p>`;
+const ctaInteractive = `<p class="static-cta"><a class="btn btn-primary" href="/">去票選年度司法大事</a></p>`;
+const presumption = `<p class="static-note">尚未判決確定的案件，被告依法推定無罪；列入大事紀不代表民間司改會認定任何人有罪。事件內容依公開的新聞報導、判決與官方資料整理，反映整理當時的資訊。</p>`;
 
 function eventBody(e) {
   const credit = Array.isArray(e.imageSource) && e.imageSource[0]
@@ -121,7 +122,7 @@ function eventsIndexBody(events) {
 <p>民間司法改革基金會整理 ${YEAR} 年台灣 ${events.length} 件重要的司法事件。以下依最早的主要新聞日期排序，點進各事件可閱讀完整回顧與新聞出處。</p>
 ${ctaInteractive}
 <ol class="static-event-list">
-${events.map(e => `<li><a href="${eventPath(e.code)}"><span class="static-event-no">${pad(e.code)}</span><strong>${esc(e.title)}</strong></a><span class="static-event-meta">${dateOf(e)}｜${esc(e.tags.join("、"))}</span><p>${esc(e.summary.split("\n")[0])}</p></li>`).join("\n")}
+${events.map(e => `<li><img src="/${esc(eventThumbnail(e.image))}" alt="" loading="lazy" decoding="async"><div class="static-event-content"><a href="${eventPath(e.code)}"><span class="static-event-no">${pad(e.code)}</span><strong>${esc(e.title)}</strong></a><span class="static-event-meta">${dateOf(e)}｜${esc(e.tags.join("、"))}</span><p>${esc(e.summary.split("\n")[0])}</p></div></li>`).join("\n")}
 </ol>
 ${presumption}
 </div>`;
@@ -254,7 +255,7 @@ ${Object.entries(surveys).map(([route, { page: s }]) => `- [${s.title}（${s.sub
 
 ## 其他
 
-- [關於、隱私與免責聲明](${SITE}/about/)
+- [關於、投票說明](${SITE}/about/)
 - [民間司法改革基金會官網](https://www.jrf.org.tw/)
 `;
 }

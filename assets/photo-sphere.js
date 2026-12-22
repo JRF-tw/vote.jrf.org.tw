@@ -7,6 +7,8 @@ const openingPhotos = new Map([
   ["27", [.25, .29, 1.03, .70, 20400]]
 ]);
 const sphereScale = .9;
+const autoRotateSpeed = .055;
+const interactionPause = 1800;
 // Render at the front tile’s maximum size, then project down to the scene.
 const tileDensity = 2;
 const clamp = value => Math.min(1, Math.max(0, value));
@@ -46,6 +48,7 @@ function mount(surface, initialAngles = { pitch: -.12, yaw: .24 }) {
   let fullRadius = 0, topicFit = 0, ringSize = 0, surfaceHeight = 0;
   let topicCount = 0, topicKey = "", freeAngles;
   let targetPitch = pitch, targetYaw = yaw, radius = 0, frame = 0, drag, suppressClick = false;
+  let lastInteractionAt = -Infinity, lastFrameTime, autoRotating = false;
   let hoverPitch = 0, hoverYaw = 0;
   let touchTitles = touch.matches, centerPhoto;
   let lastCoverFrame, coverWidth = 0, coverHeight = 0;
@@ -56,7 +59,8 @@ function mount(surface, initialAngles = { pitch: -.12, yaw: .24 }) {
     const button = !surface.inert && !surface.hidden && (
       surface.querySelector(".sphere-position:not(.filtered) .sphere-photo:focus-visible") ||
       (touchTitles ? centerPhoto?.querySelector(".sphere-photo") :
-        surface.querySelector(".sphere-position:not(.filtered) .sphere-photo:hover"))
+        surface.querySelector(".sphere-position:not(.filtered) .sphere-photo:hover") ||
+        (autoRotating ? centerPhoto?.querySelector(".sphere-photo") : null))
     );
     title.hidden = !button;
     if (!button) return;
@@ -111,6 +115,12 @@ function mount(surface, initialAngles = { pitch: -.12, yaw: .24 }) {
 
   function draw(now) {
     frame = 0;
+    const elapsed = lastFrameTime === undefined ? 0 : Math.min(Math.max(now - lastFrameTime, 0), 50);
+    lastFrameTime = now;
+    const canAutoRotate = formation >= .96 && !surface.inert && !surface.hidden &&
+      !document.hidden && !motion.matches;
+    autoRotating = canAutoRotate && !drag && now - lastInteractionAt >= interactionPause;
+    if (autoRotating) targetYaw += autoRotateSpeed * elapsed / 1000;
     const easing = motion.matches ? 1 : .22;
     if (motion.matches || surface.inert || surface.hidden) hoverPitch = hoverYaw = 0;
     const desiredPitch = targetPitch + hoverPitch;
@@ -128,7 +138,7 @@ function mount(surface, initialAngles = { pitch: -.12, yaw: .24 }) {
     surface.style.setProperty("--sphere-lift", `${-lift}px`);
     const cosX = Math.cos(pitch), sinX = Math.sin(pitch);
     const cosY = Math.cos(yaw), sinY = Math.sin(yaw);
-    const showCenterTitle = touchTitles && formation >= .96 && !surface.inert && !surface.hidden;
+    const showCenterTitle = (touchTitles || autoRotating) && formation >= .96 && !surface.inert && !surface.hidden;
     const animateCover = !document.hidden && !motion.matches;
     const coverStep = animateCover && lastCoverFrame !== undefined ? Math.min(now - lastCoverFrame, 50) : 0;
     const coverLayers = new Map();
@@ -218,7 +228,10 @@ function mount(surface, initialAngles = { pitch: -.12, yaw: .24 }) {
     placeTitle();
     ring.style.setProperty("--bearing", `${-22 + Math.sin(yaw) * 24}deg`);
     lastCoverFrame = coverMoving ? now : undefined;
-    if (coverMoving || Math.abs(desiredPitch - pitch) + Math.abs(desiredYaw - yaw) > .001 || Math.abs(desiredRadius - radius) > .1) schedule();
+    if (coverMoving || autoRotating ||
+      (canAutoRotate && !drag && now - lastInteractionAt < interactionPause) ||
+      Math.abs(desiredPitch - pitch) + Math.abs(desiredYaw - yaw) > .001 ||
+      Math.abs(desiredRadius - radius) > .1) schedule();
   }
 
   function schedule() {
@@ -245,9 +258,16 @@ function mount(surface, initialAngles = { pitch: -.12, yaw: .24 }) {
     schedule();
   }
 
+  function pauseAutoRotate() {
+    lastInteractionAt = performance.now();
+    autoRotating = false;
+    schedule();
+  }
+
   function focusTopic(codes) {
     const key = codes.join(",");
     if (key === topicKey) return;
+    pauseAutoRotate();
     topicKey = key;
     topicCount = codes.length;
     if (topicCount) {
@@ -292,6 +312,7 @@ function mount(surface, initialAngles = { pitch: -.12, yaw: .24 }) {
     if (world && !world.classList.contains("exhibit-static") &&
       world.getBoundingClientRect().bottom < innerHeight - 2) return;
     event.preventDefault();
+    pauseAutoRotate();
     const unit = event.deltaMode === 1 ? 14 : event.deltaMode === 2 ? 120 : 1;
     const clamp = value => Math.max(-.55, Math.min(.55, value * unit * .004));
     turn(clamp(event.deltaX || (event.shiftKey ? event.deltaY : event.deltaY * .3)),
@@ -302,11 +323,13 @@ function mount(surface, initialAngles = { pitch: -.12, yaw: .24 }) {
     const direction = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[event.key];
     if (!direction) return;
     event.preventDefault();
+    pauseAutoRotate();
     turn(direction[0] * .28, direction[1] * .28);
   });
 
   listen(surface, "pointerdown", event => {
     if (!event.isPrimary || event.button !== 0) return;
+    pauseAutoRotate();
     setTouchTitles(event.pointerType === "touch" || event.pointerType === "pen");
     clearHover();
     suppressClick = false;
@@ -314,6 +337,7 @@ function mount(surface, initialAngles = { pitch: -.12, yaw: .24 }) {
   });
   listen(surface, "pointermove", event => {
     if (event.pointerType !== "mouse" || event.buttons || drag || surface.inert || motion.matches) return;
+    pauseAutoRotate();
     const bounds = surface.getBoundingClientRect();
     const x = event.clientX - bounds.left - bounds.width / 2;
     const y = event.clientY - bounds.top - bounds.height / 2;
@@ -343,7 +367,8 @@ function mount(surface, initialAngles = { pitch: -.12, yaw: .24 }) {
     lastCoverFrame = undefined;
     schedule();
   });
-  listen(motion, "change", clearHover);
+  listen(surface, "focusin", pauseAutoRotate);
+  listen(motion, "change", () => { clearHover(); schedule(); });
   listen(touch, "change", event => setTouchTitles(event.matches));
   listen(window, "pointermove", event => {
     if (drag?.id !== event.pointerId) return;
@@ -359,6 +384,7 @@ function mount(surface, initialAngles = { pitch: -.12, yaw: .24 }) {
     if (drag?.id !== event.pointerId) return;
     suppressClick = drag.moved;
     drag = null;
+    pauseAutoRotate();
     surface.classList.remove("dragging");
     if (suppressClick) setTimeout(() => { suppressClick = false; }, 400);
   };

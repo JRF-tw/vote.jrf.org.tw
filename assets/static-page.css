@@ -25,7 +25,9 @@
 .static-note{margin-top:32px;padding:14px 16px;border:1px solid var(--line);border-radius:12px;background:var(--surface);font-size:15px;color:var(--muted)}
 .static-cta{margin:28px 0}
 .static-event-list{list-style:none;padding:0;margin:24px 0;display:grid;gap:14px}
-.static-event-list li{padding:16px 18px;border:1px solid var(--line);border-radius:14px;background:var(--surface)}
+.static-event-list li{display:grid;grid-template-columns:clamp(100px,18%,132px) minmax(0,1fr);align-items:center;gap:12px 16px;padding:14px 16px;border:1px solid var(--line);border-radius:14px;background:var(--surface)}
+.static-event-list li>img{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:8px;background:var(--surface-2)}
+.static-event-content{min-width:0}
 .static-event-list a{display:flex;gap:12px;align-items:baseline;text-decoration:none;color:var(--ink)}
 .static-event-list a:hover strong{text-decoration:underline}
 .static-event-no{flex:none;font-variant-numeric:tabular-nums;color:var(--muted)}
@@ -34,4 +36,5 @@
 @media (max-width:600px){
   .static-page .brand-wordmark small{display:none}
   .static-article h2{font-size:20px}
+  .static-event-list li{grid-template-columns:96px minmax(0,1fr);gap:10px;padding:10px}
 }
