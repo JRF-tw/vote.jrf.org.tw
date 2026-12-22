@@ -232,6 +232,7 @@ body[data-page="home"] .exhibit-hero-start:active { box-shadow: 0 2px 0 var(--ex
 .sphere-photo:active { scale: 1.1; }
 .sphere-title {
   position: absolute; top: 0; left: 0; z-index: 213; pointer-events: none;
+  will-change: transform;
   width: min(calc(100% - 16px), clamp(180px, 72cqw, 320px)); padding: 8px 10px;
   background: var(--ex-pane); color: var(--ink); border: 1px solid var(--line); border-radius: 3px;
   font-size: clamp(.875rem, 4.6cqw, 1.125rem); line-height: 1.35;

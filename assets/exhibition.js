@@ -66,7 +66,9 @@ function markup({ events, tags, year, announce, pickRange, esc, firstKey, monthL
             <h2 class="exhibit-callout" id="exhibit-callout" tabindex="-1"><span>2026 發生哪些司法大事？</span><span class="exhibit-callout-sub">選出你心中的<span class="exhibit-title-underline">年度司法新聞</span></span></h2>
             <a class="btn exhibit-hero-start" href="#exhibition" data-exhibit-jump>開始回顧與票選 <span aria-hidden="true">↓</span></a>
           </div>
-          <div class="exhibit-cover" aria-hidden="true"><div class="cover-reticle"></div></div>
+          <a class="exhibit-cover" href="#exhibition" data-exhibit-jump aria-label="進入新聞球瀏覽司法新聞" inert>
+            <span class="cover-reticle" aria-hidden="true"></span>
+          </a>
         </div>
         <ol class="exhibit-guide" role="list" aria-label="票選方式">
           <li><span class="exhibit-guide-number" aria-hidden="true">1</span><div><b>回顧</b><p>瀏覽今年的司法大事</p></div></li>
@@ -138,7 +140,7 @@ function markup({ events, tags, year, announce, pickRange, esc, firstKey, monthL
     <section class="exhibit-result" id="exhibit-result" data-sc-act="flow" hidden></section>
     <section class="exhibit-more" aria-labelledby="exhibit-more-title" data-sc-act="flow">
       <div class="wrap">
-        <h2 id="exhibit-more-title" data-exhibit-reveal>了解更多</h2>
+        <h2 id="exhibit-more-title">了解更多</h2>
         <div class="exhibit-links">
           <a href="#polls" data-exhibit-reading="polls" aria-haspopup="dialog"><span aria-hidden="true">🔎</span><div><h3>司法民調</h3><p>這一年，民眾怎麼看司法？各單位的調查一次看懂。</p></div>${arrow}</a>
           <a href="#about" data-exhibit-reading="about" aria-haspopup="dialog"><span aria-hidden="true">💬</span><div><h3>關於這個網站</h3><p>為什麼要回顧一年的司法大事？事件是怎麼整理的？</p></div>${arrow}</a>

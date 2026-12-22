@@ -68,15 +68,15 @@ function mount(surface, initialAngles = { pitch: -.12, yaw: .24 }) {
     const text = button.getAttribute("aria-label");
     if (title.textContent !== text) title.textContent = text;
     const bounds = surface.getBoundingClientRect();
-    const photo = button.getBoundingClientRect();
     const gap = 8;
     const viewLeft = viewport?.offsetLeft ?? 0;
     const viewTop = viewport?.offsetTop ?? 0;
     const right = Math.min(bounds.right, viewLeft + (viewport?.width ?? document.documentElement.clientWidth)) - gap;
     const left = Math.max(bounds.left, viewLeft) + gap;
     title.style.maxWidth = `${Math.max(0, right - left)}px`;
-    const width = title.offsetWidth;
-    const height = title.offsetHeight;
+    // Keep the label on the same fractional pixel grid as the projected photo.
+    const { width, height } = title.getBoundingClientRect();
+    const photo = button.getBoundingClientRect();
     const bottom = Math.min(bounds.bottom, viewTop + (viewport?.height ?? document.documentElement.clientHeight)) - gap;
     const top = Math.max(bounds.top, viewTop, Math.min(topbar?.getBoundingClientRect().bottom ?? 0, bottom - height - gap)) + gap;
     const below = photo.bottom + gap;
@@ -84,7 +84,7 @@ function mount(surface, initialAngles = { pitch: -.12, yaw: .24 }) {
     const preferred = below + height <= bottom ? below : above >= top ? above : below;
     const x = Math.max(left, Math.min((photo.left + photo.right - width) / 2, right - width));
     const y = Math.max(top, Math.min(preferred, bottom - height));
-    title.style.translate = `${x - bounds.left}px ${y - bounds.top}px`;
+    title.style.transform = `translate3d(${x - bounds.left}px, ${y - bounds.top}px, 0)`;
   }
 
   function stackCoverPhotos(layers) {
@@ -307,17 +307,20 @@ function mount(surface, initialAngles = { pitch: -.12, yaw: .24 }) {
     const x = event.clientX - bounds.left - bounds.width / 2;
     const y = event.clientY - bounds.top - bounds.height / 2;
     // Nearby margins still scroll the page, even while the stage is fixed.
-    if (Math.abs(x) > bounds.width * .46 || Math.abs(y) > bounds.height * .46) return;
-    if (Math.hypot(x, y) > radius * 1.28 + 24) return;
+    if (!event.target.closest(".sphere-photo") && (
+      Math.abs(x) > bounds.width * .46 || Math.abs(y) > bounds.height * .46 ||
+      Math.hypot(x, y) > radius * 1.28 + 24
+    )) return;
     if (world && !world.classList.contains("exhibit-static") &&
       world.getBoundingClientRect().bottom < innerHeight - 2) return;
-    const horizontal = event.deltaX || (event.shiftKey ? event.deltaY : 0);
-    if (!horizontal || (!event.shiftKey && Math.abs(horizontal) <= Math.abs(event.deltaY))) return;
+    const horizontal = event.deltaX || (event.shiftKey ? event.deltaY : event.deltaY * .3);
+    const vertical = event.shiftKey ? 0 : event.deltaY;
+    if (!horizontal && !vertical) return;
     event.preventDefault();
     pauseAutoRotate();
     const unit = event.deltaMode === 1 ? 14 : event.deltaMode === 2 ? 120 : 1;
     const clamp = value => Math.max(-.55, Math.min(.55, value * unit * .004));
-    turn(clamp(horizontal), 0);
+    turn(clamp(horizontal), clamp(vertical));
   }, { passive: false });
 
   listen(surface, "keydown", event => {

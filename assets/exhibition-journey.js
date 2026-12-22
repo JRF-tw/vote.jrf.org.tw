@@ -21,16 +21,17 @@ function mount(root, sphere, changeReady) {
   const settings = matchMedia("(prefers-reduced-motion: reduce)");
   const events = new AbortController();
   const closeAct = root.querySelector(".exhibit-more");
-  const visibleSections = new Set();
-  const headerBackground = new IntersectionObserver(entries => {
-    for (const entry of entries) {
-      if (entry.isIntersecting) visibleSections.add(entry.target);
-      else visibleSections.delete(entry.target);
-    }
-    topbar.classList.toggle("exhibit-header-solid", visibleSections.size > 0);
+  // Keep the header clear until the gallery has passed behind it.
+  let headerBackground;
+  const headerResize = new ResizeObserver(() => {
+    headerBackground?.disconnect();
+    const edge = Math.ceil(topbar.getBoundingClientRect().bottom) + 1;
+    headerBackground = new IntersectionObserver(([entry]) => {
+      topbar.classList.toggle("exhibit-header-solid", !entry.isIntersecting);
+    }, { rootMargin: `-${edge}px 0px 0px` });
+    headerBackground.observe(world);
   });
-  headerBackground.observe(root.querySelector("#exhibit-result"));
-  headerBackground.observe(closeAct);
+  headerResize.observe(topbar);
   let engine, progress = -1, ready;
   let scene = 0, transition, frame, beyondStage = false;
   let lastWheel = -Infinity, lastNativeScroll = -Infinity, touch;
@@ -96,6 +97,7 @@ function mount(root, sphere, changeReady) {
     move("--folder-pop", Math.sin(Math.PI * folder) * .21);
     move("--ring-in", arrival);
     intro.inert = scene !== 1 || !!transition;
+    cover.inert = intro.inert;
     curtain.inert = next >= .115;
     if (ready !== goingLive) {
       setReady(goingLive);
@@ -395,7 +397,8 @@ function mount(root, sphere, changeReady) {
     destroy() {
       events.abort();
       resize.disconnect();
-      headerBackground.disconnect();
+      headerResize.disconnect();
+      headerBackground?.disconnect();
       cancelTransition();
       engine?.destroy();
       root.classList.remove("exhibit-flow");
