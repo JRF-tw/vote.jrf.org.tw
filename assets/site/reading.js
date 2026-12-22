@@ -51,8 +51,8 @@ export function aboutMarkup(config, deadline, embedded = false) {
         <div class="card" style="margin-top:18px"><h2>參與方式與隱私</h2>
           <ol class="rules">
             <li>每人可圈選多件， ${config.minPicks} 件即可送出，最多可圈選 ${config.maxPicks} 件，送出後無法修改。</li>
-            <li>在網站填寫 Email 後即可送出，不需要登入 Google 帳號；每人限投一次。網站使用瀏覽器儲存空間與 Cookie 記住本輪投票狀態。</li>
-            <li>圈選項目與 Email 透過 Google 表單送出。電子郵件只用來核對是否重複投票及寄送結果通知，不公開、不另作他用，結果公布後刪除。想查詢或刪除自己的資料，請透過司改會官網與我們聯絡。</li>
+            <li>圈選項目透過司改會的 Google 表單送出。送出時需要登入 Google 帳號，每個帳號限投一次，表單會記錄你登入帳號的 Email。網站使用瀏覽器儲存空間與 Cookie 記住本輪投票狀態。</li>
+            <li>Email 只用來核對是否重複投票，以及在結果公布時寄送通知，不公開、不另作他用，結果公布後刪除。想查詢或刪除自己的資料，請透過司改會官網與我們聯絡。</li>
             <li>圈選到 ${fmtDate(deadline)}截止，結果在 ${config.announce} 公布。</li>
           </ol></div>
         <div class="card" style="margin-top:18px"><h2>注意事項</h2>
