@@ -100,7 +100,7 @@ export function createSite({ config, data, media, tags, now }) {
     if (exhibit && fromHistory && history.state?.scroll) exhibit.restore(history.state.scroll);
     else window.scrollTo(0, 0);
     if (currentPage === "home") {
-      if (location.hash === "#exhibition") requestAnimationFrame(() => exhibit?.jump(true));
+      if (location.hash === "#vote" || location.hash === "#exhibition") requestAnimationFrame(() => exhibit?.jump(true));
       if (location.hash === "#exhibit-callout" && !(fromHistory && history.state?.scroll)) {
         requestAnimationFrame(() => exhibit?.jumpToIntro(true));
       }
@@ -121,6 +121,11 @@ export function createSite({ config, data, media, tags, now }) {
     if (ev.target.closest("[data-exhibit-jump]")) {
       ev.preventDefault();
       if (currentPage !== "home") go("home");
+      if (location.hash !== "#vote") {
+        try { history.pushState({ page: "home" }, "", "#vote"); } catch {
+          // Navigation still works in previews without history access.
+        }
+      }
       // Firefox can report detail 1 for keyboard clicks with an empty pointer type.
       jumpToExhibition(ev.detail === 0 || ev.pointerType === "");
       return;

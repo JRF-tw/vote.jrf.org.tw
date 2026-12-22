@@ -50,7 +50,7 @@ function mount(surface, initialAngles = { pitch: -.12, yaw: .24 }) {
   let targetPitch = pitch, targetYaw = yaw, radius = 0, frame = 0, drag, suppressClick = false;
   let lastInteractionAt = -Infinity, lastFrameTime, autoRotating = false;
   let hoverPitch = 0, hoverYaw = 0;
-  let touchTitles = touch.matches, centerPhoto;
+  let touchTitles = touch.matches, centerPhoto, trackedButton;
   let lastCoverFrame, coverWidth = 0, coverHeight = 0;
   let coverOrder = [];
   surface.classList.toggle("touch-titles", touchTitles);
@@ -62,6 +62,12 @@ function mount(surface, initialAngles = { pitch: -.12, yaw: .24 }) {
         surface.querySelector(".sphere-position:not(.filtered) .sphere-photo:hover") ||
         (autoRotating ? centerPhoto?.querySelector(".sphere-photo") : null))
     );
+    // Interpolate both axes together only while following the same rotating photo.
+    // A new title, hover or keyboard focus must snap to its own photo immediately.
+    const tracking = autoRotating && button && button.parentElement === centerPhoto &&
+      !button.matches(":hover, :focus-visible");
+    title.classList.toggle("tracking", Boolean(tracking && trackedButton === button));
+    trackedButton = tracking ? button : null;
     title.hidden = !button;
     if (!button) return;
 

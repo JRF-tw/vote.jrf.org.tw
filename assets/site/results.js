@@ -16,7 +16,7 @@ export function createResults(config, yearData, { byCode, eventNumbers, personaO
     return `<div class="announce"><div class="big" aria-hidden="true">⏳</div>
       <h3>年度票選結果將在 ${config.announce} 公布</h3>
       <p>屆時會並列「大家心中的年度大事」與「司改會評選」，看看我們關心的地方有哪些相同、哪些不同。</p>
-      ${allowReview ? '<a class="btn btn-primary" href="#exhibition" data-exhibit-jump>先去回顧今年大事</a>' : ""}</div>`;
+      ${allowReview ? '<a class="btn btn-primary" href="#vote" data-exhibit-jump>先去回顧今年大事</a>' : ""}</div>`;
   }
 
   function annualResultsMarkup() {

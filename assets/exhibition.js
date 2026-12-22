@@ -64,9 +64,9 @@ function markup({ events, tags, year, announce, pickRange, esc, firstKey, monthL
         <div class="exhibit-hero-grid">
           <div class="exhibit-intro">
             <h2 class="exhibit-callout" id="exhibit-callout" tabindex="-1"><span>2026 發生哪些司法大事？</span><span class="exhibit-callout-sub">選出你心中的<span class="exhibit-title-underline">年度司法新聞</span></span></h2>
-            <a class="btn exhibit-hero-start" href="#exhibition" data-exhibit-jump>開始回顧與票選 <span aria-hidden="true">↓</span></a>
+            <a class="btn exhibit-hero-start" href="#vote" data-exhibit-jump>開始回顧與票選 <span aria-hidden="true">↓</span></a>
           </div>
-          <a class="exhibit-cover" href="#exhibition" data-exhibit-jump aria-label="進入新聞球瀏覽司法新聞" inert>
+          <a class="exhibit-cover" href="#vote" data-exhibit-jump aria-label="進入新聞球瀏覽司法新聞" inert>
             <span class="cover-reticle" aria-hidden="true"></span>
           </a>
         </div>

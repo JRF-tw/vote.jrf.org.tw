@@ -238,6 +238,9 @@ body[data-page="home"] .exhibit-hero-start:active { box-shadow: 0 2px 0 var(--ex
   font-size: clamp(.875rem, 4.6cqw, 1.125rem); line-height: 1.35;
   text-align: left; white-space: normal; overflow-wrap: anywhere;
 }
+@media (prefers-reduced-motion: no-preference) {
+  .sphere-title.tracking { transition: transform 70ms linear; }
+}
 .sphere-picked {
   position: absolute; top: 0; right: 0;
   transform-origin: top right; transform: scale(var(--tile-density, 1)) translate(-4px, 4px);
