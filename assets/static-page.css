@@ -16,8 +16,8 @@
 .static-article p{margin:0 0 1em;overflow-wrap:anywhere}
 .static-event-detail .d-meta{gap:6px 8px;margin-bottom:10px}
 .static-event-detail>section{padding:0}
-.static-event-detail h2{margin:12px 0 4px;line-height:1.4}
-.static-event-detail section p{margin:0}
+.static-event-detail h2{margin:22px 0 4px;line-height:1.4}
+.static-event-detail section p{margin:0;text-indent:2em}
 .static-event-detail section p+p{margin-top:.4em}
 .static-figure{margin:10px 0}
 .static-figure img{display:block;width:100%;height:auto;border-radius:12px;background:var(--surface-2)}
@@ -34,6 +34,10 @@
 .static-event-meta{display:block;font-size:14px;color:var(--muted);margin:4px 0}
 .static-event-summary p{margin:0;font-size:15px}
 .static-event-summary p+p{margin-top:.75em}
+@media (min-width:800px){
+  .static-article:has(>.static-event-list){max-width:54em}
+  .static-event-list li{grid-template-columns:12.4em minmax(0,1fr)}
+}
 @media (max-width:600px){
   .static-page .brand-wordmark small{display:none}
   .static-article h2{font-size:20px}

@@ -10,6 +10,7 @@ body[data-page="home"] .topbar {
   position: fixed; inset: env(safe-area-inset-top, 0px) 0 auto; background: transparent;
   pointer-events: none;
 }
+body[data-page="home"] .exhibit-stage > .topbar { z-index: 1; }
 body[data-page="home"] .topbar.exhibit-header-solid { background: var(--bg); }
 body[data-page="home"] .topbar .wrap {
   border-bottom-color: var(--ex-wire); pointer-events: none;
@@ -195,7 +196,7 @@ body[data-page="home"] .topbar .brand-title { display: block; }
 }
 
 .exhibit-flow .exhibition {
-  position: absolute; inset: 0; padding: 0; z-index: 2;
+  position: absolute; inset: 0; padding: 0;
   background: none; border: 0; pointer-events: none;
 }
 .exhibit-flow .exhibition > .wrap {
@@ -241,9 +242,16 @@ body[data-page="home"] .topbar .brand-title { display: block; }
   position: absolute; inset: calc(clamp(83px, 12svh, 123px) + 82px) 0 clamp(16px, 3svh, 28px);
   overflow: auto; padding: 12px 6px; scrollbar-width: thin; scrollbar-gutter: stable;
 }
-.exhibit-flow .exhibit-live :is(.exhibit-gallery, .sphere-area, .exhibit-view, .exhibit-filter, .exhibit-folder, .exhibit-months, .exhibit-topics) {
+.exhibit-flow .exhibit-live :is(.exhibit-gallery, .exhibit-view, .exhibit-filter, .exhibit-folder, .exhibit-months, .exhibit-topics) {
   pointer-events: auto;
 }
+/* The transparent part of the sphere must not block header links. */
+.exhibit-stage .sphere-area { z-index: 2; pointer-events: none; }
+.exhibit-live:is(.sphere-pinned, .exhibit-static) .sphere-area::before {
+  content: ""; position: absolute; inset: calc(var(--ex-header-height) + env(safe-area-inset-top, 0px)) 0 0;
+  pointer-events: auto;
+}
+.exhibit-live .sphere-position:not(.filtered) { pointer-events: auto; }
 .exhibit-flow .exhibit-live .sphere-area { touch-action: pan-y; cursor: grab; }
 .exhibit-flow .exhibit-live .sphere-area.dragging { cursor: grabbing; }
 .exhibit-flow .exhibit-journey:not(.exhibit-live) .sphere-position { opacity: var(--depth, 0); transition: none; }
@@ -255,7 +263,7 @@ body[data-page="home"] .topbar .brand-title { display: block; }
 .exhibit-static .exhibit-hero-grid { grid-template-columns: 1fr; padding-block: 24px; }
 .exhibit-static :is(.exhibit-cover,.exhibit-depth) { display: none; }
 .exhibit-static .exhibition { border: 0; background: none; }
-.exhibit-static .exhibit-gallery { border: 0; overflow: clip; }
+.exhibit-static .exhibit-gallery { border: 0; overflow: clip; isolation: auto; }
 
 @media (min-width: 701px) and (min-height: 491px), (min-width: 701px) and (pointer: fine) {
   .exhibit-flow .exhibit-gallery {

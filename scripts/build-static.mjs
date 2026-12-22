@@ -112,9 +112,9 @@ function eventBody(e, { tagsHTML, timelineHTML }) {
   return `<article class="wrap static-article static-event-detail">
 <div class="d-meta"><span class="static-event-no">${pad(e.code)}</span>${tagsHTML(e)}<span>${dateOf(e)}</span></div>
 <h1 class="page-title">${esc(e.title)}</h1>
-<section><h2>摘要</h2>${paras(e.summary)}</section>
+<section><h2 class="d-sec">摘要</h2>${paras(e.summary)}</section>
 ${image}
-${e.full ? `<section><h2>事件回顧</h2>${paras(e.full)}</section>` : ""}
+${e.full ? `<section><h2 class="d-sec">事件回顧</h2>${paras(e.full)}</section>` : ""}
 <section><h2 class="d-sec">相關新聞時間軸</h2>${timelineHTML(e)}</section>
 ${ctaInteractive}
 </article>`;
@@ -292,24 +292,16 @@ ${Object.entries(surveys).map(([route, { page: s }]) => `- [${s.title}（${s.sub
 const pages = buildPages();
 const files = new Map([...pages, ["sitemap.xml", sitemap(pages)], ["llms.txt", llmsTxt()]]);
 
-// GitHub Pages 沒有伺服器端轉址，保留舊連結，但不列入網站地圖。
-function redirect(target) {
-  return `<!doctype html>
-<html lang="zh-Hant-TW">
-<head>
-<meta charset="utf-8">
-<meta http-equiv="refresh" content="0; url=${target}">
-<link rel="canonical" href="${SITE}${target}">
-<title>前往年度司法大事紀</title>
-</head>
-<body><a href="${target}">前往年度司法大事紀新網址</a></body>
-</html>
-`;
+// GitHub Pages 無伺服器端轉址。舊網址直接輸出同一份內容，只更新網址列，不重新載入。
+function legacyPage(target) {
+  const html = pages.get(`${target.slice(1)}index.html`);
+  const updateUrl = `<script>history.replaceState(history.state, "", "${target}" + location.search + location.hash);</script>`;
+  return html.replace("</head>", () => `${updateUrl}\n</head>`);
 }
 for (const { year, path, events } of archive) {
-  files.set(`${year}/index.html`, redirect(path));
+  files.set(`${year}/index.html`, legacyPage(path));
   for (const event of events) {
-    files.set(`${year}/events/${pad(event.code)}/index.html`, redirect(eventPath(year, event.code)));
+    files.set(`${year}/events/${pad(event.code)}/index.html`, legacyPage(eventPath(year, event.code)));
   }
 }
 

@@ -41,19 +41,22 @@ test('no tracking parameters are left in outbound links', () => {
   for (const file of ['data/events.js', 'events/2026/index.html']) assert.doesNotMatch(read(file), /utm_source=/, file);
 });
 
-test('legacy event links redirect to the indexed event URLs', async () => {
+test('legacy event URLs serve the full page without an intermediate redirect', async () => {
   const { data } = await import('../data/events.js');
   const sitemap = read('sitemap.xml');
   const index = read('events/2026/index.html');
-  const checkRedirect = (from, to) => {
-    assert.ok(read(from + 'index.html').includes(`http-equiv="refresh" content="0; url=/${to}"`));
+  const checkLegacyPage = (from, to) => {
+    const legacy = read(from + 'index.html');
+    assert.doesNotMatch(legacy, /http-equiv="refresh"/i);
+    assert.ok(legacy.includes(`history.replaceState(history.state, "", "/${to}" + location.search + location.hash)`));
+    assert.equal(legacy.split('<body')[1], read(to + 'index.html').split('<body')[1]);
     assert.ok(sitemap.includes(`<loc>https://vote.jrf.org.tw/${to}</loc>`));
     assert.ok(!sitemap.includes(`<loc>https://vote.jrf.org.tw/${from}</loc>`));
   };
-  checkRedirect('2026/', 'events/2026/');
+  checkLegacyPage('2026/', 'events/2026/');
   for (const event of data[2026].events) {
     const code = event.code.padStart(2, '0');
-    checkRedirect(`2026/events/${code}/`, `events/2026/${code}/`);
+    checkLegacyPage(`2026/events/${code}/`, `events/2026/${code}/`);
     assert.ok(index.includes(`href="/events/2026/${code}/"><span class="static-event-no">${code}</span>`));
   }
 });

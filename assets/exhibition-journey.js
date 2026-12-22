@@ -16,6 +16,9 @@ function mount(root, sphere, changeReady) {
   const intro = root.querySelector(".exhibit-intro");
   const introHeading = root.querySelector("#exhibit-callout");
   const topbar = document.querySelector(".topbar");
+  // The sticky stage is a stacking context. Put the fixed header inside it
+  // so photos can pass over the header without raising the stage background.
+  stage.prepend(topbar);
   const area = root.querySelector(".sphere-area");
   const controls = [...root.querySelectorAll(".exhibit-view, .exhibit-filter, .sphere-area, .exhibit-months, .exhibit-topics, .exhibit-folder")];
   const settings = matchMedia("(prefers-reduced-motion: reduce)");
@@ -130,6 +133,7 @@ function mount(root, sphere, changeReady) {
     cancelTransition();
     scene = target;
     beyondStage = false;
+    world.classList.toggle("sphere-pinned", scene === 2);
     // Native fragment positioning can follow our own scroll on page load.
     lastNativeScroll = performance.now();
     scrollTo(sceneTop(scene));
@@ -170,6 +174,7 @@ function mount(root, sphere, changeReady) {
     const from = window.scrollY;
     const distance = (returning ? sceneTop(2) : nextSectionTop()) - from;
     const start = performance.now();
+    world.classList.remove("sphere-pinned");
     crossingStage = true;
     function step(now) {
       const elapsed = clamp((now - start) / 550);
@@ -200,6 +205,7 @@ function mount(root, sphere, changeReady) {
         return;
       }
       previousTop = top;
+      world.classList.remove("sphere-pinned");
       beyondStage = true;
       paint(exitProgress(top));
       return;
@@ -304,6 +310,7 @@ function mount(root, sphere, changeReady) {
     scene = 0;
     beyondStage = false;
     const staticView = settings.matches || !window.ScrollCraft;
+    world.classList.remove("sphere-pinned");
     world.classList.toggle("exhibit-static", staticView);
     root.classList.toggle("exhibit-flow", !staticView);
     topbar.classList.toggle("exhibit-header-reveal", !staticView);
@@ -378,6 +385,7 @@ function mount(root, sphere, changeReady) {
     if (!engine) return scrollTo(top);
     if (top > sceneTop(2) + 2) {
       settle(2);
+      world.classList.remove("sphere-pinned");
       beyondStage = true;
       scrollTo(top);
       previousTop = window.scrollY;
@@ -401,6 +409,7 @@ function mount(root, sphere, changeReady) {
       headerBackground?.disconnect();
       cancelTransition();
       engine?.destroy();
+      root.before(topbar);
       root.classList.remove("exhibit-flow");
       topbar.classList.remove("exhibit-header-reveal", "exhibit-header-solid");
       topbar.inert = false;
