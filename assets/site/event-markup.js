@@ -11,6 +11,12 @@ export function createEventMarkup(devPreview, mediaColors, { tagsOf, tagClass })
 
   /* 段落：依換行分段，每段首行縮排兩字 */
   const paras = t => String(t || "").split(/\n+/).filter(s => s.trim()).map(s => `<p>${esc(s.trim())}</p>`).join("");
+  const fullHTML = (event, heading = "h4") => event.full.split(/\n+/).filter(s => s.trim()).map(line => {
+    const text = line.trim();
+    return event.fullHeadings?.includes(text)
+      ? `<${heading} class="event-subheading">${esc(text)}</${heading}>`
+      : `<p>${esc(text)}</p>`;
+  }).join(heading === "h3" ? "\n" : "");
   /* 圖片比例：未設定時沿用 3:2；比例名稱採白名單，避免直接把資料當 CSS 注入。 */
   const IMAGE_RATIOS = { "original": "ratio-original", "3:2": "ratio-3-2", "2:3": "ratio-2-3", "4:5": "ratio-4-5", "5:4": "ratio-5-4", "9:16": "ratio-9-16" };
   const imageRatio = e => Object.prototype.hasOwnProperty.call(IMAGE_RATIOS, e.imageRatio) ? e.imageRatio : "3:2";
@@ -29,10 +35,24 @@ export function createEventMarkup(devPreview, mediaColors, { tagsOf, tagClass })
     return `<p class="pic-source">${url ? `<a class="source-tag" href="${esc(safeUrl(url))}" target="_blank" rel="noopener">圖片來源：${label}</a>` : `<span class="source-tag">圖片來源：${label}</span>`}</p>`;
   };
   const mediaStyle = m => { const c = mediaColors[m] || ["#ECEEF2", "#4A5168"]; return `background:${c[0]};color:${c[1]}`; };
-  const timelineHTML = event => `<ol class="tl">${[...event.news].sort((x, y) => x.date.localeCompare(y.date)).map(n => `
-        <li class="${n.key ? "key" : ""}"><${n.url ? `a href="${esc(safeUrl(n.url))}" target="_blank" rel="noopener"` : `div class="nolink"`}>
-          <time class="when" datetime="${esc(n.date.replaceAll("/", "-"))}">${fmtD(n.date)}</time>
-          <span class="h">${esc(n.title)}</span><span class="media" style="${mediaStyle(n.media)}">${esc(n.media)}</span>
-        </${n.url ? "a" : "div"}></li>`).join("")}</ol>`;
-  return { tagsHTML, timelineHTML, paras, picHTML, hasPic, imgBtn, picCredit, mediaStyle };
+  const newsCard = n => `
+          <li class="${n.key ? "key" : ""}"><${n.url ? `a href="${esc(safeUrl(n.url))}" target="_blank" rel="noopener"` : `div class="nolink"`}>
+            <span class="h">${esc(n.title)}</span><span class="media" style="${mediaStyle(n.media)}">${esc(n.media)}</span>
+          </${n.url ? "a" : "div"}></li>`;
+  const timelineHTML = event => {
+    const days = new Map();
+    for (const news of event.news) {
+      if (!days.has(news.date)) days.set(news.date, []);
+      days.get(news.date).push(news);
+    }
+    return `<ol class="tl">${[...days.keys()].sort().map(date => {
+      const items = days.get(date);
+      return `
+        <li class="tl-day${items.some(n => n.key) ? " key-day" : ""}">
+          <time class="when" datetime="${esc(date.replaceAll("/", "-"))}">${fmtD(date)}</time>
+          <ul class="tl-cards">${items.map(newsCard).join("")}</ul>
+        </li>`;
+    }).join("")}</ol>`;
+  };
+  return { tagsHTML, timelineHTML, fullHTML, paras, picHTML, hasPic, imgBtn, picCredit, mediaStyle };
 }

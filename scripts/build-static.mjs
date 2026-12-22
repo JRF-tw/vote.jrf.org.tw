@@ -29,6 +29,13 @@ const ORG = {
 };
 const esc = text => String(text ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const paras = text => String(text || "").split("\n").filter(Boolean).map(p => `<p>${esc(p)}</p>`).join("\n");
+const metaDescription = text => {
+  const paragraph = String(text || "").split(/\n+/).map(part => part.trim()).find(Boolean) || "";
+  if (paragraph.length <= 160) return paragraph;
+  const excerpt = paragraph.slice(0, 160);
+  const boundary = Math.max(...["。", "！", "？", ".", "!", "?"].map(mark => excerpt.lastIndexOf(mark)));
+  return boundary >= 80 ? excerpt.slice(0, boundary + 1) : `${excerpt.slice(0, 159).trimEnd()}…`;
+};
 const pad = code => String(code).padStart(2, "0");
 const archive = Object.keys(data).filter(year => /^\d{4}$/.test(year) && data[year].events?.length)
   .sort((a, b) => b - a).map(year => ({
@@ -39,17 +46,35 @@ const eventPath = (year, code) => `/events/${year}/${pad(code)}/`;
 const jsonLd = obj => `<script type="application/ld+json">${JSON.stringify(obj).replace(/</g, "\\u003c")}</script>`;
 
 /* 民調頁的 render() 會產生 href="#route" data-go="route" 的站內連結，靜態頁改成真實網址 */
-const staticRoutes = { polls: "/polls/", about: "/about/", ...Object.fromEntries(Object.keys(surveys).map(r => [r, `/${r}/`])) };
+const staticRoutes = { polls: "/polls/", about: "/about/", ...Object.fromEntries(Object.keys(surveys).map(route => [route, `/polls/${route.replace(/-survey$/, "")}/`])) };
 const relink = html => html.replace(/href="#([\w-]+)"(\s+data-go="[\w-]+")?/g, (m, route) =>
   `href="${staticRoutes[route] || `/#${route}`}"`);
 
-function page({ path, title, description, body, ld = [], breadcrumb = [], survey = "" }) {
+function page({
+  path, title, description, body, ld = [], breadcrumb = [], survey = "",
+  ogType = "website",
+  socialImage = `${SITE}/images/og-image.jpg`,
+  socialImageAlt = config.siteName,
+  socialImageWidth = 1600,
+  socialImageHeight = 900
+}) {
   const url = SITE + path;
+  const imageType = socialImage.toLowerCase().endsWith(".png") ? "image/png" : "image/jpeg";
   const crumbs = [[config.siteName, "/"], ...breadcrumb];
   const breadcrumbLd = {
     "@context": "https://schema.org",
     "@type": "BreadcrumbList",
     itemListElement: crumbs.map(([name, p], i) => ({ "@type": "ListItem", position: i + 1, name, item: SITE + p }))
+  };
+  const webPageLd = {
+    "@context": "https://schema.org",
+    "@type": "WebPage",
+    "@id": `${url}#webpage`,
+    url,
+    name: title,
+    description,
+    inLanguage: "zh-Hant-TW",
+    isPartOf: { "@id": `${SITE}/#website` }
   };
   return `<!DOCTYPE html>
 <html lang="zh-Hant-TW">
@@ -59,16 +84,23 @@ function page({ path, title, description, body, ld = [], breadcrumb = [], survey
 <title>${esc(title)}</title>
 <meta name="description" content="${esc(description)}">
 <link rel="canonical" href="${url}">
-<meta property="og:type" content="article">
+<meta name="robots" content="max-image-preview:large">
+<meta property="og:type" content="${ogType}">
 <meta property="og:site_name" content="${esc(config.siteName)}">
 <meta property="og:locale" content="zh_TW">
 <meta property="og:title" content="${esc(title)}">
 <meta property="og:description" content="${esc(description)}">
 <meta property="og:url" content="${url}">
-<meta property="og:image" content="${SITE}/images/og-image.jpg">
-<meta property="og:image:width" content="1600">
-<meta property="og:image:height" content="900">
+<meta property="og:image" content="${esc(socialImage)}">
+<meta property="og:image:type" content="${imageType}">
+${socialImageWidth ? `<meta property="og:image:width" content="${socialImageWidth}">` : ""}
+${socialImageHeight ? `<meta property="og:image:height" content="${socialImageHeight}">` : ""}
+<meta property="og:image:alt" content="${esc(socialImageAlt)}">
 <meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="${esc(title)}">
+<meta name="twitter:description" content="${esc(description)}">
+<meta name="twitter:image" content="${esc(socialImage)}">
+<meta name="twitter:image:alt" content="${esc(socialImageAlt)}">
 <meta name="theme-color" content="#fcfcfa">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <link rel="icon" href="/images/vote.svg" type="image/svg+xml">
@@ -76,7 +108,7 @@ function page({ path, title, description, body, ld = [], breadcrumb = [], survey
 <script src="/assets/theme.js"></script>
 <link rel="stylesheet" href="/assets/style.css">
 <link rel="stylesheet" href="/assets/static-page.css">
-${[breadcrumbLd, ...ld].map(jsonLd).join("\n")}
+${[webPageLd, breadcrumbLd, ...ld].map(jsonLd).join("\n")}
 </head>
 <body class="static-page"${survey ? ` data-survey="${survey}"` : ""}>
 <a class="site-skip" href="#main">跳到主要內容</a>
@@ -100,10 +132,10 @@ ${survey ? `<script type="module" src="/assets/static-survey.js"></script>\n` : 
 `;
 }
 
-const ctaInteractive = `<p class="static-cta"><a class="btn btn-primary" href="/">票選年度司法大事</a></p>`;
+const ctaInteractive = `<p class="static-cta"><a class="btn btn-primary" href="/#vote">票選年度司法大事</a></p>`;
 const presumption = `<p class="static-note">尚未判決確定的案件，被告依法推定無罪；列入大事紀不代表民間司改會認定任何人有罪。事件內容依公開的新聞報導、判決與官方資料整理，反映整理當時的資訊。</p>`;
 
-function eventBody(e, { tagsHTML, timelineHTML }) {
+function eventBody(e, { tagsHTML, timelineHTML, fullHTML }) {
   const credit = Array.isArray(e.imageSource) && e.imageSource[0]
     ? `<figcaption>圖片來源：${e.imageSource[1] ? `<a href="${esc(e.imageSource[1])}" target="_blank" rel="noopener">${esc(e.imageSource[0])}</a>` : esc(e.imageSource[0])}</figcaption>` : "";
   const image = e.image ? `<figure class="static-figure"><img src="/${esc(e.image)}" alt="${esc(e.title)}" loading="lazy" decoding="async"${e.imageWidth ? ` width="${e.imageWidth}" height="${e.imageHeight}"` : ""}>${credit}</figure>` : "";
@@ -112,7 +144,7 @@ function eventBody(e, { tagsHTML, timelineHTML }) {
 <h1 class="page-title">${esc(e.title)}</h1>
 <section><h2 class="d-sec">摘要</h2>${paras(e.summary)}</section>
 ${image}
-${e.full ? `<section><h2 class="d-sec">事件回顧</h2>${paras(e.full)}</section>` : ""}
+${e.full ? `<section><h2 class="d-sec">事件回顧</h2>${fullHTML(e, "h3")}</section>` : ""}
 <section><h2 class="d-sec">相關新聞時間軸</h2>${timelineHTML(e)}</section>
 ${ctaInteractive}
 </article>`;
@@ -161,9 +193,14 @@ function addYearPages(out, { year, path: eventsPath, events }) {
     out.set(`${eventPath(year, e.code).slice(1)}index.html`, page({
       path: eventPath(year, e.code),
       title: `${e.title}｜${year}年度司法大事紀｜民間司改會`,
-      description: e.summary.replace(/\n/g, "").slice(0, 120),
+      description: metaDescription(e.summary),
       breadcrumb: [archiveCrumb, [`${year} 年度司法大事`, eventsPath], [`第 ${pad(e.code)} 號`, eventPath(year, e.code)]],
       body: eventBody(e, eventMarkup),
+      ogType: "article",
+      socialImage: e.image ? `${SITE}/${e.image}` : `${SITE}/images/og-image.jpg`,
+      socialImageAlt: e.title,
+      socialImageWidth: e.imageWidth || null,
+      socialImageHeight: e.imageHeight || null,
       ld: [{
         "@context": "https://schema.org",
         "@type": "Article",
@@ -175,7 +212,9 @@ function addYearPages(out, { year, path: eventsPath, events }) {
         url: SITE + eventPath(year, e.code),
         author: ORG,
         publisher: ORG,
-        isPartOf: { "@type": "WebSite", name: config.siteName, url: SITE + "/" },
+        mainEntityOfPage: { "@id": `${SITE}${eventPath(year, e.code)}#webpage` },
+        image: e.image ? `${SITE}/${e.image}` : undefined,
+        isPartOf: { "@id": `${SITE}/#website` },
         citation: e.news.filter(n => n.url).map(n => ({ "@type": "CreativeWork", name: n.title, url: n.url, publisher: n.media }))
       }]
     }));
@@ -217,11 +256,12 @@ ${archive.map(({ year, path, events }) => `<section class="archive-year">
 
   for (const [route, { page: survey, description }] of Object.entries(surveys)) {
     const meta = surveyMeta[route];
-    out.set(`${route}/index.html`, page({
-      path: `/${route}/`,
+    const path = staticRoutes[route];
+    out.set(`${path.slice(1)}index.html`, page({
+      path,
       title: `${survey.title}｜司法民調觀測站｜民間司改會`,
       description: `${survey.subtitle.replace("｜", "，")}。${description}民間司改會整理歷年數據與原始出處。`,
-      breadcrumb: [["司法民調觀測站", "/polls/"], [survey.title, `/${route}/`]],
+      breadcrumb: [["司法民調觀測站", "/polls/"], [survey.title, path]],
       body: relink(survey.render()),
       survey: route,
       ld: [{
@@ -230,7 +270,7 @@ ${archive.map(({ year, path, events }) => `<section class="archive-year">
         name: survey.title,
         description: `${survey.subtitle}。${description}`,
         inLanguage: "zh-Hant-TW",
-        url: `${SITE}/${route}/`,
+        url: SITE + path,
         creator: meta.creator,
         publisher: ORG,
         temporalCoverage: meta.temporal,
@@ -252,11 +292,10 @@ ${archive.map(({ year, path, events }) => `<section class="archive-year">
 }
 
 function sitemap(pages) {
-  const today = process.env.SITEMAP_LASTMOD || "2026-12-21";
   const urls = ["/", ...[...pages.keys()].map(f => "/" + f.replace(/index\.html$/, ""))];
   return `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-${urls.map(u => `  <url><loc>${SITE}${u}</loc><lastmod>${today}</lastmod></url>`).join("\n")}
+${urls.map(u => `  <url><loc>${SITE}${u}</loc></url>`).join("\n")}
 </urlset>
 `;
 }
@@ -278,7 +317,7 @@ ${events.map(e => `- [${pad(e.code)} ${e.title}](${SITE}${eventPath(year, e.code
 ## 司法民調
 
 - [司法民調觀測站](${SITE}/polls/)
-${Object.entries(surveys).map(([route, { page: s }]) => `- [${s.title}（${s.subtitle}）](${SITE}/${route}/)`).join("\n")}
+${Object.entries(surveys).map(([route, { page: s }]) => `- [${s.title}（${s.subtitle}）](${SITE}${staticRoutes[route]})`).join("\n")}
 
 ## 其他
 
@@ -289,19 +328,6 @@ ${Object.entries(surveys).map(([route, { page: s }]) => `- [${s.title}（${s.sub
 
 const pages = buildPages();
 const files = new Map([...pages, ["sitemap.xml", sitemap(pages)], ["llms.txt", llmsTxt()]]);
-
-// GitHub Pages 無伺服器端轉址。舊網址直接輸出同一份內容，只更新網址列，不重新載入。
-function legacyPage(target) {
-  const html = pages.get(`${target.slice(1)}index.html`);
-  const updateUrl = `<script>history.replaceState(history.state, "", "${target}" + location.search + location.hash);</script>`;
-  return html.replace("</head>", () => `${updateUrl}\n</head>`);
-}
-for (const { year, path, events } of archive) {
-  files.set(`${year}/index.html`, legacyPage(path));
-  for (const event of events) {
-    files.set(`${year}/events/${pad(event.code)}/index.html`, legacyPage(eventPath(year, event.code)));
-  }
-}
 
 if (process.argv.includes("--check")) {
   const stale = [];

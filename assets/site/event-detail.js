@@ -28,11 +28,11 @@ export function createEventDetail({ data, yearData, devPreview, ballot, eventMar
       </div>${meta}
       ${hasPic(event) ? `<div class="d-pic">${picHTML(event, true)}${picCredit(event)}</div>` : ""}
       <h3 class="d-sec">事件回顧</h3>
-      <div class="full">${event.full ? paras(event.full) : paras(event.summary) + (devPreview ? `<p class="draft-note" style="text-indent:0">詳細版撰寫中，目前先顯示簡短版。</p>` : "")}</div>
+      <div class="full">${event.full ? eventMarkup.fullHTML(event) : paras(event.summary) + (devPreview ? `<p class="draft-note" style="text-indent:0">詳細版撰寫中，目前先顯示簡短版。</p>` : "")}</div>
       <h3 class="d-sec">相關事件時間軸</h3>
       ${timelineHTML(event)}
       <div class="dlg-actions" style="margin-top:24px">
-        <button class="btn btn-ghost" id="dlgBack">${fromFolder ? "返回資料夾" : "關閉"}</button>
+        <button class="btn btn-ghost" id="dlgBack">${fromFolder ? "返回清單" : "關閉"}</button>
       </div>`);
     $("#dlgBack").onclick = fromFolder ? openFolder : () => $("#dlg").close();
     $("#dlgDetailClose").onclick = () => $("#dlg").close();

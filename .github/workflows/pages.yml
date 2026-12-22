@@ -38,7 +38,7 @@ jobs:
           # 程式、資料、圖片
           cp -r assets data images _site/
           # scripts/build-static.mjs 產生的靜態頁（新增年度或頁面時要一併加進來）
-          cp -r events 2026 polls about ccu-survey judicial-yuan-survey tadels-survey _site/
+          cp -r events polls about _site/
           find _site -name '.DS_Store' -delete
           echo "上線檔案數：$(find _site -type f | wc -l)"
       - uses: actions/upload-pages-artifact@v3

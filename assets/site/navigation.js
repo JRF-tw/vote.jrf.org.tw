@@ -28,9 +28,8 @@ export function createSite({ config, data, media, tags, now }) {
   let exhibit, exhibitState, tour;
 
   const results = createResults(config, yearData, catalog, selection, () => exhibit?.refreshLayout());
-  const { confirmList } = createSubmission({
-    config, ballot, byCode, eventNumbers,
-    onBack: () => exhibit ? openFolder() : $("#dlg").close(),
+  const submission = createSubmission({
+    config, ballot,
     onSent() {
       if (!exhibit) return go("result");
       exhibit.refresh(selection.picks, selection.sent, ballot.editable);
@@ -38,7 +37,7 @@ export function createSite({ config, data, media, tags, now }) {
       results.scrollToResult();
     }
   });
-  const openFolder = createFolder(ballot, byCode, eventNumbers, confirmList, results.scrollToResult);
+  const openFolder = createFolder(ballot, byCode, eventNumbers, submission, results.scrollToResult);
   const detail = createEventDetail({
     data, yearData, devPreview: config.devPreview, ballot, eventMarkup,
     openFolder, getExhibit: () => exhibit, eventNumbers
@@ -170,7 +169,7 @@ export function createSite({ config, data, media, tags, now }) {
       const next = buttons[buttons.indexOf(r) + 1] || buttons[buttons.indexOf(r) - 1];
       togglePick(r.dataset.folderRemove);
       openFolder();
-      $("#dlgInner").querySelector(next ? `[data-folder-remove="${next.dataset.folderRemove}"]` : "#folderSubmit")?.focus();
+      $("#dlgInner").querySelector(next ? `[data-folder-remove="${next.dataset.folderRemove}"]` : "#folderClose")?.focus();
       return;
     }
     const dt = ev.target.closest("[data-detail-tag]");
@@ -231,7 +230,7 @@ export function createSite({ config, data, media, tags, now }) {
     });
     $("#dlg").addEventListener("close", detail.onClose);
     $("#dlg").addEventListener("close", () => tour?.check());
-    $("#submitBtn").onclick = confirmList;
+    $("#submitBtn").onclick = openFolder;
     document.addEventListener("click", navigateOnClick);
     document.addEventListener("click", handleAction);
     const codes = new Map(events.map(event => [eventNumbers.get(event.code), event.code]));

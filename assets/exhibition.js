@@ -4,7 +4,7 @@ import { mount as mountSphere } from "./photo-sphere.js";
 import { mount as mountJourney } from "./exhibition-journey.js";
 import { fmtD } from "./site/event-dates.js";
 
-const thumb = event => event.image?.replace(/(images\/\d+\/)(\d+)(\.png)$/i, "$1thumbs/$2.jpg");
+const thumb = event => event.imageThumbnail || event.image?.replace(/(images\/\d+\/)(\d+)(\.png)$/i, "$1thumbs/$2.jpg");
 const folderLabel = "我的票選清單";
 const folderIcon = '<svg viewBox="0 0 48 42" fill="none" aria-hidden="true"><path class="folder-back" d="M3 12V5h16l6 6h20v7H3Z"/><path class="folder-front" d="M3 15h42v23H3z"/><path d="M8 23h14" stroke="currentColor" stroke-width="2"/></svg>';
 const arrow = '<span aria-hidden="true">↗</span>';
@@ -116,7 +116,7 @@ function markup({ events, tags, year, announce, pickRange, esc, firstKey, monthL
           <div class="exhibit-topics" id="exhibit-topics" hidden>
             <div class="exhibit-topic-wall" data-topic-wall>
               <div class="exhibit-topics-head"><h3>依主題回顧</h3><p>依事件標籤探索今年的司法大事；同一事件可以有多個標籤。</p></div>
-              <div class="exhibit-topic-cards">
+              <div class="exhibit-topic-cards" data-nosnippet>
                 ${tags.map(tag => `<button type="button" class="exhibit-topic-card ${esc(tagClass(tag))}" data-topic-card="${esc(tag)}" aria-pressed="false"><span class="exhibit-topic-name">${esc(tag)}</span><span class="exhibit-topic-count">${topicEntries.get(tag).length} 件事件</span></button>`).join("")}
               </div>
             </div>

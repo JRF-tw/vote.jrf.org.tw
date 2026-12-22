@@ -138,6 +138,7 @@ test('active-year events have valid unique codes, used tags, local images and ne
       assert.equal(image.readUInt32BE(16), event.imageWidth, `${event.image} width`);
       assert.equal(image.readUInt32BE(20), event.imageHeight, `${event.image} height`);
     }
+    if (event.imageThumbnail) assert.ok(fs.existsSync(path.join(root, event.imageThumbnail)), `${event.imageThumbnail} thumbnail`);
     assert.ok(event.news.length > 0);
     for (const news of event.news) {
       assertDate(news.date);
@@ -239,10 +240,17 @@ test('details render current titles, full paragraphs and primary-news emphasis w
     }
     assert.ok(html.includes(escape(event.title)));
     for (const paragraph of (event.full || event.summary).split(/\n+/).filter(text => text.trim())) {
-      assert.ok(html.includes(`<p>${escape(paragraph.trim())}</p>`));
+      const text = paragraph.trim();
+      assert.ok(html.includes(event.fullHeadings?.includes(text)
+        ? `<h4 class="event-subheading">${escape(text)}</h4>`
+        : `<p>${escape(text)}</p>`));
     }
     assert.match(html, /<h3 class="d-sec">相關事件時間軸<\/h3>/);
     assert.ok(!html.includes('keytag'));
+    const dates = [...new Set(event.news.map(n => n.date.replaceAll('/', '-')))].sort();
+    assert.deepEqual([...html.matchAll(/<time class="when" datetime="([^"]+)"/g)].map(m => m[1]), dates);
+    assert.equal((html.match(/<li class="tl-day/g) || []).length, dates.length);
+    assert.equal((html.match(/<span class="h">/g) || []).length, event.news.length);
     assert.equal((html.match(/<li class="key">/g) || []).length, event.news.filter(news => news.key).length);
     assert.equal((html.match(/class="tag /g) || []).length, event.tags.length);
   }
@@ -291,6 +299,16 @@ test('the folder button opens a saved pick with its exhibition thumbnail', () =>
   assert.equal(element('#dlg').open, true);
   assert.ok(folder.includes(`src="${thumbnailPath}"`));
   assert.ok(folder.includes(`data-folder-remove="${event.code}"`));
+});
+
+test('saved picks use an event-specific thumbnail when supplied', () => {
+  const { start, click, test: app, element, events } = setup({}, { hash: '#review' });
+  const event = events.find(event => event.imageThumbnail);
+  app.togglePick(event.code);
+  start();
+  click('[data-exhibit-folder]');
+
+  assert.ok(element('#dlgInner').innerHTML.includes(`src="${event.imageThumbnail}"`));
 });
 
 test('dialog image credits wait for image decoding and ignore replaced images', async () => {
@@ -349,7 +367,7 @@ test('review tray accepts every pick and enables submission only for one through
   assert.equal(compact.scrollable, true);
   assert.equal(app.st.picks.length, events.length);
   assert.equal((element('#traySlots').innerHTML.match(/data-unpick=/g) || []).length, events.length);
-  assert.match(element('#trayText').innerHTML, /請取消 .*21.* 件再送出/);
+  assert.ok(element('#trayText').innerHTML.includes(`請取消 <span class="tray-number">${events.length - 7}</span> 件再送出`));
   element('#traySlots').clientWidth = 100;
   app.renderTray();
   assert.equal(app.st.picks.length, events.length);
@@ -366,7 +384,8 @@ test('updated topic membership gives filters and event tags matching color famil
     '羈押與防逃': '重大事件與刑事政策',
     '偵查不公開': '重大事件與刑事政策',
     '冤案救援': '重大事件與刑事政策',
-    '新興科技': '司法制度與資源'
+    '新興科技': '司法制度與資源',
+    '審判獨立': '憲政與民主'
   };
   assert.ok(topics.groups.every(group => group.tags.length > 0));
   app.go('review');
@@ -397,7 +416,7 @@ test('two picks with shared tags for one group get that persona regardless of pi
   for (const picks of [['1', '5'], ['1', '21'], ['5', '1']]) {
     const persona = app.personaOf(picks);
     assert.equal(persona.name, '憲政觀察者');
-    assert.equal(persona.text, '你關心憲法法庭、權力分立與民主制度如何運作。');
+    assert.equal(persona.text, '你關心憲法法庭、司法獨立、權力分立與民主制度如何運作。');
     assert.deepEqual(persona.topics, [{ topic: '憲政與民主', score: 2 }]);
   }
 });
@@ -518,6 +537,7 @@ test('topic news and month browsing share cards without a separate review button
   });
   assert.ok(!html.includes('exhibit-topic-news-item'));
   assert.ok(!html.includes('exhibit-topic-news-summary'));
+  assert.match(html, /<div class="exhibit-topic-cards" data-nosnippet>/);
   const sphere = html.slice(html.indexOf('id="exhibit-sphere"'), html.indexOf('id="exhibit-months"'));
   assert.deepEqual([...sphere.matchAll(/<img src="([^"]+)".*?loading="eager" decoding="async"/g)].map(match => match[1]),
     events.map(event => event.image));

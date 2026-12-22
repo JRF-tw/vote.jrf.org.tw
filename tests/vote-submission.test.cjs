@@ -2,15 +2,16 @@ const { before, test } = require('node:test');
 const assert = require('node:assert/strict');
 const { setBrowserGlobals } = require('./browser-globals.cjs');
 
-let createBallot, createSubmission;
+let createBallot, createSubmission, createFolder;
 before(async () => {
+  ({ createFolder } = await import('../assets/site/folder.js'));
   ({ createBallot, createSubmission } = await import('../assets/site/ballot.js'));
 });
 
 const eventCodes = ['1', '2', '3', '4', '5', '6', '7', '8'];
 
 function setup(fetchImpl = async () => ({}), count = 5, entry = "entry.picks", form = {}) {
-  const elements = Object.fromEntries(['#emailSuggestions', '#voterEmail', '#emailError', '#emailFormatToast', '#doSend', '#dlgBack', '#dlg', '#dlgInner', '#toast', '#voteError'].map(id => [id, {
+  const elements = Object.fromEntries(['#emailSuggestions', '#voterEmail', '#emailError', '#emailFormatToast', '#doSend', '#folderClose', '#dlg', '#dlgInner', '#toast', '#voteError'].map(id => [id, {
     isConnected: true, addEventListener() {}, disabled: false, focus() {}, scrollIntoView() {}, close() {}, showModal() { this.open = true; }
   }]));
   elements['#emailSuggestions'].children = ['gmail.com', 'hotmail.com'].map(domain => ({
@@ -34,16 +35,34 @@ function setup(fetchImpl = async () => ({}), count = 5, entry = "entry.picks", f
   });
   const byCode = Object.fromEntries(eventCodes.map(code => [code, { title: `事件 ${code}`, news: [] }]));
   const ballot = createBallot(C, { status: 'open' }, byCode, () => context.now);
-  const { confirmList, sendList } = createSubmission({ config: C, ballot, byCode, onSent: () => { context.page = 'result'; } });
-  Object.assign(context, { sendList, st: ballot.state });
-  confirmList();
+  const submission = createSubmission({ config: C, ballot, onSent: () => { context.page = 'result'; } });
+  const numbers = new Map(eventCodes.map((code, index) => [code, index + 1]));
+  const openFolder = createFolder(ballot, byCode, numbers, submission, () => {});
+  Object.assign(context, { sendList: submission.sendList, st: ballot.state, openFolder });
+  openFolder();
   elements['#voterEmail'].value = ' voter@example.com ';
   elements['#voterEmail'].oninput?.();
   context.dialog = elements['#dlgInner'].innerHTML;
   return { context, elements, requests, messages, saved };
 }
 
-test('confirmation submits trimmed Email and selected codes once', async () => {
+test('folder combines editable picks and submission and retains Email when removing picks', () => {
+  const { context, elements } = setup(undefined, 2);
+  assert.match(context.dialog, /data-folder-remove="2"/);
+  assert.match(context.dialog, /id="voterEmail"/);
+  assert.match(context.dialog, /id="doSend"/);
+  assert.doesNotMatch(context.dialog, /下一步|再確認一次/);
+  context.st.picks.pop();
+  elements['#voterEmail'].value = '';
+  context.openFolder();
+  assert.equal(elements['#voterEmail'].value, ' voter@example.com ');
+  assert.equal(elements['#doSend'].disabled, false);
+  context.st.picks.pop();
+  context.openFolder();
+  assert.doesNotMatch(elements['#dlgInner'].innerHTML, /voterEmail|doSend/);
+});
+
+test('folder submits trimmed Email and selected codes once', async () => {
   for (const count of [1, 7]) {
     const { context, requests, saved } = setup(undefined, count);
     assert.match(context.dialog, /請填寫您的 Email/);
@@ -115,15 +134,17 @@ test('empty or whitespace-only Email disables submission and makes no request', 
 });
 
 test('basic Email format rejects missing parts, spaces, and repeated @ without sending', async () => {
-  for (const email of ['test', 'name@', '@example.com', 'name@example', 'name example@test.com', 'name@@example.com']) {
+  for (const email of ['test', 'name@', '@example.com', 'name@example', 'name example@test.com', 'name@@example.com', 'user@example..com', 'user@.example.com', 'user@example.com.']) {
     const { context, elements, requests, messages } = setup();
     elements['#voterEmail'].value = email;
+    elements['#voterEmail'].oninput();
+    assert.equal(elements['#doSend'].disabled, true, email);
     await context.sendList();
     assert.equal(requests.length, 0, email);
     assert.equal(context.st.sent, false);
     assert.deepEqual(messages.at(-1), { id: '#emailFormatToast', text: elements['#emailError'].textContent });
     assert.match(messages.at(-1).text, /Email 格式/);
-    assert.equal(elements['#doSend'].disabled, false);
+    assert.equal(elements['#doSend'].disabled, true);
   }
 });
 
@@ -136,12 +157,14 @@ test('Email suggestions appear before typing, highlight matches and complete the
   input.setSelectionRange = (start, end) => assert.deepEqual([start, end], [0, 0]);
   suggestions.onclick({ target: { dataset: { domain: 'gmail.com' } } });
   assert.equal(input.value, '@gmail.com');
+  assert.equal(elements['#doSend'].disabled, true);
   input.value = 'user+vote@Ho';
   input.oninput();
   assert.equal(suggestions.children[0].classList['is-match'], false);
   assert.equal(suggestions.children[1].classList['is-match'], true);
   suggestions.onclick({ target: { dataset: { domain: 'hotmail.com' } } });
   assert.equal(input.value, 'user+vote@hotmail.com');
+  assert.equal(elements['#doSend'].disabled, false);
   assert.equal(requests.length, 0);
   input.value = 'user@custom.tw';
   input.oninput();
@@ -152,10 +175,10 @@ test('Email suggestions appear before typing, highlight matches and complete the
 test('public form uses two-digit options and the current required Email field', async () => {
   const { config } = await import('../assets/config.js');
   const { context, requests } = setup(undefined, 7, undefined, config.googleForm);
-  context.st.picks = ['1', '2', '3', '4', '9', '10', '28'];
+  context.st.picks = ['1', '2', '3', '4', '9', '28', '29'];
   await context.sendList();
   const body = requests[0][1].body;
-  assert.deepEqual(body.getAll('entry.1333646016'), ['01', '02', '03', '04', '09', '10', '28']);
+  assert.deepEqual(body.getAll('entry.1333646016'), ['01', '02', '03', '04', '09', '28', '29']);
   assert.equal(body.get('entry.318762976'), 'voter@example.com');
 });
 
