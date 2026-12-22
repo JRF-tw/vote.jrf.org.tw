@@ -297,7 +297,7 @@ test('desktop submit opens the voting form without leaving the gallery', () => {
   click('[data-exhibit-submit]');
   const html = element('#dlgInner').innerHTML;
   assert.match(html, /<h2>送出投票<\/h2>/);
-  assert.match(html, /id="voterEmail"/);
+  assert.match(html, /登入 Google 帳號/);
   assert.match(html, /id="doSend" disabled>送出投票/);
   assert.doesNotMatch(html, /id="folderLeave"/);
   assert.equal(app.st.sent, false);
