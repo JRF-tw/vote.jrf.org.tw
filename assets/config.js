@@ -17,7 +17,8 @@ export const config = {
      設定方式見 README.md 的「投票與部署維護」。 */
   googleForm: {
     action: "https://docs.google.com/forms/d/e/1FAIpQLSeVv0Y7YC5aEJspfj3qvzWYJ5Fek9Gy0tY9iY7eAhucEhg9Ig/formResponse",  // 表單接收網址
+    maxSelections: 7, // 與 Google 表單圈選題的回覆驗證一致
     picksEntry: "entry.1333646016", // 「圈選事件」題的代號
-    emailEntry: "entry.2028008171"  // 第二題「E-mail」簡答題的代號
+    emailEntry: "entry.318762976"  // 第二題「E-mail」簡答題的代號
   }
 };

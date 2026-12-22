@@ -97,6 +97,7 @@ export function createSubmission({ config, ballot, byCode, eventNumbers, onBack,
   const { state: selection } = ballot;
   const form = config.googleForm || {};
   const configured = form.action && form.picksEntry && form.emailEntry;
+  const exceedsFormLimit = () => selection.picks.length > (form.maxSelections ?? config.maxPicks);
   function confirmList() {
     if (!ballot.editable || !ballot.hasValidPickCount) return;
     // 頁面開著跨過截止時間時，ballot.closed 不會自動更新，這裡再確認一次
@@ -129,7 +130,7 @@ export function createSubmission({ config, ballot, byCode, eventNumbers, onBack,
       for (const button of suggestions.children) {
         button.classList.toggle("is-match", !!prefix && button.dataset.domain.startsWith(prefix));
       }
-      $("#doSend").disabled = !configured || ballot.sending || !input.value.trim();
+      $("#doSend").disabled = !configured || exceedsFormLimit() || ballot.sending || !input.value.trim();
       input.removeAttribute?.("aria-invalid");
       if ($("#emailError")) $("#emailError").textContent = "";
       $("#emailFormatToast").classList.remove("show");
@@ -145,14 +146,16 @@ export function createSubmission({ config, ballot, byCode, eventNumbers, onBack,
     };
     $("#doSend").onclick = sendList;
     showEmailCaret(input);
-    if (!configured) {
+    if (exceedsFormLimit()) {
+      $("#voteError").textContent = `目前 Google 表單最多接受 ${form.maxSelections} 件。請返回調整，或保留清單稍後再試。`;
+    } else if (!configured) {
       $("#doSend").disabled = true;
       $("#voteError").textContent = "投票服務尚未開放，請稍後再試。";
     }
   }
 
   async function sendList() {
-    if (!ballot.editable || !ballot.hasValidPickCount || !configured) return;
+    if (!ballot.editable || !ballot.hasValidPickCount || !configured || exceedsFormLimit()) return;
     const input = $("#voterEmail");
     const email = input.value.trim();
     if (!email) {
@@ -179,7 +182,7 @@ export function createSubmission({ config, ballot, byCode, eventNumbers, onBack,
       if (ballot.hasEnded()) return "圈選已截止，謝謝你的關注。";
       if (!$("#dlg").open || !btn.isConnected) return "送出已取消。";
       const body = new URLSearchParams();
-      selection.picks.forEach(code => body.append(form.picksEntry, code));
+      selection.picks.forEach(code => body.append(form.picksEntry, code.padStart(2, "0")));
       body.append(form.emailEntry, email);
       // 跨來源回應無法確認實際入表，請由管理者核對回覆。
       await fetch(form.action, { method: "POST", mode: "no-cors", credentials: "omit", body });

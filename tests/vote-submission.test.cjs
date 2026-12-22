@@ -9,7 +9,7 @@ before(async () => {
 
 const eventCodes = ['1', '2', '3', '4', '5', '6', '7', '8'];
 
-function setup(fetchImpl = async () => ({}), count = 5, entry = "entry.picks") {
+function setup(fetchImpl = async () => ({}), count = 5, entry = "entry.picks", form = {}) {
   const elements = Object.fromEntries(['#emailSuggestions', '#voterEmail', '#emailError', '#emailFormatToast', '#doSend', '#dlgBack', '#dlg', '#dlgInner', '#toast', '#voteError'].map(id => [id, {
     isConnected: true, addEventListener() {}, disabled: false, focus() {}, scrollIntoView() {}, close() {}, showModal() { this.open = true; }
   }]));
@@ -20,7 +20,7 @@ function setup(fetchImpl = async () => ({}), count = 5, entry = "entry.picks") {
   for (const id of ['#toast', '#emailFormatToast']) {
     elements[id].classList = { add() { messages.push({ id, text: elements[id].textContent }); }, remove() {} };
   }
-  const C = { year: 2026, deadline: '2026-12-31T23:59:59+08:00', minPicks: 1, maxPicks: 7, announce: '2027 年 1 月', googleForm: { action: 'https://example.com/formResponse', picksEntry: entry, emailEntry: "entry.email" } };
+  const C = { year: 2026, deadline: '2026-12-31T23:59:59+08:00', minPicks: 1, maxPicks: 7, announce: '2027 年 1 月', googleForm: { action: 'https://example.com/formResponse', picksEntry: entry, emailEntry: "entry.email", ...form } };
   const context = { C, now: Date.parse(C.deadline) - 60000 };
   setBrowserGlobals({
     document: { querySelector: id => elements[id], querySelectorAll: () => [] },
@@ -53,7 +53,7 @@ test('confirmation submits trimmed Email and selected codes once', async () => {
     assert.equal(url, context.C.googleForm.action);
     assert.equal(options.credentials, 'omit');
     assert.equal(options.mode, 'no-cors');
-    assert.deepEqual(options.body.getAll('entry.picks'), eventCodes.slice(0, count));
+    assert.deepEqual(options.body.getAll('entry.picks'), eventCodes.slice(0, count).map(code => code.padStart(2, '0')));
     assert.deepEqual(options.body.getAll('entry.email'), ['voter@example.com']);
     assert.doesNotMatch(saved.join(''), /voter@example/);
     assert.equal(JSON.parse(saved.at(-1)).sent, true);
@@ -147,4 +147,26 @@ test('Email suggestions appear before typing, highlight matches and complete the
   input.oninput();
   await context.sendList();
   assert.equal(requests[0][1].body.get('entry.email'), input.value);
+});
+
+test('public form uses two-digit options and the current required Email field', async () => {
+  const { config } = await import('../assets/config.js');
+  const { context, requests } = setup(undefined, 7, undefined, config.googleForm);
+  context.st.picks = ['1', '2', '3', '4', '9', '10', '28'];
+  await context.sendList();
+  const body = requests[0][1].body;
+  assert.deepEqual(body.getAll('entry.1333646016'), ['01', '02', '03', '04', '09', '10', '28']);
+  assert.equal(body.get('entry.318762976'), 'voter@example.com');
+});
+
+test('a lower form limit preserves the draft instead of recording a false success', async () => {
+  for (const count of [6, 7]) {
+    const { context, elements, requests } = setup(undefined, count, undefined, { maxSelections: 5 });
+    assert.equal(elements['#doSend'].disabled, true);
+    assert.match(elements['#voteError'].textContent, /最多接受 5 件/);
+    await context.sendList();
+    assert.equal(requests.length, 0);
+    assert.equal(context.st.sent, false);
+    assert.equal(context.st.picks.length, count);
+  }
 });
