@@ -7,7 +7,7 @@ before(async () => {
   ({ createBallot, createSubmission } = await import('../assets/site/ballot.js'));
 });
 
-const eventCodes = ['01', '02', '03', '04', '05', '06', '07', '08'];
+const eventCodes = ['1', '2', '3', '4', '5', '6', '7', '8'];
 
 function setup(fetchImpl = async () => ({}), count = 5, entry = "entry.picks") {
   const elements = Object.fromEntries(['#emailSuggestions', '#voterEmail', '#emailError', '#emailFormatToast', '#doSend', '#dlgBack', '#dlg', '#dlgInner', '#toast', '#voteError'].map(id => [id, {

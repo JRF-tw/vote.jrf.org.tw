@@ -1,4 +1,13 @@
 User-agent: *
 Allow: /
+# 開發用檔案（改用 GitHub Actions 部署後就不會上線，這裡先排除收錄）
+Disallow: /.frontend-slides/
+Disallow: /.taste-skill/
+Disallow: /.vscode/
+Disallow: /scrollcraft/
+Disallow: /docs/
+Disallow: /tests/
+Disallow: /scripts/
+Disallow: /api/
 
 Sitemap: https://vote.jrf.org.tw/sitemap.xml

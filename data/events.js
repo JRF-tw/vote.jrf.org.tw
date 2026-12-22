@@ -60,20 +60,20 @@ export const data = {
             "date": "2025/12/19",
             "title": "憲訴法修法違憲　憲法法庭：立法程序明顯重大瑕疵",
             "media": "中央社",
-            "url": "https://www.cna.com.tw/news/aipl/202512190247.aspx?utm_source=chatgpt.com"
+            "url": "https://www.cna.com.tw/news/aipl/202512190247.aspx"
           },
           {
             "date": "2026/01/02",
             "title": "憲法法庭2026年首例判決出爐　3大法官持續拒絕評議",
             "media": "公視新聞",
-            "url": "https://news.pts.org.tw/article/788810?utm_source=chatgpt.com",
+            "url": "https://news.pts.org.tw/article/788810",
             "key": true
           },
           {
             "date": "2026/09/30",
             "title": "藍提案公投可推翻憲法法庭判決",
             "media": "中央社",
-            "url": "https://www.cna.com.tw/news/aipl/202609300176.aspx?utm_source=chatgpt.com",
+            "url": "https://www.cna.com.tw/news/aipl/202609300176.aspx",
             "key": true
           }
         ],
@@ -99,20 +99,20 @@ export const data = {
             "date": "2026/01/12",
             "title": "蘇耀輝被控殺人未遂判8年定讞　測謊判讀有誤確定再審",
             "media": "中央社",
-            "url": "https://www.cna.com.tw/news/asoc/202601120104.aspx?utm_source=chatgpt.com",
+            "url": "https://www.cna.com.tw/news/asoc/202601120104.aspx",
             "key": true
           },
           {
             "date": "2026/04/29",
             "title": "再審29年前砍殺夫婦未遂　蘇耀輝罪證不足獲無罪",
             "media": "中央社",
-            "url": "https://www.cna.com.tw/news/asoc/202604290156.aspx?utm_source=chatgpt.com"
+            "url": "https://www.cna.com.tw/news/asoc/202604290156.aspx"
           },
           {
             "date": "2026/05/22",
             "title": "蘇耀輝涉殺人未遂高院再審判無罪　高檢署提上訴",
             "media": "中央社",
-            "url": "https://www.cna.com.tw/news/asoc/202605220042.aspx?utm_source=chatgpt.com"
+            "url": "https://www.cna.com.tw/news/asoc/202605220042.aspx"
           }
         ],
         "imageSource": [
@@ -205,7 +205,7 @@ export const data = {
             "date": "2026/01/27",
             "title": "中市警查獲同志會館 警方假扮客人潛入蒐證",
             "media": "中央社",
-            "url": "https://www.cna.com.tw/news/asoc/202601270276.aspx?utm_source=chatgpt.com"
+            "url": "https://www.cna.com.tw/news/asoc/202601270276.aspx"
           },
           {
             "date": "2026/01/27",
@@ -224,14 +224,14 @@ export const data = {
             "date": "2026/10/04",
             "title": "萬華警搜查同志酒吧遭指涉歧視　性平團體提5訴求促調查",
             "media": "中央社",
-            "url": "https://www.cna.com.tw/news/asoc/202610040081.aspx?utm_source=chatgpt.com",
+            "url": "https://www.cna.com.tw/news/asoc/202610040081.aspx",
             "key": true
           },
           {
             "date": "2026/10/05",
             "title": "台北萬華4警搜索同志酒吧言詞不當各申誡2次　分局長連帶處分",
             "media": "中央社",
-            "url": "https://www.cna.com.tw/topic/newstopic/5114.aspx?utm_source=chatgpt.com"
+            "url": "https://www.cna.com.tw/topic/newstopic/5114.aspx"
           },
           {
             "date": "2026/10/20",
@@ -243,7 +243,7 @@ export const data = {
             "date": "2026/10/31",
             "title": "同志遊行關注執法涉歧視　蔣萬安致歉允最大程度公開調查報告",
             "media": "中央社",
-            "url": "https://www.cna.com.tw/news/aloc/202610310162.aspx?utm_source=chatgpt.com"
+            "url": "https://www.cna.com.tw/news/aloc/202610310162.aspx"
           }
         ],
         "imageSource": [
@@ -339,20 +339,20 @@ export const data = {
             "date": "2025/12/23",
             "title": "新北割頸案二審加重量刑　行兇少年判12年、教唆少女11年",
             "media": "公視新聞",
-            "url": "https://news.pts.org.tw/article/787129?utm_source=chatgpt.com"
+            "url": "https://news.pts.org.tw/article/787129"
           },
           {
             "date": "2026/02/12",
             "title": "新北割頸案定讞維持原判　行兇少年12年、教唆少女11年",
             "media": "公視新聞",
-            "url": "https://news.pts.org.tw/article/795166?utm_source=chatgpt.com",
+            "url": "https://news.pts.org.tw/article/795166",
             "key": true
           },
           {
             "date": "2026/10/29",
             "title": "政院會銜提修法　建議少年假釋審核應參酌遺屬意見",
             "media": "中央社",
-            "url": "https://www.cna.com.tw/news/aipl/202610290224.aspx?utm_source=chatgpt.com"
+            "url": "https://www.cna.com.tw/news/aipl/202610290224.aspx"
           }
         ],
         "imageSource": [
@@ -377,26 +377,26 @@ export const data = {
             "date": "2026/03/17",
             "title": "台中地院爆法庭外暴力　被告襲擊律師公會理事長",
             "media": "中央社",
-            "url": "https://www.cna.com.tw/news/asoc/202603170300.aspx?utm_source=chatgpt.com",
+            "url": "https://www.cna.com.tw/news/asoc/202603170300.aspx",
             "key": true
           },
           {
             "date": "2026/03/18",
             "title": "女子出庭掌摑律師法警卻未逮捕　台中地院致歉",
             "media": "公視新聞",
-            "url": "https://news.pts.org.tw/article/799509?utm_source=chatgpt.com"
+            "url": "https://news.pts.org.tw/article/799509"
           },
           {
             "date": "2026/03/18",
             "title": "全律會率各地律師公會代表赴司法院陳情，要求檢討法院維安及律師執業安全制度",
             "media": "中央社",
-            "url": "https://www.cna.com.tw/news/asoc/202603180185.aspx?utm_source=chatgpt.com"
+            "url": "https://www.cna.com.tw/news/asoc/202603180185.aspx"
           },
           {
             "date": "2026/05/22",
             "title": "司法院院會通過法院組織法修正草案－提升書記官與法警職等，強化院檢安全與秩序維護",
             "media": "司法院",
-            "url": "https://www.judicial.gov.tw/tw/cp-1887-1550269-be71e-1.html?utm_source=chatgpt.com"
+            "url": "https://www.judicial.gov.tw/tw/cp-1887-1550269-be71e-1.html"
           }
         ],
         "imageSource": [
@@ -428,7 +428,7 @@ export const data = {
             "date": "2026/03/31",
             "title": "北院公開16部柯文哲開庭影音　創法院影像公播新制上路首例",
             "media": "公視新聞",
-            "url": "https://news.pts.org.tw/article/801539?utm_source=chatgpt.com"
+            "url": "https://news.pts.org.tw/article/801539"
           }
         ],
         "imageSource": [
@@ -453,32 +453,32 @@ export const data = {
             "date": "2026/03/31",
             "title": "人權會報告：司法通譯制度有結構問題　應設國家級服務",
             "media": "中央社",
-            "url": "https://www.cna.com.tw/news/aipl/202603310170.aspx?utm_source=chatgpt.com",
+            "url": "https://www.cna.com.tw/news/aipl/202603310170.aspx",
             "key": true
           },
           {
             "date": "2026/04/17",
             "title": "法庭上失語1／她挨告知三當三無從辯解　一審判賠25萬",
             "media": "鏡週刊",
-            "url": "https://www.mirrormedia.mg/story/amp/20260413pol002?utm_source=chatgpt.com"
+            "url": "https://www.mirrormedia.mg/story/amp/20260413pol002"
           },
           {
             "date": "2026/04/17",
             "title": "法庭上失語3／否認運毒指控　通譯卻自動替他認罪",
             "media": "鏡週刊",
-            "url": "https://www.mirrormedia.mg/story/amp/20260413pol004?utm_source=chatgpt.com"
+            "url": "https://www.mirrormedia.mg/story/amp/20260413pol004"
           },
           {
             "date": "2026/04/19",
             "title": "深度報導／當他們在法庭上失語　司法通譯的難解困境",
             "media": "鏡週刊新聞連結",
-            "url": "https://www.mirrormedia.mg/story/20260413pol001?utm_source=chatgpt.com"
+            "url": "https://www.mirrormedia.mg/story/20260413pol001"
           },
           {
             "date": "2026/04/29",
             "title": "24小時上工還要指認大體　人權會點通譯困境籲立專法",
             "media": "中央社新聞連結",
-            "url": "https://www.cna.com.tw/news/aipl/202604290127.aspx?utm_source=chatgpt.com"
+            "url": "https://www.cna.com.tw/news/aipl/202604290127.aspx"
           }
         ],
         "imageSource": [
@@ -504,32 +504,32 @@ export const data = {
             "date": "2026/04/16",
             "title": "台灣首位社工遭判過失致死──剴剴案陳尚潔一審判刑2年",
             "media": "報導者",
-            "url": "https://www.twreporter.org/a/kaikai-case-aftermath-social-worker-criminal-proceeding?utm_source=chatgpt.com",
+            "url": "https://www.twreporter.org/a/kaikai-case-aftermath-social-worker-criminal-proceeding",
             "key": true
           },
           {
             "date": "2026/04/23",
             "title": "剴剴案社工判刑引發爭議　衛福部擬比照醫療糾紛建立責任保險機制",
             "media": "中央社新聞連結",
-            "url": "https://www.cna.com.tw/news/ahel/202604230303.aspx?utm_source=chatgpt.com"
+            "url": "https://www.cna.com.tw/news/ahel/202604230303.aspx"
           },
           {
             "date": "2026/04/27",
             "title": "受訪摘要",
             "media": "剴剴案社工判決說了什麼？為何社工界要反彈？台灣社安網漏洞，該怎麼補？",
-            "url": "https://www.jrf.org.tw/articles/3197?utm_source=chatgpt.com"
+            "url": "https://www.jrf.org.tw/articles/3197"
           },
           {
             "date": "2026/05/13",
             "title": "社工具保證人地位？剴剴案判決是否衝擊社會安全網？",
             "media": "公視新聞實驗室新聞連結",
-            "url": "https://news.pts.org.tw/article/808102?utm_source=chatgpt.com"
+            "url": "https://news.pts.org.tw/article/808102"
           },
           {
             "date": "2026/09/16",
             "title": "剴剴案社工陳尚潔一審判刑2年　高院首度開庭",
             "media": "中央社新聞連結",
-            "url": "https://www.cna.com.tw/news/asoc/202609160215.aspx?utm_source=chatgpt.com"
+            "url": "https://www.cna.com.tw/news/asoc/202609160215.aspx"
           }
         ],
         "imageSource": [
@@ -555,20 +555,20 @@ export const data = {
             "date": "2026/04/22",
             "title": "司法院函頒司法院及所屬各機關使用人工智慧系統參考指引",
             "media": "司法院",
-            "url": "https://www.judicial.gov.tw/tw/cp-1429-1559552-524e3-1.html?utm_source=chatgpt.com",
+            "url": "https://www.judicial.gov.tw/tw/cp-1429-1559552-524e3-1.html",
             "key": true
           },
           {
             "date": "2026/09/21",
             "title": "當法官遇見AI：雲林地院探索人機協作新思維",
             "media": "司法院／雲林地院",
-            "url": "https://www.judicial.gov.tw/tw/cp-1888-1620528-844d8-1.html?utm_source=chatgpt.com"
+            "url": "https://www.judicial.gov.tw/tw/cp-1888-1620528-844d8-1.html"
           },
           {
             "date": "2026/10/22",
             "title": "司法院持續精進AI應用及分層資安防護　兼顧司法效能、資料安全與法官倫理",
             "media": "司法院",
-            "url": "https://www.judicial.gov.tw/tw/cp-1693-1637942-e6c2b-1.html?utm_source=chatgpt.com"
+            "url": "https://www.judicial.gov.tw/tw/cp-1693-1637942-e6c2b-1.html"
           }
         ],
         "wordCode": "15"
@@ -643,7 +643,7 @@ export const data = {
             "date": "2025/09/24",
             "title": "台積電2奈米洩密案3被告續押抗告 最高院駁回確定",
             "media": "中央社",
-            "url": "https://www.cna.com.tw/news/asoc/202509240266.aspx?utm_source=chatgpt.com"
+            "url": "https://www.cna.com.tw/news/asoc/202509240266.aspx"
           },
           {
             "date": "2026/11/04",
@@ -670,44 +670,44 @@ export const data = {
             "date": "2025/12/29",
             "title": "從熱血檢察官到僵化結案機器──巨量詐騙案衝擊，新北地檢署爆發離職潮",
             "media": "報導者",
-            "url": "https://www.twreporter.org/a/massive-fraud-cases-overwhelm-judicial-system-prosecutor?utm_source=chatgpt.com"
+            "url": "https://www.twreporter.org/a/massive-fraud-cases-overwhelm-judicial-system-prosecutor"
           },
           {
             "date": "2026/02/09",
             "title": "謝銘洋談大量法官、書記官離退",
             "media": "中央社",
-            "url": "https://www.cna.com.tw/news/asoc/202602090145.aspx?utm_source=chatgpt.com"
+            "url": "https://www.cna.com.tw/news/asoc/202602090145.aspx"
           },
           {
             "date": "2026/02/24",
             "title": "詐騙被關卻未執行　盼解決司法人力困境",
             "media": "聯合新聞網",
-            "url": "https://udn.com/news/story/7321/9341394?from=udn-referralnews_ch2artbottom&utm_source=chatgpt.com"
+            "url": "https://udn.com/news/story/7321/9341394?from=udn-referralnews_ch2artbottom"
           },
           {
             "date": "2026/05/03",
             "title": "低薪過勞　新北地院書記官缺71人僅2人報到",
             "media": "聯合報",
-            "url": "https://udn.com/news/AMP/story/7321/9478216?utm_source=chatgpt.com",
+            "url": "https://udn.com/news/AMP/story/7321/9478216",
             "key": true
           },
           {
             "date": "2026/05/03",
             "title": "書記官過勞　全國法院缺額353人　通過國考起薪還輸約聘法官助理",
             "media": "聯合報",
-            "url": "https://udn.com/news/amp/story/7321/9478360?utm_source=chatgpt.com"
+            "url": "https://udn.com/news/amp/story/7321/9478360"
           },
           {
             "date": "2026/08/19",
             "title": "司法院：案量暴增無法負荷　司法處於崩潰邊緣",
             "media": "中央社",
-            "url": "https://www.cna.com.tw/news/aipl/202608190079.aspx?utm_source=chatgpt.com"
+            "url": "https://www.cna.com.tw/news/aipl/202608190079.aspx"
           },
           {
             "date": "2026/08/25",
             "title": "司法人員受限總員額法上限　案件暴增致基層人力不足",
             "media": "公視新聞",
-            "url": "https://news.pts.org.tw/article/824067/?utm_source=chatgpt.com"
+            "url": "https://news.pts.org.tw/article/824067/"
           }
         ],
         "imageSource": [
@@ -738,13 +738,13 @@ export const data = {
             "date": "2026/01/13",
             "title": "女檢察官懲戒罰俸10個月　法務部上訴建請免職",
             "media": "中央社",
-            "url": "https://www.cna.com.tw/news/asoc/202601130167.aspx?utm_source=chatgpt.com"
+            "url": "https://www.cna.com.tw/news/asoc/202601130167.aspx"
           },
           {
             "date": "2026/06/03",
             "title": "女檢察官不當查詢案件給男友　判罰俸10月確定",
             "media": "中央社",
-            "url": "https://www.cna.com.tw/news/asoc/202606030069.aspx?utm_source=chatgpt.com",
+            "url": "https://www.cna.com.tw/news/asoc/202606030069.aspx",
             "key": true
           }
         ],
@@ -852,7 +852,7 @@ export const data = {
             "date": "2026/06/25",
             "title": "刑法擬修正毒、酒駕累犯不得假釋　殺人、兒虐致死犯也納入",
             "media": "公視新聞",
-            "url": "https://news.pts.org.tw/article/814707?utm_source=chatgpt.com"
+            "url": "https://news.pts.org.tw/article/814707"
           },
           {
             "date": "2026/06/29",
@@ -865,20 +865,20 @@ export const data = {
             "date": "2026/07/22",
             "title": "毒駕修法審查　法務部：毒駕致死納死刑恐違罪責相當原則",
             "media": "中央廣播電臺",
-            "url": "https://www.rti.org.tw/news?pid=221726&uid=3&utm_source=chatgpt.com"
+            "url": "https://www.rti.org.tw/news?pid=221726&uid=3"
           },
           {
             "date": "2026/10/30",
             "title": "立院三讀加重毒駕刑責　10年內累犯致死者可求處死刑",
             "media": "公視新聞",
-            "url": "https://news.pts.org.tw/article/833610?utm_source=chatgpt.com",
+            "url": "https://news.pts.org.tw/article/833610",
             "key": true
           },
           {
             "date": "2026/11/10",
             "title": "曾酒駕、再毒駕致死也可能判死刑？毒駕加重刑責修法爭議一次看",
             "media": "台灣事實查核中心",
-            "url": "https://tfc-taiwan.org.tw/drug-driving-penalties-death-penalty-legal-reform/?utm_source=chatgpt.com"
+            "url": "https://tfc-taiwan.org.tw/drug-driving-penalties-death-penalty-legal-reform/"
           }
         ],
         "imageSource": [
@@ -912,14 +912,14 @@ export const data = {
             "date": "2026/07/07",
             "title": "刑法三讀修正　兒少性侵案被害人20歲前不計追訴期",
             "media": "中央社",
-            "url": "https://www.cna.com.tw/news/aipl/202607070048.aspx?utm_source=chatgpt.com",
+            "url": "https://www.cna.com.tw/news/aipl/202607070048.aspx",
             "key": true
           },
           {
             "date": "2026/08/14",
             "title": "兒少性侵追訴權時效舊法違憲　憲法法庭判案件發回重審",
             "media": "公視新聞",
-            "url": "https://news.pts.org.tw/article/822511?utm_source=chatgpt.com",
+            "url": "https://news.pts.org.tw/article/822511",
             "key": true
           }
         ],
@@ -948,37 +948,37 @@ export const data = {
             "date": "2025/05/13",
             "title": "剴剴案國民法官一審宣判　劉彩萱無期徒刑、劉若琳18年",
             "media": "中央社",
-            "url": "https://www.cna.com.tw/news/asoc/202505130170.aspx?utm_source=chatgpt.com"
+            "url": "https://www.cna.com.tw/news/asoc/202505130170.aspx"
           },
           {
             "date": "2025/07/18",
             "title": "立院三讀　以凌虐方式殺害未滿7歲幼童最重可判死",
             "media": "中央社",
-            "url": "https://www.cna.com.tw/news/aipl/202507180112.aspx?utm_source=chatgpt.com"
+            "url": "https://www.cna.com.tw/news/aipl/202507180112.aspx"
           },
           {
             "date": "2026/01/27",
             "title": "剴剴遭虐死案　二審仍判劉彩萱無期徒刑、劉若琳18年",
             "media": "中央社",
-            "url": "https://www.cna.com.tw/news/asoc/202601270038.aspx?utm_source=chatgpt.com"
+            "url": "https://www.cna.com.tw/news/asoc/202601270038.aspx"
           },
           {
             "date": "2026/04/14",
             "title": "兒童托育服務法三讀通過　兒虐最高罰60萬、監視影像保留30日",
             "media": "公視新聞",
-            "url": "https://news.pts.org.tw/article/803583?utm_source=chatgpt.com"
+            "url": "https://news.pts.org.tw/article/803583"
           },
           {
             "date": "2026/06/09",
             "title": "兒少工作者不適任資格查驗機制法制化問題研析",
             "media": "立法院法制局",
-            "url": "https://www.ly.gov.tw/Pages/Detail.aspx?nodeid=6590&pid=263396&utm_source=chatgpt.com"
+            "url": "https://www.ly.gov.tw/Pages/Detail.aspx?nodeid=6590&pid=263396"
           },
           {
             "date": "2026/07/23",
             "title": "剴剴案保母虐童致死三審定讞　劉彩萱無期、劉若琳18年徒刑",
             "media": "公視新聞",
-            "url": "https://news.pts.org.tw/article/819087?utm_source=chatgpt.com",
+            "url": "https://news.pts.org.tw/article/819087",
             "key": true
           }
         ],
@@ -1000,7 +1000,7 @@ export const data = {
             "date": "2026/07/28",
             "title": "立院三讀民法修正案　刪除兄弟姊妹特留分規定",
             "media": "中央社",
-            "url": "https://www.cna.com.tw/news/aipl/202607280028.aspx?utm_source=chatgpt.com",
+            "url": "https://www.cna.com.tw/news/aipl/202607280028.aspx",
             "key": true
           }
         ],
@@ -1027,14 +1027,14 @@ export const data = {
             "date": "2026/08/06",
             "title": "向慈濟誆稱可協助買BNT疫苗　律師詐10.6億遭中檢起訴",
             "media": "公視新聞",
-            "url": "https://news.pts.org.tw/article/821107?utm_source=chatgpt.com",
+            "url": "https://news.pts.org.tw/article/821107",
             "key": true
           },
           {
             "date": "2026/11/05",
             "title": "律師誆慈濟買疫苗詐逾10億　台中地院裁定延押2個月",
             "media": "公視新聞",
-            "url": "https://news.pts.org.tw/article/834385?utm_source=chatgpt.com"
+            "url": "https://news.pts.org.tw/article/834385"
           }
         ],
         "imageSource": [
@@ -1060,14 +1060,14 @@ export const data = {
             "date": "2026/09/16",
             "title": "司法獨立評比降低 法務部：憲法法庭停擺所致",
             "media": "中央社",
-            "url": "https://www.cna.com.tw/news/asoc/202609160359.aspx?utm_source=chatgpt.com",
+            "url": "https://www.cna.com.tw/news/asoc/202609160359.aspx",
             "key": true
           },
           {
             "date": "2026/09/17",
             "title": "台灣司法獨立退步　學者批：賴政府破壞院檢獨立",
             "media": "聯合報",
-            "url": "https://udn.com/news/story/6656/9759510?utm_source=chatgpt.com"
+            "url": "https://udn.com/news/story/6656/9759510"
           },
           {
             "date": "2026/09/17",
@@ -1079,7 +1079,7 @@ export const data = {
             "date": "2026/09/17",
             "title": "司法獨立評比降低　行政院：法治總指標仍在前段班",
             "media": "中央社",
-            "url": "https://www.cna.com.tw/news/aipl/202609170126.aspx?utm_source=chatgpt.com"
+            "url": "https://www.cna.com.tw/news/aipl/202609170126.aspx"
           }
         ],
         "imageSource": [
@@ -1105,7 +1105,7 @@ export const data = {
             "date": "2026/05/05",
             "title": "藍白封殺徐錫祥任命 檢察總長人事案遭否決",
             "media": "公視新聞",
-            "url": "https://news.pts.org.tw/article/806790/?utm_source=chatgpt.com"
+            "url": "https://news.pts.org.tw/article/806790/"
           },
           {
             "date": "2026/05/10",
@@ -1117,13 +1117,13 @@ export const data = {
             "date": "2026/07/03",
             "title": "中選會委員提名再遭封殺　政院：深表遺憾",
             "media": "中央社",
-            "url": "https://www.cna.com.tw/news/aipl/202607030200.aspx?utm_source=chatgpt.com"
+            "url": "https://www.cna.com.tw/news/aipl/202607030200.aspx"
           },
           {
             "date": "2026/09/29",
             "title": "監察院人事同意權案　27位被提名人全遭立院否決",
             "media": "中央社",
-            "url": "https://www.cna.com.tw/news/aipl/202609290186.aspx?utm_source=chatgpt.com",
+            "url": "https://www.cna.com.tw/news/aipl/202609290186.aspx",
             "key": true
           }
         ],
@@ -1149,20 +1149,20 @@ export const data = {
             "date": "2026/08/28",
             "title": "鞭刑、交通罰鍰公投遭否決　國民黨團譴責中選會",
             "media": "中央社",
-            "url": "https://www.cna.com.tw/news/aipl/202608280288.aspx?utm_source=chatgpt.com"
+            "url": "https://www.cna.com.tw/news/aipl/202608280288.aspx"
           },
           {
             "date": "2026/09/30",
             "title": "鞭刑公投遭中選會駁回 國民黨團擬推鞭刑入法",
             "media": "公視新聞",
-            "url": "https://news.pts.org.tw/article/829359?utm_source=chatgpt.com",
+            "url": "https://news.pts.org.tw/article/829359",
             "key": true
           },
           {
             "date": "2026/10/01",
             "title": "藍擬推鞭刑入法　政院：有違兩公約須審慎討論",
             "media": "中央社",
-            "url": "https://www.cna.com.tw/news/aipl/202610010141.aspx?utm_source=chatgpt.com"
+            "url": "https://www.cna.com.tw/news/aipl/202610010141.aspx"
           }
         ],
         "imageSource": [
@@ -1187,14 +1187,14 @@ export const data = {
             "date": "2026/10/15",
             "title": "北檢檢察官涉持有施用毒品　新北檢緩起訴、命戒癮治療",
             "media": "中央社",
-            "url": "https://www.cna.com.tw/news/asoc/202610150100.aspx?utm_source=chatgpt.com",
+            "url": "https://www.cna.com.tw/news/asoc/202610150100.aspx",
             "key": true
           },
           {
             "date": "2026/10/16",
             "title": "黃國昌指檢方緩起訴涉毒檢察官包庇遮醜　劍青檢改：混淆視聽",
             "media": "中央社",
-            "url": "https://www.cna.com.tw/news/asoc/202610160175.aspx?utm_source=chatgpt.com"
+            "url": "https://www.cna.com.tw/news/asoc/202610160175.aspx"
           }
         ],
         "imageSource": [
@@ -1220,44 +1220,44 @@ export const data = {
             "date": "2026/01/22",
             "title": "在台港人工作室被潑紅漆　陸委會：中共跨境鎮壓",
             "media": "中央社",
-            "url": "https://www.cna.com.tw/news/acn/202601220296.aspx?utm_source=chatgpt.com"
+            "url": "https://www.cna.com.tw/news/acn/202601220296.aspx"
           },
           {
             "date": "2026/05/30",
             "title": "卡米地喜劇俱樂部遭丟擲漆糞彈　陸委會：堅定反制跨境鎮壓",
             "media": "中央社",
-            "url": "https://www.cna.com.tw/news/asoc/202605300168.aspx?utm_source=chatgpt.com"
+            "url": "https://www.cna.com.tw/news/asoc/202605300168.aspx"
           },
           {
             "date": "2026/07/06",
             "title": "矢板明夫遭攻擊　陸委會：團促法後首例跨境鎮壓案",
             "media": "中央社",
-            "url": "https://www.cna.com.tw/news/aipl/202607060311.aspx?utm_source=chatgpt.com"
+            "url": "https://www.cna.com.tw/news/aipl/202607060311.aspx"
           },
           {
             "date": "2026/09/29",
             "title": "卡米地遭潑穢物北檢認中共跨境鎮壓　起訴2人求重刑",
             "media": "中央社",
-            "url": "https://www.cna.com.tw/news/asoc/202609290060.aspx?utm_source=chatgpt.com"
+            "url": "https://www.cna.com.tw/news/asoc/202609290060.aspx"
           },
           {
             "date": "2026/10/07",
             "title": "徵信業者收香港人36萬跟監沈伯洋　北檢起訴求刑1年半",
             "media": "中央社",
-            "url": "https://www.cna.com.tw/news/asoc/202610070071.aspx?utm_source=chatgpt.com"
+            "url": "https://www.cna.com.tw/news/asoc/202610070071.aspx"
           },
           {
             "date": "2026/10/21",
             "title": "喜劇演員黃逸豪遭假車禍跨境鎮壓　檢偵結起訴5名被告",
             "media": "公視新聞",
-            "url": "https://news.pts.org.tw/article/832294?utm_source=chatgpt.com",
+            "url": "https://news.pts.org.tw/article/832294",
             "key": true
           },
           {
             "date": "2026/10/30",
             "title": "中國跨國鎮壓威脅升高，呼籲立委與政府完善反滲透法制",
             "media": "民間司改會",
-            "url": "https://jrf.org.tw/articles/3329?utm_source=chatgpt.com"
+            "url": "https://jrf.org.tw/articles/3329"
           }
         ],
         "imageSource": [
@@ -1283,13 +1283,13 @@ export const data = {
             "date": "2026/11/01",
             "title": "爭安樂死遭駁回　新竹近全癱男子聲請釋憲",
             "media": "公視新聞",
-            "url": "https://news.pts.org.tw/article/833775?utm_source=chatgpt.com",
+            "url": "https://news.pts.org.tw/article/833775",
             "key": true
           }
         ],
         "imageSource": [
           "公視",
-          "https://news.pts.org.tw/article/833775?utm_source=chatgpt.com"
+          "https://news.pts.org.tw/article/833775"
         ],
         "wordCode": "24"
       },
@@ -1309,19 +1309,19 @@ export const data = {
             "date": "2026/10/01",
             "title": "前北科大教授王隆昌涉收賄判刑定讞　高院再審改判無罪",
             "media": "中央社",
-            "url": "https://www.cna.com.tw/news/asoc/202610010056.aspx?utm_source=chatgpt.com"
+            "url": "https://www.cna.com.tw/news/asoc/202610010056.aspx"
           },
           {
             "date": "2026/11/02",
             "title": "南港展覽館案　前教授王隆昌遭訴收賄再審無罪確定",
             "media": "中央社",
-            "url": "https://www.cna.com.tw/news/asoc/202611020069.aspx?utm_source=chatgpt.com",
+            "url": "https://www.cna.com.tw/news/asoc/202611020069.aspx",
             "key": true
           }
         ],
         "imageSource": [
           "中央社",
-          "https://www.cna.com.tw/news/asoc/202611020069.aspx?utm_source=chatgpt.com"
+          "https://www.cna.com.tw/news/asoc/202611020069.aspx"
         ],
         "wordCode": "25"
       },
@@ -1341,37 +1341,37 @@ export const data = {
             "date": "2026/02/12",
             "title": "里長揪團赴中落地招待旅遊　二審改判2人有罪",
             "media": "中央社",
-            "url": "https://www.cna.com.tw/news/asoc/202602120050.aspx?utm_source=chatgpt.com"
+            "url": "https://www.cna.com.tw/news/asoc/202602120050.aspx"
           },
           {
             "date": "2026/07/29",
             "title": "林雪峰招攬村里長赴中國旅遊影響選舉　判刑4年定讞",
             "media": "中央社",
-            "url": "https://www.cna.com.tw/news/asoc/202607290240.aspx?utm_source=chatgpt.com"
+            "url": "https://www.cna.com.tw/news/asoc/202607290240.aspx"
           },
           {
             "date": "2026/08/20",
             "title": "揪團赴中國旅遊介選　安徽同鄉會幹部判刑4年6月",
             "media": "中央社",
-            "url": "https://www.cna.com.tw/news/asoc/202608200092.aspx?utm_source=chatgpt.com"
+            "url": "https://www.cna.com.tw/news/asoc/202608200092.aspx"
           },
           {
             "date": "2026/08/21",
             "title": "周滿芝受中共指示介選立委　違反反滲透法一審判1年6月",
             "media": "中央社",
-            "url": "https://www.cna.com.tw/news/asoc/202608210272.aspx?utm_source=chatgpt.com"
+            "url": "https://www.cna.com.tw/news/asoc/202608210272.aspx"
           },
           {
             "date": "2026/09/07",
             "title": "揪里長赴中接受落地招待　新北青山里長判2年6月定讞",
             "media": "中央社",
-            "url": "https://www.cna.com.tw/news/asoc/202609070063.aspx?utm_source=chatgpt.com"
+            "url": "https://www.cna.com.tw/news/asoc/202609070063.aspx"
           },
           {
             "date": "2026/09/15",
             "title": "遭控受中資助介選　前彰化村里長總會長二審仍判無罪",
             "media": "中央社",
-            "url": "https://www.cna.com.tw/news/asoc/202609150230.aspx?utm_source=chatgpt.com"
+            "url": "https://www.cna.com.tw/news/asoc/202609150230.aspx"
           },
           {
             "date": "2026/11/10",

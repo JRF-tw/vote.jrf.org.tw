@@ -54,7 +54,7 @@
 - 完整回顧彈窗保留圖片比例，最高 450px，來源標籤位於右下角。
 - 目前事件圖片保留匯入時的原始 PNG。新增圖片建議使用適當壓縮的 JPG 或 WebP；更換格式時同步更新事件路徑與對應的縮圖。展區縮圖使用 `images/2026/thumbs/NN.jpg`，詳情沿用原圖。
 - `images/JRF-Logo.png` 為網站標誌；`images/vote.svg` 為 SVG 網站圖示，`images/vote.png`（192×192）供 PNG 網站圖示與 Apple 觸控圖示共用。
-- `images/og-image.png`（2388×1154）為社群分享縮圖。
+- `images/og-image.jpg`（1600×900）為社群分享縮圖。
 
 ## 投票與部署維護
 
@@ -65,7 +65,14 @@
 - 網站依「年度＋`ballotVersion`」記住瀏覽器是否已投票。一般推送維持版本不變；只有確定重新開放一輪投票才更換版本，Google 表單既有回覆不會隨之刪除。
 - 背景請求完成不代表已確認寫入表單，實際收件須由管理者在回覆試算表確認。
 - 司法民調各專頁使用對應資料檔；目錄的資料整理日期設定在 `assets/config.js` 的 `pollsUpdated`。
-- GitHub Pages 使用根目錄部署；保留 `CNAME` 與 `.nojekyll`。網域、分享圖片或網站圖示變動時，同步檢查 `index.html`、`robots.txt` 與 `sitemap.xml`。
+- Cloudflare 安全標頭的設定見 `docs/Cloudflare安全標頭.md`。
+- GitHub Pages 改用 GitHub Actions 部署（`.github/workflows/pages.yml`），只上傳網站需要的檔案；設計稿、測試與文件不會公開。網域、分享圖片或網站圖示變動時，同步檢查 `index.html` 與 `robots.txt`。
+
+## 搜尋引擎與文字版頁面
+
+互動網站的內容由 JavaScript 產生，搜尋引擎與 AI 爬蟲不一定讀得到。`scripts/build-static.mjs` 用同一份資料產生有真實網址的靜態頁：`/2026/`（事件總覽）、`/2026/events/NN/`（各事件）、`/polls/` 與三份民調頁、`/about/`，同時更新 `sitemap.xml` 與 `llms.txt`。
+
+改了 `data/`、民調資料或 `assets/site/reading.js` 的文字後，執行 `node scripts/build-static.mjs`；`npm test` 會檢查靜態頁是否與資料同步。
 
 ## 聯絡
 

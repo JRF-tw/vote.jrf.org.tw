@@ -13,7 +13,7 @@ export function createBallot(config, yearData, byCode, now = () => Date.now()) {
     try {
       if (document.cookie?.split("; ").includes(cookieName + "=1")) return true;
     } catch { /* Cookies may be disabled. */ }
-    try { return !!JSON.parse(localStorage.getItem(round))?.sent; }
+    try { return JSON.parse(localStorage.getItem(round))?.sent === true; }
     catch { return false; }
   }
   let stored;
@@ -22,10 +22,13 @@ export function createBallot(config, yearData, byCode, now = () => Date.now()) {
   } catch {
     // 圖章仍可在停用儲存空間的瀏覽器中使用。
   }
-  const selection = stored || { picks: [], sent: false, at: 0 };
-  selection.picks = [...new Set((selection.picks || []).filter(code => Object.hasOwn(byCode, code)))];
-
-  selection.sent ||= alreadySent();
+  // 儲存的資料可能被擴充套件或舊版程式改壞：格式不對就當作沒有紀錄，避免整站無法載入。
+  const valid = stored && typeof stored === "object" && !Array.isArray(stored);
+  const selection = { picks: [], sent: false, at: 0, ...(valid ? stored : {}) };
+  selection.picks = Array.isArray(selection.picks)
+    ? [...new Set(selection.picks.filter(code => typeof code === "string" && Object.hasOwn(byCode, code)))]
+    : [];
+  selection.sent = selection.sent === true || alreadySent();
   function save() {
     try {
       localStorage.setItem(round, JSON.stringify(selection));
@@ -96,6 +99,8 @@ export function createSubmission({ config, ballot, byCode, eventNumbers, onBack,
   const configured = form.action && form.picksEntry && form.emailEntry;
   function confirmList() {
     if (!ballot.editable || !ballot.hasValidPickCount) return;
+    // 頁面開著跨過截止時間時，ballot.closed 不會自動更新，這裡再確認一次
+    if (ballot.hasEnded()) return toast("圈選已截止，謝謝你的關注。");
     openDialog(`
       <h2>這是你心中的 ${YEAR} 司法大事</h2>
       <ul class="mylist">${[...selection.picks].sort((a, b) => eventNumbers.get(a) - eventNumbers.get(b)).map(c => `<li><span class="event-number" aria-label="第 ${eventNumbers.get(c)} 號事件">${String(eventNumbers.get(c)).padStart(2, "0")}</span><span>${esc(byCode[c].title)}<small>${dateOf(byCode[c])}</small></span></li>`).join("")}</ul>

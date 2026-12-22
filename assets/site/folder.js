@@ -1,6 +1,6 @@
 import { $, esc } from "./ui.js";
 import { openDialog } from "./dialog.js";
-import { thumb as eventThumbnail } from "../exhibition.js";
+import { folderLabel, thumb as eventThumbnail } from "../exhibition.js";
 
 export function createFolder(ballot, byCode, eventNumbers, confirmList, scrollToResult) {
   const { state: selection, closed, minPicks, maxPicks } = ballot;
@@ -14,7 +14,7 @@ export function createFolder(ballot, byCode, eventNumbers, confirmList, scrollTo
       remaining === 0 ? `你已選滿 ${maxPicks} 件新聞，可以送出你的結果。` :
       `你還可以選擇 ${remaining} 件新聞，讓重要議題被看見，或直接送出你的結果。`;
     openDialog(`
-      <h2>我的重大新聞</h2>
+      <h2>${folderLabel}</h2>
       <p class="folder-summary" role="status">${summary}</p>
       ${count ? `<ul class="folder-items">${[...selection.picks].sort((a, b) => eventNumbers.get(a) - eventNumbers.get(b)).map(code => {
         const event = byCode[code], thumb = eventThumbnail(event);

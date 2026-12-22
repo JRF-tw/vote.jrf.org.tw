@@ -29,7 +29,7 @@ export function renderChrome(config, navItems) {
     </div>
     <footer><div class="wrap">
       <div>© 財團法人民間司法改革基金會<br>台北市大同區民生西路290號4樓｜(02)2523-1178</div>
-      <div><a href="https://www.jrf.org.tw/" target="_blank" rel="noopener">司改會官網</a>　<a href="#" data-go="about" data-exhibit-reading="about">投票說明</a></div>
+      <div><a href="https://www.jrf.org.tw/" target="_blank" rel="noopener">司改會官網</a>　<a href="/${config.year}/">文字版事件列表</a>　<a href="#" data-go="about" data-exhibit-reading="about">投票說明</a></div>
     </div></footer>
     <dialog id="dlg" aria-labelledby="dlgTitle"><button class="dlg-close" id="dlgClose" aria-label="關閉">×</button><div class="dlg-inner" id="dlgInner"></div></dialog>
     <div class="toast" id="toast" role="status" aria-live="polite"></div>`);

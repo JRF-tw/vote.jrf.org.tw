@@ -1,0 +1,56 @@
+# 部署到 GitHub Pages：只上傳網站需要的檔案（白名單）。
+# 設計稿、測試、文件、編輯器設定等都不會公開。
+# 啟用方式：GitHub 儲存庫 Settings → Pages → Build and deployment → Source 改選「GitHub Actions」。
+name: Deploy site
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: 測試
+        run: npm test
+      - name: 確認靜態頁與資料同步
+        run: node scripts/build-static.mjs --check
+      - name: 組出要上線的檔案
+        run: |
+          set -euo pipefail
+          mkdir _site
+          # 網站入口與搜尋引擎檔案
+          cp index.html CNAME robots.txt sitemap.xml llms.txt _site/
+          # 程式、資料、圖片
+          cp -r assets data images _site/
+          # scripts/build-static.mjs 產生的靜態頁（新增年度或頁面時要一併加進來）
+          cp -r 2026 polls about ccu-survey judicial-yuan-survey tadels-survey _site/
+          find _site -name '.DS_Store' -delete
+          echo "上線檔案數：$(find _site -type f | wc -l)"
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

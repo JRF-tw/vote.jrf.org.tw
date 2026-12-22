@@ -1,9 +1,11 @@
 import { voteButton } from "./site/ui.js";
+import { playFolderPickup } from "./site/folder-pickup.js";
 import { mount as mountSphere } from "./photo-sphere.js";
 import { mount as mountJourney } from "./exhibition-journey.js";
 import { fmtD } from "./site/event-dates.js";
 
 const thumb = event => event.image?.replace(/(images\/\d+\/)(\d+)(\.png)$/i, "$1thumbs/$2.jpg");
+const folderLabel = "我的票選清單";
 const folderIcon = '<svg viewBox="0 0 48 42" fill="none" aria-hidden="true"><path class="folder-back" d="M3 12V5h16l6 6h20v7H3Z"/><path class="folder-front" d="M3 15h42v23H3z"/><path d="M8 23h14" stroke="currentColor" stroke-width="2"/></svg>';
 const arrow = '<span aria-hidden="true">↗</span>';
 const dropdownChevron = '<svg aria-hidden="true" focusable="false" width="20" height="20" viewBox="0 0 20 20" fill="none"><path d="m5 7.5 5 5 5-5" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"/></svg>';
@@ -125,7 +127,7 @@ function markup({ events, tags, year, announce, pickRange, esc, firstKey, monthL
             </div>
           </div>
           <button type="button" class="exhibit-folder" data-exhibit-folder aria-haspopup="dialog">
-            ${folderIcon}<span>我的重大新聞</span><strong>0</strong>
+            ${folderIcon}<span>${folderLabel}</span><strong>0</strong>
           </button>
         </div>
         <span class="exhibit-sr" data-exhibit-selection role="status"></span>
@@ -147,7 +149,7 @@ function markup({ events, tags, year, announce, pickRange, esc, firstKey, monthL
     </section>`;
 }
 
-function mount(root, { events, tagsOf, onReturnToDetail }, previous = {}) {
+function mount(root, { events, tagsOf, onReturnToDetail, onReady }, previous = {}) {
   const gallery = root.querySelector(".exhibit-gallery");
   const area = root.querySelector("#exhibit-sphere");
   const months = root.querySelector("#exhibit-months");
@@ -159,6 +161,7 @@ function mount(root, { events, tagsOf, onReturnToDetail }, previous = {}) {
   const topicCards = [...root.querySelectorAll("[data-topic-card]")];
   const topicSections = [...root.querySelectorAll("[data-topic-section]")];
   const folder = root.querySelector("[data-exhibit-folder]");
+  const folderCount = folder.querySelector("strong");
   const tagToggle = root.querySelector("#exhibit-filter-toggle");
   const tagsPanel = root.querySelector("#exhibit-tags");
   const tags = [...tagsPanel.querySelectorAll("[data-topic]")];
@@ -181,6 +184,7 @@ function mount(root, { events, tagsOf, onReturnToDetail }, previous = {}) {
   let lockedTag = allTopics, previewTag, view = "sphere", pickCount, returnCode = null;
   let topicLevel = "wall", selectedTopic = null;
   let cardHeightFrame = 0;
+  let cancelPickup;
 
   function measureCardHeight() {
     cardHeightFrame = 0;
@@ -418,12 +422,22 @@ function mount(root, { events, tagsOf, onReturnToDetail }, previous = {}) {
       setView(view);
     }
     applyTag();
+    if (value) onReady?.();
   });
   applyTag();
   setTagsOpen(false);
   setView(view);
 
   return {
+    ready: () => ready,
+    turnForTour: () => sphere.turn(.44, .12),
+    showView(nextView, expandMenu = false) {
+      setTagsOpen(false);
+      setView(nextView);
+      if (nextView === "topics") showTopicsWall();
+      if (nextView === "months") months.scrollTop = 0;
+      setViewMenuOpen(expandMenu);
+    },
     snapshot: () => ({ tag: lockedTag, angles: sphere.angles() }),
     enterTopic,
     clearReturn: () => { returnCode = null; },
@@ -431,15 +445,22 @@ function mount(root, { events, tagsOf, onReturnToDetail }, previous = {}) {
     jumpToIntro: journey.jumpToIntro,
     restore: journey.restore,
     refreshLayout: journey.refresh,
-    refresh(picks, sent, editable) {
+    refresh(picks, sent, editable, addedPick) {
       if (pickCount !== undefined && picks.length !== pickCount) {
         const status = root.querySelector("[data-exhibit-selection]");
         status.textContent = `資料夾已有 ${picks.length} 件事件`;
       }
       pickCount = picks.length;
-      folder.querySelector("strong").textContent = picks.length;
-      folder.setAttribute("aria-label", `我的重大新聞，${picks.length} 件`);
-      if (sent) folder.querySelector("span").textContent = "我的投票清單";
+      const label = sent ? "我的投票清單" : folderLabel;
+      folder.querySelector("span").textContent = label;
+      folder.setAttribute("aria-label", `${label}，${pickCount} 件`);
+      cancelPickup?.();
+      const showCount = () => {
+        folderCount.textContent = pickCount;
+        cancelPickup = null;
+      };
+      cancelPickup = addedPick && playFolderPickup(folder, addedPick, showCount);
+      if (!cancelPickup) showCount();
       picked.forEach(button => {
         const saved = picks.includes(button.dataset.open);
         button.classList.toggle("is-saved", saved);
@@ -454,8 +475,14 @@ function mount(root, { events, tagsOf, onReturnToDetail }, previous = {}) {
         button.querySelector(".vote-btn__label--off").textContent = editable ? "點此圈選" : "未圈選";
       });
     },
-    destroy() { cancelAnimationFrame(cardHeightFrame); listeners.abort(); journey.destroy(); sphere.destroy(); }
+    destroy() {
+      cancelPickup?.();
+      cancelAnimationFrame(cardHeightFrame);
+      listeners.abort();
+      journey.destroy();
+      sphere.destroy();
+    }
   };
 }
 
-export { markup, mount, thumb };
+export { folderLabel, markup, mount, thumb };
