@@ -32,6 +32,7 @@ function mount(surface, initialAngles = { pitch: -.12, yaw: .24 }) {
   const topbar = document.querySelector(".topbar");
   const viewport = window.visualViewport;
   const motion = matchMedia("(prefers-reduced-motion: reduce)");
+  const mobile = matchMedia("(max-width: 700px), (max-height: 490px) and (pointer: coarse)");
   const touch = matchMedia("(hover: none) and (pointer: coarse)");
   const coverTimes = new Map();
   const points = photos.map((_, index) => {
@@ -56,7 +57,7 @@ function mount(surface, initialAngles = { pitch: -.12, yaw: .24 }) {
   surface.classList.toggle("touch-titles", touchTitles);
 
   function placeTitles(central) {
-    const active = !surface.inert && !surface.hidden && (
+    const active = !(autoRotating && mobile.matches) && !surface.inert && !surface.hidden && (
       surface.querySelector(".sphere-position:not(.filtered) .sphere-photo:focus-visible") ||
       (!touchTitles && surface.querySelector(".sphere-position:not(.filtered) .sphere-photo:hover"))
     );
@@ -167,6 +168,7 @@ function mount(surface, initialAngles = { pitch: -.12, yaw: .24 }) {
     const cosX = Math.cos(pitch), sinX = Math.sin(pitch);
     const cosY = Math.cos(yaw), sinY = Math.sin(yaw);
     const showCenterTitle = (touchTitles || autoRotating) && formation >= .96 && !surface.inert && !surface.hidden;
+    const showMultipleTitles = autoRotating && !mobile.matches;
     const animateCover = !document.hidden && !motion.matches;
     const coverStep = animateCover && lastCoverFrame !== undefined ? Math.min(now - lastCoverFrame, 50) : 0;
     const coverLayers = new Map();
@@ -182,7 +184,7 @@ function mount(surface, initialAngles = { pitch: -.12, yaw: .24 }) {
       const photo = photos[index];
       const cover = openingPhotos.get(photo.dataset.event);
       // On a unit sphere, depth selects a circular cap facing the viewer.
-      if (autoRotating && !photo.inert && depth >= .84) central.add(photo);
+      if (showMultipleTitles && !photo.inert && depth >= .84) central.add(photo);
       if (showCenterTitle && !photo.inert && depth > frontDepth) {
         frontPhoto = photo;
         frontDepth = depth;

@@ -193,6 +193,9 @@ body[data-page="home"] .exhibit-hero-start:active { box-shadow: 0 2px 0 var(--ex
 #exhibit-tags button:is([aria-pressed="true"], [data-preview]) { color: var(--stamp-foreground); font-weight: 750; }
 @media (hover:hover) { #exhibit-tags button:hover span { transform: scale(1.5); background: var(--surface-2); } }
 .exhibit-matches { position: absolute; top: 26px; right: 18px; margin: 0; color: var(--muted); font-size: 13px; z-index: 220; pointer-events: none; }
+@media (max-width: 700px), (max-height: 490px) and (pointer: coarse) {
+  .exhibit-matches { display: none; }
+}
 
 .sphere-area {
   height: clamp(460px, 72svh, 720px); width: min(100%, 1000px); margin-inline: auto;
@@ -405,6 +408,13 @@ body[data-page="home"] .exhibit-hero-start:active { box-shadow: 0 2px 0 var(--ex
   .exhibit-month-meta .tag { padding: 1px 6px; font-size: 12px; }
 }
 @media (max-width: 700px), (max-height: 490px) and (pointer: coarse) {
+  .exhibit-months .exhibit-month { padding-block: 4px; column-gap: 4px; }
+  .exhibit-months .exhibit-month > h3 { font-size: 19px; }
+  .exhibit-months .exhibit-month-item { min-block-size: auto; }
+  .exhibit-months .exhibit-month-meta { gap: 4px 6px; margin-bottom: 3px; line-height: 1.4; }
+  .exhibit-months .tag { padding: 1px 6px; font-size: 12px; }
+  .exhibit-months .vote-cell { width: 72px; }
+  .exhibit-months .exhibit-month-title { line-height: 1.4; }
   .exhibit-month {
     --month-row-space: 6px;
     grid-template-columns: clamp(48px, 13vw, 64px) minmax(0, 1fr); column-gap: 8px;
@@ -460,6 +470,19 @@ body[data-page="home"] .exhibit-hero-start:active { box-shadow: 0 2px 0 var(--ex
   }
   .exhibit-topic-name { min-inline-size: 0; }
   .exhibit-topic-count { flex: none; white-space: nowrap; }
+}
+@media (max-width: 700px), (max-height: 490px) and (pointer: coarse) {
+  .exhibit-topics-head { gap: 4px; margin-bottom: 12px; }
+  .exhibit-topics-head p { font-size: 14px; line-height: 1.5; }
+  .exhibit-topic-cards { grid-template-columns: minmax(0, 1fr); gap: 5px; }
+  .exhibit-topic-card {
+    flex-direction: row; align-items: center; gap: 12px;
+    aspect-ratio: auto; block-size: auto; min-block-size: 46px;
+    padding: 9px 14px; border-radius: 8px;
+  }
+  .exhibit-topic-card:hover { transform: none; }
+  .exhibit-topic-name { min-inline-size: 0; font-size: 16px; }
+  .exhibit-topic-count { flex: none; white-space: nowrap; font-variant-numeric: tabular-nums; opacity: 1; }
 }
 .exhibit-topic-news-head { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin-bottom: 16px; }
 .exhibit-topic-back {
@@ -585,7 +608,6 @@ body[data-page="home"] dialog[open] { animation: exhibit-dialog .25s ease-out bo
   .exhibit-cover { width: min(93%, 390px); justify-self: end; aspect-ratio: 1.4; }
   .exhibit-heading { display: grid; gap: 12px; margin-bottom: 16px; }
   .exhibit-filter { left: 8px; top: 8px; }
-  .exhibit-matches { top: 17px; right: 8px; }
   .sphere-area { height: clamp(346px, 112vw, 520px); width: calc(100% - 4px); }
   .sphere-area .sphere-rings { width: 83%; }
   .exhibit-folder { margin-right: 8px; bottom: 9px; }

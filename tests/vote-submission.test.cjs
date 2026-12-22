@@ -11,7 +11,7 @@ before(async () => {
 const eventCodes = ['1', '2', '3', '4', '5', '6', '7', '8'];
 
 function setup(fetchImpl = async () => ({}), count = 5, entry = "entry.picks", form = {}) {
-  const elements = Object.fromEntries(['#emailSuggestions', '#voterEmail', '#emailError', '#emailFormatToast', '#doSend', '#folderClose', '#dlg', '#dlgInner', '#toast', '#voteError'].map(id => [id, {
+  const elements = Object.fromEntries(['#emailSuggestions', '#voterEmail', '#emailError', '#emailFormatToast', '#doSend', '#folderClose', '#folderLeave', '#dlg', '#dlgInner', '#toast', '#voteError'].map(id => [id, {
     isConnected: true, addEventListener() {}, disabled: false, focus() {}, scrollIntoView() {}, close() {}, showModal() { this.open = true; }
   }]));
   elements['#emailSuggestions'].children = ['gmail.com', 'hotmail.com'].map(domain => ({
@@ -60,6 +60,24 @@ test('folder combines editable picks and submission and retains Email when remov
   context.st.picks.pop();
   context.openFolder();
   assert.doesNotMatch(elements['#dlgInner'].innerHTML, /voterEmail|doSend/);
+});
+
+test('leaving offers submission without navigating or sending automatically', () => {
+  for (const count of [0, 2]) {
+    const { context, elements, requests } = setup(undefined, count);
+    let exits = 0;
+    context.openFolder({ onLeave: () => exits++ });
+    const html = elements['#dlgInner'].innerHTML;
+    assert.match(html, /<h2>送出投票<\/h2>/);
+    assert.match(html, /id="folderLeave"/);
+    assert.equal(html.includes('id="doSend"'), count > 0);
+    elements['#folderClose'].onclick();
+    assert.equal(exits, 0);
+    context.openFolder({ onLeave: () => exits++ });
+    elements['#folderLeave'].onclick();
+    assert.equal(exits, 1);
+    assert.equal(requests.length, 0);
+  }
 });
 
 test('folder submits trimmed Email and selected codes once', async () => {
@@ -175,10 +193,10 @@ test('Email suggestions appear before typing, highlight matches and complete the
 test('public form uses two-digit options and the current required Email field', async () => {
   const { config } = await import('../assets/config.js');
   const { context, requests } = setup(undefined, 7, undefined, config.googleForm);
-  context.st.picks = ['1', '2', '3', '4', '9', '28', '29'];
+  context.st.picks = ['1', '2', '3', '4', '9', '29', '30'];
   await context.sendList();
   const body = requests[0][1].body;
-  assert.deepEqual(body.getAll('entry.1333646016'), ['01', '02', '03', '04', '09', '28', '29']);
+  assert.deepEqual(body.getAll('entry.1333646016'), ['01', '02', '03', '04', '09', '29', '30']);
   assert.equal(body.get('entry.318762976'), 'voter@example.com');
 });
 

@@ -151,7 +151,7 @@ function markup({ events, tags, year, announce, pickRange, esc, firstKey, monthL
     </section>`;
 }
 
-function mount(root, { events, tagsOf, onReturnToDetail, onReady }, previous = {}) {
+function mount(root, { events, tagsOf, onReturnToDetail, onReady, beforeLeave }, previous = {}) {
   const gallery = root.querySelector(".exhibit-gallery");
   const area = root.querySelector("#exhibit-sphere");
   const months = root.querySelector("#exhibit-months");
@@ -188,9 +188,15 @@ function mount(root, { events, tagsOf, onReturnToDetail, onReady }, previous = {
   let cardHeightFrame = 0;
   let cancelPickup;
 
+  const mobileList = matchMedia("(max-width: 700px), (max-height: 490px) and (pointer: coarse)");
   function measureCardHeight() {
     cardHeightFrame = 0;
     if (!ready || view === "sphere" || (view === "topics" && topicLevel !== "news")) return;
+
+    if (view === "months" && mobileList.matches) {
+      gallery.style.removeProperty("--month-card-height");
+      return;
+    }
 
     // Measure the full timeline at the current list width, even when a topic shows only a few cards.
     if (view === "topics") {
@@ -425,7 +431,7 @@ function mount(root, { events, tagsOf, onReturnToDetail, onReady }, previous = {
     }
     applyTag();
     if (value) onReady?.();
-  });
+  }, beforeLeave);
   applyTag();
   setTagsOpen(false);
   setView(view);
@@ -453,7 +459,7 @@ function mount(root, { events, tagsOf, onReturnToDetail, onReady }, previous = {
         status.textContent = `資料夾已有 ${picks.length} 件事件`;
       }
       pickCount = picks.length;
-      const label = sent ? "我的投票清單" : folderLabel;
+      const label = sent ? "送出投票" : folderLabel;
       folder.querySelector("span").textContent = label;
       folder.setAttribute("aria-label", `${label}，${pickCount} 件`);
       cancelPickup?.();

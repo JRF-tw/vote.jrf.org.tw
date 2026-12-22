@@ -150,13 +150,13 @@ ${ctaInteractive}
 </article>`;
 }
 
-function eventsIndexBody(year, events) {
+function eventsIndexBody(year, events, { tagsHTML }) {
   return `<div class="wrap static-article">
 <h1 class="page-title">${year} 年度司法大事</h1>
 <p>民間司法改革基金會整理 ${year} 年台灣 ${events.length} 件重要的司法事件。以下依最早的主要新聞日期排序，點進各事件可閱讀完整回顧與新聞出處。</p>
 ${ctaInteractive}
 <ol class="static-event-list">
-${events.map(e => `<li><img src="/${esc(e.image)}" alt="" loading="lazy" decoding="async"><div class="static-event-content"><a href="${eventPath(year, e.code)}"><span class="static-event-no">${pad(e.code)}</span><strong>${esc(e.title)}</strong></a><span class="static-event-meta">${dateOf(e)}｜${esc(e.tags.join("、"))}</span><div class="static-event-summary">${paras(e.summary)}</div></div></li>`).join("\n")}
+${events.map(e => `<li><img src="/${esc(e.image)}" alt="" loading="lazy" decoding="async"><div class="static-event-content"><a href="${eventPath(year, e.code)}"><span class="static-event-no">${pad(e.code)}</span><strong>${esc(e.title)}</strong></a><span class="static-event-meta"><span>${dateOf(e)}</span>${tagsHTML(e)}</span><div class="static-event-summary">${paras(e.summary)}</div></div></li>`).join("\n")}
 </ol>
 ${presumption}
 </div>`;
@@ -178,7 +178,7 @@ function addYearPages(out, { year, path: eventsPath, events }) {
     title: `${year} 年度司法大事｜${events.length} 件台灣重要司法事件回顧｜民間司改會`,
     description: `民間司法改革基金會整理 ${year} 年台灣 ${events.length} 件重要司法事件，附事件回顧與新聞出處。`,
     breadcrumb: [archiveCrumb, [`${year} 年度司法大事`, eventsPath]],
-    body: eventsIndexBody(year, events),
+    body: eventsIndexBody(year, events, eventMarkup),
     ld: [{
       "@context": "https://schema.org",
       "@type": "ItemList",

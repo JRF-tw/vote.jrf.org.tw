@@ -1,6 +1,6 @@
 # 2026年度司法大事紀
 
-[民間司法改革基金會](https://www.jrf.org.tw/) 整理台灣年度司法事件，提供新聞回顧、年度票選及歷年司法民調。2026 年收錄 29 件事件、20 個主題，讀者可用新聞球、月份或主題瀏覽，選出 1～7 件事件送出。
+[民間司法改革基金會](https://www.jrf.org.tw/) 整理台灣年度司法事件，提供新聞回顧、年度票選及歷年司法民調。2026 年收錄 30 件事件、20 個主題，讀者可用新聞球、月份或主題瀏覽，選出 1～7 件事件送出。
 
 [網站首頁](https://vote.jrf.org.tw/) · [直接票選](https://vote.jrf.org.tw/#vote) · [歷年司法大事](https://vote.jrf.org.tw/events/) · [司法民調觀測站](https://vote.jrf.org.tw/polls/)
 
@@ -70,7 +70,7 @@ npm test                               # 執行全部測試，包含靜態頁同
 
 在「我的票選清單」中可直接核對或移除事件、填寫 Email 並送出。網站以背景請求將圈選代碼及 Email 直接送至 Google 表單，不需要登入或另開表單。每人限投一次。依網站隱私說明，Email 僅用於核對重複投票和寄送結果通知，不公開，結果公布後刪除。
 
-- **表單對應**：`googleForm.action` 指向表單的 `formResponse`；`picksEntry` 對應核取方塊題（2026 年為 `01`～`29`），`emailEntry` 對應必填 Email 簡答題。表單不要求登入、不自動收集帳號信箱，也不要另加網站未送出的必填題。
+- **表單對應**：`googleForm.action` 指向表單的 `formResponse`；`picksEntry` 對應核取方塊題（2026 年需包含 `01`～`30`），`emailEntry` 對應必填 Email 簡答題。表單不要求登入、不自動收集帳號信箱，也不要另加網站未送出的必填題。
 - **件數限制**：目前送出範圍為 1～7 件。調整時核對 `minPicks`、`maxPicks`、`googleForm.maxSelections` 及表單回覆驗證。
 - **重複投票**：瀏覽器以年度和 `ballotVersion` 區分投票輪次，用 localStorage 和 Cookie 記錄狀態，不能跨裝置辨識同一人。一般更新不要更換版本；更換版本也不會清除 Google 表單既有回覆。
 - **收件確認**：前端使用 `fetch` 的 `no-cors` 模式，無法讀取 Google 的回應內容。畫面顯示送出完成不代表已確認入表，管理者需核對回覆試算表。

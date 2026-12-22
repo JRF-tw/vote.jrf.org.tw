@@ -31,7 +31,7 @@
 .static-event-list a{display:flex;gap:12px;align-items:baseline;text-decoration:none;color:var(--ink)}
 .static-event-list a:hover strong{text-decoration:underline}
 .static-event-no{flex:none;display:inline-grid;place-items:center;width:2em;height:2em;border:2px solid currentColor;background:#fff;color:var(--vote-stamp-red);font-weight:800;font-variant-numeric:tabular-nums;line-height:1}
-.static-event-meta{display:block;font-size:14px;color:var(--muted);margin:4px 0}
+.static-event-meta{display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px;font-size:14px;color:var(--muted);margin:4px 0}
 .static-event-summary p{margin:0;font-size:15px}
 .static-event-summary p+p{margin-top:.75em}
 @media (min-width:800px){
