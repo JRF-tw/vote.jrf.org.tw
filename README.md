@@ -68,14 +68,12 @@ npm test                               # 執行全部測試，包含靜態頁同
 
 ## 投票、隱私與結果公布
 
-在「送出投票」視窗中可核對或移除事件，按「送出投票」後，網站把圈選預先填進 Google 表單並在新分頁開啟。民眾登入 Google 帳號，在表單按「提交」才算完成，再回到網站按「我已經送出了」。表單收集已驗證的 E-mail，每個 Google 帳號限投一次，由 Google 擋下重複投票與程式灌票。依網站隱私說明，E-mail 僅用於核對重複投票和寄送結果通知，不公開，結果公布後刪除。
+在「送出投票」視窗中可直接核對或移除事件、填寫 Email 並送出。網站以背景請求將圈選代碼及 Email 直接送至 Google 表單，不需要登入或另開表單。每人限投一次。依網站隱私說明，Email 僅用於核對重複投票和寄送結果通知，不公開，結果公布後刪除。
 
-- **表單對應**：`googleForm.viewUrl` 指向表單的 `/viewform`；`picksEntry` 對應核取方塊題（2026 年需包含 `01`～`30`），網站預先填入時把事件代碼補為兩位數。
-- **表單設定**：「設定 → 回覆」的「收集電子郵件地址」選「已驗證」，開啟「限制每人只能回覆 1 次」。表單不要另加 E-mail 簡答題或其他必填題，否則民眾登入後還得再手動填寫。
+- **表單對應**：`googleForm.action` 指向表單的 `formResponse`；`picksEntry` 對應核取方塊題（2026 年需包含 `01`～`30`），`emailEntry` 對應必填 Email 簡答題。表單不要求登入、不自動收集帳號信箱，也不要另加網站未送出的必填題。
 - **件數限制**：目前送出範圍為 1～7 件。調整時核對 `minPicks`、`maxPicks`、`googleForm.maxSelections` 及表單回覆驗證。
 - **重複投票**：瀏覽器以年度和 `ballotVersion` 區分投票輪次，用 localStorage 和 Cookie 記錄狀態，不能跨裝置辨識同一人。一般更新不要更換版本；更換版本也不會清除 Google 表單既有回覆。
-- **收件確認**：網站看不到民眾有沒有在表單按「提交」，「已送出」是依民眾按「我已經送出了」記錄的。票數以表單回覆為準。
-- **App 內建瀏覽器**：Facebook、Instagram、LINE 等 App 內建的瀏覽器常無法登入 Google。LINE 會加上 `openExternalBrowser=1` 改用手機預設瀏覽器開啟，其他 App 會在視窗中提示。
+- **收件確認**：前端使用 `fetch` 的 `no-cors` 模式，無法讀取 Google 的回應內容。畫面顯示送出完成不代表已確認入表，管理者需核對回覆試算表。
 - **截止與公布**：超過 `deadline` 或年度資料的 `status` 為 `"closed"` 時停止收票。截止不會自動結算。核對結果後填入 `final.voters`、`final.votes` 和 `jrfTop`，並將 `status` 設為 `"closed"`。確認年度排名、司改會評選及個人清單顯示正確。`announce` 僅控制公告文字。
 
 ## 更新司法民調
@@ -112,14 +110,14 @@ GitHub Pages 無法直接自訂 HTTP 回應標頭。網站流量經 Cloudflare �
 | `Content-Security-Policy-Report-Only` | 以下整行策略 |
 
 ```text
-default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'
+default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://docs.google.com; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'
 ```
 
 - **先確認 HTTPS 正常再啟用 HSTS**。上述設定會讓瀏覽器在一年內只以 HTTPS 連線至此主機。
 - **先觀察再強制執行**。建議先用 Report-Only 觀察一週，在瀏覽器開發者工具檢查違規訊息。此範例沒有設定集中回報端點。確認正常後，將標頭改為 `Content-Security-Policy`，可在強制策略末尾加上 `; upgrade-insecure-requests`。
-- 投票是開新分頁到 Google 表單，網站本身不連 Google 表單，所以 `connect-src` 只需要 `'self'`。
+- **投票用的是背景請求**，由 `connect-src` 控制，不能只允許 `'self'`。若 Google 表單端點或重新導向的來源變更，依實際網路請求核對允許清單。
 - 首頁有行內模組，Cloudflare 的 Bot Fight Mode／JavaScript Detections 也可能插入行內程式。收緊 `script-src` 前，先處理行內程式並測試，不要僅因停用 Cloudflare 功能就移除 `'unsafe-inline'`。
-- 修改前後都要檢查新聞球、事件彈窗、各民調圖表、字型、分享圖卡，以及「送出投票」開啟的 Google 表單是否勾好正確的事件。
+- 修改前後都要檢查新聞球、事件彈窗、各民調圖表、字型、分享圖卡，以及測試表單能否收到正確的圈選代碼與 Email。
 
 ## 內容與聯絡
 

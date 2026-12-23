@@ -14,11 +14,12 @@ export const config = {
   logo: "images/JRF-Logo.png",             // 頁首左側網站 LOGO
   devPreview: false,                       // true＝設計預覽模式（顯示圖片預留文字、示意連結），正式上線請保持 false
 
-  /* Google 表單：網站把圈選預先填進表單，在新分頁開啟，民眾登入 Google 帳號後按「提交」。
-     表單要開啟「收集電子郵件地址：已驗證」與「限制每人只能回覆 1 次」，由 Google 依帳號擋下重複送出與程式灌票。 */
+  /* Google 表單：網站直接傳送圈選與 Email，不需登入或開啟表單頁。
+     設定方式見 README.md 的「投票與部署維護」。 */
   googleForm: {
-    viewUrl: "https://docs.google.com/forms/d/e/1FAIpQLSeVv0Y7YC5aEJspfj3qvzWYJ5Fek9Gy0tY9iY7eAhucEhg9Ig/viewform",  // 表單網址（結尾是 /viewform）
+    action: "https://docs.google.com/forms/d/e/1FAIpQLSeVv0Y7YC5aEJspfj3qvzWYJ5Fek9Gy0tY9iY7eAhucEhg9Ig/formResponse",  // 表單接收網址
     maxSelections: 7, // 與 Google 表單圈選題的回覆驗證一致
-    picksEntry: "entry.1333646016" // 「圈選事件」題的代號
+    picksEntry: "entry.1333646016", // 「圈選事件」題的代號
+    emailEntry: "entry.318762976"  // 第二題「E-mail」簡答題的代號
   }
 };
