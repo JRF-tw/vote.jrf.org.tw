@@ -106,6 +106,10 @@ export function createSubmission({ config, ballot, onSent }) {
       <div class="email-suggestions" id="emailSuggestions" role="group" aria-label="常用信箱後綴">
         ${emailDomains.map(domain => `<button type="button" data-domain="${domain}">@${domain}</button>`).join("")}
       </div>
+      <select class="email-domain" id="emailDomain" aria-label="快速選擇 E-mail 後綴">
+        <option value="">快速選擇 E-mail 後綴</option>
+        ${emailDomains.map(domain => `<option value="${domain}">@${domain}</option>`).join("")}
+      </select>
       <p class="email-hint" id="emailHint">您的 E-mail 僅用於核對是否重複投票，以及於票選結果公布時寄送通知，不會作為其他用途。若重複提交，將以首次投票結果為準，不會重新計票。</p>
       <p class="draft-note">每人限投一次，送出後無法修改。票選結果將於 ${config.announce} 公布。</p>
       <p class="vote-error" id="voteError" role="alert"></p>`;
@@ -120,7 +124,9 @@ export function createSubmission({ config, ballot, onSent }) {
       for (const button of suggestions.children) {
         button.classList.toggle("is-match", !!prefix && button.dataset.domain.startsWith(prefix));
       }
-      $("#doSend").disabled = !configured || exceedsFormLimit() || ballot.sending || !validEmail(input.value.trim());
+      const emailValid = validEmail(input.value.trim());
+      $("#doSend").disabled = !ballot.hasValidPickCount || !configured || exceedsFormLimit() || ballot.sending || !emailValid;
+      $("#sendReason").hidden = ballot.hasValidPickCount && (emailValid || !configured || exceedsFormLimit());
       input.removeAttribute?.("aria-invalid");
     };
     input.onblur = () => {
@@ -129,22 +135,25 @@ export function createSubmission({ config, ballot, onSent }) {
         input.setAttribute("aria-invalid", "true");
       }
     };
-    suggestions.onclick = event => {
-      const domain = event.target.dataset.domain;
+    function applyDomain(domain) {
       if (input.disabled || !emailDomains.includes(domain)) return;
       const account = input.value.trim().split("@")[0];
       input.value = account + "@" + domain;
       input.oninput();
       input.focus();
       if (!account) input.setSelectionRange(0, 0);
+    }
+    suggestions.onclick = event => applyDomain(event.target.dataset.domain);
+    const domainSelect = $("#emailDomain");
+    domainSelect.onchange = () => {
+      applyDomain(domainSelect.value);
+      domainSelect.value = "";
     };
     $("#doSend").onclick = sendList;
-    if (draft) {
-      input.value = draft;
-      input.oninput();
-    }
+    input.value = draft;
+    input.oninput();
     showEmailCaret(input);
-    if (exceedsFormLimit()) {
+    if (ballot.hasValidPickCount && exceedsFormLimit()) {
       $("#voteError").textContent = `目前 Google 表單最多接受 ${form.maxSelections} 件。請調整清單，或保留清單稍後再試。`;
     } else if (!configured) {
       $("#doSend").disabled = true;
@@ -169,9 +178,9 @@ export function createSubmission({ config, ballot, onSent }) {
       return;
     }
     const btn = $("#doSend"), back = $("#folderClose"), error = $("#voteError");
-    const items = $(".folder-items");
+    const items = $(".folder-items"), domainSelect = $("#emailDomain");
     if (items) items.inert = true;
-    ballot.sending = input.disabled = btn.disabled = back.disabled = true;
+    ballot.sending = input.disabled = domainSelect.disabled = btn.disabled = back.disabled = true;
     error.textContent = "";
     btn.textContent = "送出中…";
     async function submit() {
@@ -194,7 +203,7 @@ export function createSubmission({ config, ballot, onSent }) {
       message = "無法確認收件，請檢查網路後再試一次。";
     } finally {
       if (items) items.inert = false;
-      ballot.sending = input.disabled = btn.disabled = back.disabled = false;
+      ballot.sending = input.disabled = domainSelect.disabled = btn.disabled = back.disabled = false;
       btn.textContent = "送出投票";
     }
     if (message) {

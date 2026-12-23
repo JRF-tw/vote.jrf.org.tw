@@ -31,7 +31,7 @@ function setup(storage = {}, options = {}) {
   body: { dataset: {}, insertAdjacentHTML() {} }, activeElement: null };
   const element = id => {
     if (!elements.has(id)) elements.set(id, {
-      _html: '', writes: 0,
+      _html: '', writes: 0, children: [],
       get innerHTML() { return this._html; },
       set innerHTML(html) {
         this._html = html;

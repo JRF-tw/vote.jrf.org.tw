@@ -11,7 +11,7 @@ before(async () => {
 const eventCodes = ['1', '2', '3', '4', '5', '6', '7', '8'];
 
 function setup(fetchImpl = async () => ({}), count = 5, entry = "entry.picks", form = {}) {
-  const elements = Object.fromEntries(['#emailSuggestions', '#voterEmail', '#doSend', '#folderClose', '#dlg', '#dlgInner', '#toast', '#voteError'].map(id => [id, {
+  const elements = Object.fromEntries(['#emailSuggestions', '#emailDomain', '#voterEmail', '#doSend', '#sendReason', '#folderClose', '#dlg', '#dlgInner', '#toast', '#voteError'].map(id => [id, {
     isConnected: true, addEventListener() {}, disabled: false, focus() {}, scrollIntoView() {}, close() {}, showModal() { this.open = true; }
   }]));
   elements['#emailSuggestions'].children = ['gmail.com', 'hotmail.com'].map(domain => ({
@@ -62,6 +62,27 @@ test('folder combines editable picks and submission and retains Email when remov
   context.st.picks.pop();
   context.openFolder();
   assert.doesNotMatch(elements['#dlgInner'].innerHTML, /voterEmail|doSend/);
+});
+
+test('disabled submit explains over-selection first, then missing email', () => {
+  const { context, elements } = setup(undefined, 8);
+  assert.match(context.dialog, /id="doSend" disabled/);
+  assert.match(context.dialog, /最多只能選擇7個事件/);
+  assert.match(context.dialog, /id="voterEmail"/);
+  assert.equal(elements['#sendReason'].hidden, false);
+  assert.equal(elements['#doSend'].disabled, true);
+  assert.equal(elements['#voteError'].textContent || '', '');
+  elements['#voterEmail'].value = '';
+  elements['#voterEmail'].oninput();
+  context.st.picks.pop();
+  context.openFolder();
+  assert.match(elements['#dlgInner'].innerHTML, /請填寫E-mail/);
+  assert.equal(elements['#sendReason'].hidden, false);
+  assert.equal(elements['#doSend'].disabled, true);
+  elements['#voterEmail'].value = 'valid@example.org';
+  elements['#voterEmail'].oninput();
+  assert.equal(elements['#sendReason'].hidden, true);
+  assert.equal(elements['#doSend'].disabled, false);
 });
 
 test('manual voting dialog has no exit prompt and does not submit on close', () => {
@@ -159,6 +180,18 @@ test('basic Email format rejects missing parts, spaces, and repeated @ without s
     assert.equal(messages.length, 0);
     assert.equal(elements['#doSend'].disabled, true);
   }
+});
+
+test('mobile domain dropdown replaces the suffix and keeps the account without submitting', () => {
+  const { elements, requests } = setup();
+  const input = elements['#voterEmail'], select = elements['#emailDomain'];
+  input.value = 'user+vote@ho';
+  select.value = 'gmail.com';
+  select.onchange();
+  assert.equal(input.value, 'user+vote@gmail.com');
+  assert.equal(select.value, '');
+  assert.equal(elements['#doSend'].disabled, false);
+  assert.equal(requests.length, 0);
 });
 
 test('Email suggestions appear before typing, highlight matches and complete the domain without submitting', async () => {

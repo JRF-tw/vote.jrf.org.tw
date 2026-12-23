@@ -517,6 +517,19 @@ body[data-page="home"] .exhibit-hero-start:active { box-shadow: 0 2px 0 var(--ex
   color: var(--stamp-foreground); background: transparent; font-weight: 700;
 }
 .folder-remove { flex: none; min-inline-size: 52px; padding: 4px 9px; }
+@media (max-width: 700px), (max-height: 490px) and (pointer: coarse) {
+  .folder-item .event-number { display: none; }
+  .folder-items li, .folder-item { gap: 8px; }
+  .folder-remove {
+    display: grid; place-items: center; min-inline-size: 36px; padding: 0;
+    font-size: 0; border: 0;
+  }
+  .folder-remove::before {
+    content: "×"; width: 28px; line-height: 28px; border-radius: 50%;
+    background: var(--stamp-soft); font-size: 21px; font-weight: 600;
+  }
+  .folder-remove:hover { text-decoration: none; }
+}
 dialog:has(.detail-sticky-header) > .dlg-close { display: none; }
 .detail-sticky-header {
   position: sticky; top: 0; z-index: 2;

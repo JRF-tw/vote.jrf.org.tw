@@ -9,7 +9,7 @@ export function createFolder(ballot, byCode, eventNumbers, submission, scrollToR
     const remaining = maxPicks - count;
     const closed = ballot.hasEnded();
     const canEdit = ballot.editable && !closed;
-    const canSubmit = canEdit && ballot.hasValidPickCount;
+    const showForm = canEdit && count >= minPicks;
     const summary = selection.sent ? "這是你已送出的年度清單。" : closed ? "本年度圈選已截止。" :
       count < minPicks ? `${minPicks} 件即可送出，最多可選 ${maxPicks} 件。` :
       remaining < 0 ? `已選 ${count} 件，請移除 ${-remaining} 件再送出。` :
@@ -26,12 +26,15 @@ export function createFolder(ballot, byCode, eventNumbers, submission, scrollToR
           ${thumb ? `<img src="${esc(thumb)}" alt="" width="72" height="48">` : ""}<span>${esc(event.title)}</span></button>
           ${canEdit ? `<button class="pick-remove folder-remove" type="button" data-folder-remove="${esc(code)}" aria-label="移除 ${esc(event.title)}">移除</button>` : ""}</li>`;
       }).join("")}</ul>` : `<p>讀到覺得重要的事件時圈選新聞，就會出現在這裡。</p>`}
-      ${canSubmit ? submission.fields : ""}
+      ${showForm ? submission.fields : ""}
       <div class="dlg-actions vote-actions">
-        ${canSubmit ? `<button type="button" class="btn btn-primary" id="doSend" disabled>送出投票</button>` : ""}
+        ${showForm ? `<span class="send-control">
+          <button type="button" class="btn btn-primary" aria-describedby="sendReason" id="doSend" disabled>送出投票</button>
+          <span id="sendReason" role="status">${remaining < 0 ? `最多只能選擇${maxPicks}個事件` : "請填寫E-mail"}</span>
+        </span>` : ""}
         <button type="button" class="btn btn-ghost" id="folderClose">${selection.sent ? "查看我的結果" : "返回瀏覽"}</button>
       </div>`);
-    if (canSubmit) submission.bind();
+    if (showForm) submission.bind();
     $("#folderClose").onclick = () => {
       $("#dlg").close();
       if (selection.sent) scrollToResult();

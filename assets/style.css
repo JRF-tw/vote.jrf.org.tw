@@ -271,6 +271,11 @@ dialog .draft-note{font-size:14px;color:var(--muted);border-left:3px solid var(-
 .email-caret>span::after{content:"";width:2px;height:1em;background:var(--ink);animation:email-caret-blink 1s step-end infinite}
 @keyframes email-caret-blink{50%{opacity:0}}
 @media (prefers-reduced-motion:reduce){.email-caret>span::after{animation:none}}
+.email-domain{display:none}
+@media (max-width:700px), (max-height:490px) and (pointer:coarse){
+  .email-domain{display:block;width:100%;min-height:44px;margin-top:8px;padding:6px 10px;border:1px solid var(--line);border-radius:10px;background:var(--surface-2);color:var(--ink);font:inherit;font-size:16px}
+  .dlg-inner .email-suggestions{display:none}
+}
 .email-suggestions{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
 .email-suggestions button{padding:7px 10px;border:1px solid var(--line);border-radius:20px;background:var(--surface-2);color:var(--ink);font:inherit;font-size:14px;cursor:pointer}
 .email-suggestions button:is(.is-match,:hover,:focus-visible){background:var(--sun)}
@@ -280,11 +285,21 @@ dialog .draft-note{font-size:14px;color:var(--muted);border-left:3px solid var(-
 .news .d{color:var(--muted);font-variant-numeric:tabular-nums}
 .news .m{grid-column:2;color:var(--muted);font-size:13px}
 .dlg-actions{display:flex;gap:10px;flex-wrap:wrap}
-.vote-actions{flex-wrap:nowrap;align-items:center;white-space:nowrap}
+.vote-actions{flex-wrap:nowrap;justify-content:flex-end;align-items:center;white-space:nowrap}
+.send-control{position:relative;display:inline-flex}
+#sendReason{
+  position:absolute;z-index:1;bottom:calc(100% + 10px);left:0;width:max-content;padding:7px 15px;border-radius:16px;
+  background:var(--vote-stamp-red);color:#fff;font-size:14px;font-weight:700;line-height:1.5;
+  filter:drop-shadow(0 4px 5px rgb(82 8 14 / 22%));pointer-events:none;
+}
+#sendReason::after{
+  content:"";position:absolute;top:calc(100% - 1px);left:32px;
+  border:8px solid transparent;border-top-color:var(--vote-stamp-red);
+}
 .vote-actions .btn{flex:none;min-height:44px;padding:10px 16px;font-size:16px}
 @media(max-width:680px){
   .vote-actions{gap:6px}
-  .vote-actions .btn{flex:1;min-width:0;padding:8px 2px;font-size:clamp(12px,4vw,14px)}
+  .vote-actions .btn{padding:8px 12px;font-size:clamp(12px,4vw,14px)}
 }
 .ev-img{border-radius:14px;margin:0 0 16px;aspect-ratio:16/9;object-fit:cover;width:100%}
 
