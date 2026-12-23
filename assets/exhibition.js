@@ -153,7 +153,7 @@ function markup({ events, tags, year, announce, pickRange, esc, firstKey, monthL
     </section>`;
 }
 
-function mount(root, { events, tagsOf, onReturnToDetail, onReady, beforeLeave }, previous = {}) {
+function mount(root, { events, tagsOf, onReturnToDetail, onReady }, previous = {}) {
   const gallery = root.querySelector(".exhibit-gallery");
   const area = root.querySelector("#exhibit-sphere");
   const months = root.querySelector("#exhibit-months");
@@ -433,7 +433,7 @@ function mount(root, { events, tagsOf, onReturnToDetail, onReady, beforeLeave },
     }
     applyTag();
     if (value) onReady?.();
-  }, beforeLeave);
+  });
   applyTag();
   setTagsOpen(false);
   setView(view);

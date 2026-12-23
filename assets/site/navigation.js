@@ -193,11 +193,6 @@ export function createSite({ config, data, media, tags, now }) {
     exhibit = gallery.mount($("#main"), {
       events, tagsOf,
       onReady: () => tour?.check(),
-      beforeLeave(onLeave) {
-        if (!ballot.editable || ballot.hasEnded() || ballot.alreadySent()) return false;
-        openFolder({ onLeave });
-        return true;
-      },
       onReturnToDetail: code => openDetail(code, undefined, undefined, { backToAll: true })
     }, exhibitState);
     exhibit.refresh(selection.picks, selection.sent, ballot.editable);

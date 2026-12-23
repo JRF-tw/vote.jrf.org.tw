@@ -8,7 +8,7 @@ const sceneStops = [0, .42 * assemblyEnd, 1];
 const sceneDurations = [1250, 1550];
 const gesturePause = 180;
 
-function mount(root, sphere, changeReady, beforeLeave) {
+function mount(root, sphere, changeReady) {
   const world = root.querySelector(".exhibit-journey");
   const stage = root.querySelector(".exhibit-stage");
   const cover = root.querySelector(".exhibit-cover");
@@ -173,7 +173,6 @@ function mount(root, sphere, changeReady, beforeLeave) {
   // Animate only the boundary between the gallery and the free-scrolling page.
   function crossStage(returning) {
     const from = window.scrollY;
-    // 確認離開後立即切換狀態，不以關閉彈窗時的暫時捲動位置判斷方向。
     beyondStage = true;
     const start = performance.now();
     world.classList.remove("sphere-pinned");
@@ -197,42 +196,12 @@ function mount(root, sphere, changeReady, beforeLeave) {
     frame = requestAnimationFrame(step);
   }
 
-  function requestLeave(direction) {
-    const resume = () => {
-      if (crossingStage || transition || beyondStage || events.signal.aborted) return;
-      if (direction > 0) crossStage(false);
-      else play(1);
-    };
-    return !!document.querySelector("dialog[open]") || beforeLeave?.(resume);
-  }
-
-  // Reduced-motion mode has a normal page instead of a pinned scene.
-  function syncStaticScroll() {
-    const top = window.scrollY;
-    const bounds = root.querySelector(".exhibition").getBoundingClientRect();
-    const start = top + bounds.top - window.innerHeight / 2;
-    const end = top + bounds.bottom - window.innerHeight / 2;
-    const wasInside = previousTop >= start && previousTop <= end;
-    if (wasInside && (top < start || top > end) && !document.querySelector("dialog[open]")) {
-      const resume = () => {
-        previousTop = top;
-        scrollTo(top);
-      };
-      if (beforeLeave?.(resume)) {
-        scrollTo(previousTop);
-        return;
-      }
-    }
-    previousTop = top;
-  }
-
   function syncScroll() {
-    if (!engine) return syncStaticScroll();
-    if (crossingStage) return;
+    if (!engine || crossingStage) return;
     const top = window.scrollY;
     const anchor = sceneTop(scene);
     if (!transition && scene === 2 && !beyondStage && Math.abs(top - anchor) > 2 &&
-        requestLeave(Math.sign(top - anchor))) {
+        document.querySelector("dialog[open]")) {
       scrollTo(anchor);
       return;
     }
@@ -282,7 +251,6 @@ function mount(root, sphere, changeReady, beforeLeave) {
       crossStage(true);
       return true;
     }
-    if (scene === 2 && fresh && requestLeave(direction)) return true;
     if (scene === 2 && direction > 0) {
       if (fresh) crossStage(false);
       return true;
@@ -357,7 +325,6 @@ function mount(root, sphere, changeReady, beforeLeave) {
     root.classList.toggle("exhibit-flow", !staticView);
     topbar.classList.toggle("exhibit-header-reveal", !staticView);
     if (staticView) {
-      previousTop = window.scrollY;
       topbar.inert = false;
       world.style.removeProperty("height");
       curtain.inert = false;

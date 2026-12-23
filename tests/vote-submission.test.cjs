@@ -11,7 +11,7 @@ before(async () => {
 const eventCodes = ['1', '2', '3', '4', '5', '6', '7', '8'];
 
 function setup(fetchImpl = async () => ({}), count = 5, entry = "entry.picks", form = {}) {
-  const elements = Object.fromEntries(['#emailSuggestions', '#voterEmail', '#doSend', '#folderClose', '#folderLeave', '#dlg', '#dlgInner', '#toast', '#voteError'].map(id => [id, {
+  const elements = Object.fromEntries(['#emailSuggestions', '#voterEmail', '#doSend', '#folderClose', '#dlg', '#dlgInner', '#toast', '#voteError'].map(id => [id, {
     isConnected: true, addEventListener() {}, disabled: false, focus() {}, scrollIntoView() {}, close() {}, showModal() { this.open = true; }
   }]));
   elements['#emailSuggestions'].children = ['gmail.com', 'hotmail.com'].map(domain => ({
@@ -64,24 +64,14 @@ test('folder combines editable picks and submission and retains Email when remov
   assert.doesNotMatch(elements['#dlgInner'].innerHTML, /voterEmail|doSend/);
 });
 
-test('leaving offers submission without navigating or sending automatically', () => {
+test('manual voting dialog has no exit prompt and does not submit on close', () => {
   for (const count of [0, 2]) {
     const { context, elements, requests } = setup(undefined, count);
-    let exits = 0;
-    context.openFolder({ onLeave: () => exits++ });
-    const html = elements['#dlgInner'].innerHTML;
-    assert.match(html, /<h2>送出投票<\/h2>/);
-    const row = html.match(/class="dlg-actions vote-actions">([\s\S]*?)<\/div>/)[1];
-    assert.match(row, /id="folderLeave">暫不投票<\/button>/);
+    const row = context.dialog.match(/class="dlg-actions vote-actions">([\s\S]*?)<\/div>/)[1];
     assert.deepEqual([...row.matchAll(/<button[^>]+id="([^"]+)"/g)].map(m => m[1]),
-      count ? ['doSend', 'folderClose', 'folderLeave'] : ['folderClose', 'folderLeave']);
-    assert.equal(html.includes('id="doSend"'), count > 0);
+      count ? ['doSend', 'folderClose'] : ['folderClose']);
     elements['#folderClose'].onclick();
-    assert.equal(exits, 0);
-    context.openFolder({ onLeave: () => exits++ });
-    elements['#folderLeave'].onclick();
-    elements['#folderLeave'].onclick(); // Double activation must not resume the same exit twice.
-    assert.equal(exits, 1);
+    assert.equal(context.st.picks.length, count);
     assert.equal(requests.length, 0);
   }
 });

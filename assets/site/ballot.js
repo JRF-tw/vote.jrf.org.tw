@@ -169,8 +169,7 @@ export function createSubmission({ config, ballot, onSent }) {
       return;
     }
     const btn = $("#doSend"), back = $("#folderClose"), error = $("#voteError");
-    const items = $(".folder-items"), leave = $("#folderLeave");
-    if (leave) leave.disabled = true;
+    const items = $(".folder-items");
     if (items) items.inert = true;
     ballot.sending = input.disabled = btn.disabled = back.disabled = true;
     error.textContent = "";
@@ -194,7 +193,6 @@ export function createSubmission({ config, ballot, onSent }) {
     } catch {
       message = "無法確認收件，請檢查網路後再試一次。";
     } finally {
-      if (leave) leave.disabled = false;
       if (items) items.inert = false;
       ballot.sending = input.disabled = btn.disabled = back.disabled = false;
       btn.textContent = "送出投票";

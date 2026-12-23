@@ -4,13 +4,7 @@ import { folderLabel, thumb as eventThumbnail } from "../exhibition.js";
 
 export function createFolder(ballot, byCode, eventNumbers, submission, scrollToResult) {
   const { state: selection, minPicks, maxPicks } = ballot;
-  let leave;
-  function clearLeave() { leave = null; }
-  function openFolder({ onLeave } = {}) {
-    if (onLeave) {
-      leave = onLeave;
-      $("#dlg").addEventListener("close", clearLeave, { once: true });
-    }
+  function openFolder() {
     const count = selection.picks.length;
     const remaining = maxPicks - count;
     const closed = ballot.hasEnded();
@@ -36,16 +30,8 @@ export function createFolder(ballot, byCode, eventNumbers, submission, scrollToR
       <div class="dlg-actions vote-actions">
         ${canSubmit ? `<button type="button" class="btn btn-primary" id="doSend" disabled>送出投票</button>` : ""}
         <button type="button" class="btn btn-ghost" id="folderClose">${selection.sent ? "查看我的結果" : "返回瀏覽"}</button>
-        ${leave ? `<button type="button" class="btn btn-ghost" id="folderLeave">暫不投票</button>` : ""}
       </div>`);
     if (canSubmit) submission.bind();
-    if (leave) $("#folderLeave").onclick = () => {
-      if (!leave) return;
-      const resume = leave;
-      clearLeave();
-      $("#dlg").close();
-      resume();
-    };
     $("#folderClose").onclick = () => {
       $("#dlg").close();
       if (selection.sent) scrollToResult();
