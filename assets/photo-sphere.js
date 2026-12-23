@@ -8,7 +8,7 @@ const openingPhotos = new Map([
 ]);
 const sphereScale = .9;
 const autoRotateSpeed = .055;
-const interactionPause = 1800;
+const interactionPause = 750;
 // Render at the front tile’s maximum size, then project down to the scene.
 const tileDensity = 2;
 const clamp = value => Math.min(1, Math.max(0, value));
@@ -433,6 +433,10 @@ function mount(surface, initialAngles = { pitch: -.12, yaw: .24 }) {
   return {
     focusTopic,
     turn,
+    resumeAutoRotate() {
+      lastInteractionAt = -Infinity;
+      schedule();
+    },
     entrance(progress, geometry, exitProgress = 0) {
       formation = progress;
       opening = geometry;

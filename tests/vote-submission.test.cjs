@@ -50,7 +50,7 @@ test('folder combines editable picks and submission and retains Email when remov
   const { context, elements } = setup(undefined, 2);
   assert.match(context.dialog, /data-folder-remove="2"/);
   assert.match(context.dialog, /id="voterEmail"/);
-  assert.match(context.dialog, /E-mail（必填）/);
+  assert.match(context.dialog, /E-mail/);
   assert.doesNotMatch(context.dialog, /emailError|name@example.com/);
   assert.match(context.dialog, /id="doSend"/);
   assert.doesNotMatch(context.dialog, /下一步|再確認一次/);

@@ -165,11 +165,14 @@ export function createSite({ config, data, media, tags, now }) {
     if (ev.target.closest("[data-exhibit-submit]")) return openFolder();
     const r = ev.target.closest("[data-folder-remove]");
     if (r) {
+      const dialog = $("#dlg");
+      const scrollTop = dialog.scrollTop;
       const buttons = [...document.querySelectorAll("[data-folder-remove]")];
       const next = buttons[buttons.indexOf(r) + 1] || buttons[buttons.indexOf(r) - 1];
       togglePick(r.dataset.folderRemove);
       openFolder();
-      $("#dlgInner").querySelector(next ? `[data-folder-remove="${next.dataset.folderRemove}"]` : "#folderClose")?.focus();
+      dialog.scrollTop = scrollTop;
+      $("#dlgInner").querySelector(next ? `[data-folder-remove="${next.dataset.folderRemove}"]` : "#folderClose")?.focus({ preventScroll: true });
       return;
     }
     const dt = ev.target.closest("[data-detail-tag]");

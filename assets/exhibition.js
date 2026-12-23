@@ -2,7 +2,7 @@ import { voteButton } from "./site/ui.js";
 import { playFolderPickup } from "./site/folder-pickup.js";
 import { mount as mountSphere } from "./photo-sphere.js";
 import { mount as mountJourney } from "./exhibition-journey.js";
-import { fmtD } from "./site/event-dates.js";
+import { fmtD, ymd } from "./site/event-dates.js";
 
 const thumb = event => event.imageThumbnail || event.image?.replace(/(images\/\d+\/)(\d+)(\.png)$/i, "$1thumbs/$2.jpg");
 const folderLabel = "送出投票";
@@ -25,9 +25,11 @@ function markup({ events, tags, year, announce, pickRange, esc, firstKey, monthL
 
   function monthItem(event) {
     const date = firstKey(event);
+    const { m, d } = ymd(date);
     const photo = event.image;
     const number = eventNumbers.get(event.code);
     return `<li class="exhibit-month-item">
+      <time class="exhibit-month-day" datetime="${esc(date.replaceAll("/", "-"))}">${m}月${d}日</time>
       ${photo ? `<button type="button" class="exhibit-month-photo-open" data-open="${esc(event.code)}" aria-label="開啟新聞：${esc(event.title)}">
         <img class="exhibit-month-photo" src="${esc(photo)}" alt="" width="420" height="280" loading="lazy" decoding="async">
       </button>` : ""}
@@ -195,7 +197,7 @@ function mount(root, { events, tagsOf, onReturnToDetail, onReady }, previous = {
     cardHeightFrame = 0;
     if (!ready || view === "sphere" || (view === "topics" && topicLevel !== "news")) return;
 
-    if (view === "months" && mobileList.matches) {
+    if (mobileList.matches) {
       gallery.style.removeProperty("--month-card-height");
       return;
     }
@@ -244,6 +246,7 @@ function mount(root, { events, tagsOf, onReturnToDetail, onReady }, previous = {
     view = nextView;
     gallery.classList.toggle("exhibit-gallery-list", ready && view !== "sphere");
     area.hidden = ready && view !== "sphere";
+    if (ready && view === "sphere") sphere.resumeAutoRotate();
     months.hidden = !ready || view !== "months";
     topicsPanel.hidden = !ready || view !== "topics";
     views.forEach(button => button.setAttribute("aria-pressed", String(button.dataset.view === view)));
@@ -314,9 +317,9 @@ function mount(root, { events, tagsOf, onReturnToDetail, onReady }, previous = {
     lockedTag = tag;
     previewTag = undefined;
     returnCode = code || null;
-    setView("sphere");
     setTagsOpen(false);
     applyTag();
+    setView("sphere");
     tagToggle.focus({ preventScroll: true });
   }
 

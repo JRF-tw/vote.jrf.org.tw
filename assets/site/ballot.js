@@ -98,7 +98,7 @@ export function createSubmission({ config, ballot, onSent }) {
   let draft = "";
   const clearDraft = () => { draft = ""; };
   const fields = `
-      <label class="email-field" for="voterEmail">E-mail（必填）</label>
+      <label class="email-field" for="voterEmail">E-mail</label>
       <div class="email-entry" dir="ltr">
         <input class="email-input" id="voterEmail" type="text" inputmode="email" autocomplete="email" placeholder="請填寫您的 E-mail" aria-required="true" aria-describedby="emailHint">
         <span class="email-caret" aria-hidden="true" hidden><span></span></span>
