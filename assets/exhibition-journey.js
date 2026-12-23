@@ -282,7 +282,8 @@ function mount(root, sphere, changeReady) {
   }
 
   function touchStart(event) {
-    if (!engine || event.touches.length !== 1) {
+    // A drag starting on the interactive sphere belongs to it until release.
+    if (!engine || event.touches.length !== 1 || (ready && !beyondStage && area.contains(event.target))) {
       touch = null;
       return;
     }

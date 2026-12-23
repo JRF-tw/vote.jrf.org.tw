@@ -257,7 +257,7 @@ body[data-page="home"] .topbar .brand-title { display: block; }
   pointer-events: auto;
 }
 .exhibit-live .sphere-position:not(.filtered) { pointer-events: auto; }
-.exhibit-flow .exhibit-live .sphere-area { touch-action: pan-y; cursor: grab; }
+.exhibit-flow .exhibit-live.sphere-pinned .sphere-area { touch-action: pinch-zoom; cursor: grab; }
 .exhibit-flow .exhibit-live .sphere-area.dragging { cursor: grabbing; }
 .exhibit-flow .exhibit-journey:not(.exhibit-live) .sphere-position { opacity: var(--depth, 0); transition: none; }
 .exhibit-flow .exhibit-journey:not(.exhibit-live) .sphere-photo { pointer-events: none; }
