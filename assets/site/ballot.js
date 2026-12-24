@@ -126,7 +126,13 @@ export function createSubmission({ config, ballot, onSent }) {
       }
       const emailValid = validEmail(input.value.trim());
       $("#doSend").disabled = !ballot.hasValidPickCount || !configured || exceedsFormLimit() || ballot.sending || !emailValid;
-      $("#sendReason").hidden = ballot.hasValidPickCount && (emailValid || !configured || exceedsFormLimit());
+      const reasons = [];
+      if (selection.picks.length > ballot.maxPicks) reasons.push(`最多只能選擇${ballot.maxPicks}個事件`);
+      if (!emailValid) reasons.push("請填寫E-mail");
+      const tip = $("#sendReason");
+      const message = reasons.join("\n");
+      if (tip.textContent !== message) tip.textContent = message;
+      tip.hidden = !message;
       input.removeAttribute?.("aria-invalid");
     };
     input.onblur = () => {

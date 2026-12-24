@@ -288,6 +288,7 @@ dialog .draft-note{font-size:14px;color:var(--muted);border-left:3px solid var(-
 .vote-actions{flex-wrap:nowrap;justify-content:flex-end;align-items:center;white-space:nowrap}
 .send-control{position:relative;display:inline-flex}
 #sendReason{
+  white-space:pre;
   position:absolute;z-index:1;bottom:calc(100% + 10px);left:0;width:max-content;padding:7px 15px;border-radius:16px;
   background:var(--vote-stamp-red);color:#fff;font-size:14px;font-weight:700;line-height:1.5;
   filter:drop-shadow(0 4px 5px rgb(82 8 14 / 22%));pointer-events:none;

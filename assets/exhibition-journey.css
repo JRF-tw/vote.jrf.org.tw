@@ -93,6 +93,12 @@ body[data-page="home"] .topbar .brand-title { display: block; }
   min-height: 100svh; padding-block: 24px;
   background: var(--curtain-bg); color: #fff;
 }
+.exhibit-curtain-logo {
+  position: absolute; z-index: 1; top: clamp(20px, 3svh, 36px);
+  right: var(--journey-gutter, var(--ex-gutter));
+  width: clamp(120px, 16vw, 180px); height: auto;
+  pointer-events: none;
+}
 .exhibit-curtain .wrap { margin-inline: auto; }
 .exhibit-curtain h1 {
   margin: 0 0 .2em; font-size: clamp(24px, 8.6vw, 112px);

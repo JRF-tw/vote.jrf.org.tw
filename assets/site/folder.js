@@ -30,7 +30,7 @@ export function createFolder(ballot, byCode, eventNumbers, submission, scrollToR
       <div class="dlg-actions vote-actions">
         ${showForm ? `<span class="send-control">
           <button type="button" class="btn btn-primary" aria-describedby="sendReason" id="doSend" disabled>送出投票</button>
-          <span id="sendReason" role="status">${remaining < 0 ? `最多只能選擇${maxPicks}個事件` : "請填寫E-mail"}</span>
+          <span id="sendReason" role="status"></span>
         </span>` : ""}
         <button type="button" class="btn btn-ghost" id="folderClose">${selection.sent ? "查看我的結果" : "返回瀏覽"}</button>
       </div>`);

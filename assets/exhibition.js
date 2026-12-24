@@ -53,6 +53,7 @@ function markup({ events, tags, year, announce, pickRange, esc, firstKey, monthL
       <div class="exhibit-stage" data-sc-stage>
         <div class="exhibit-depth" aria-hidden="true"></div>
         <section class="exhibit-curtain" aria-labelledby="exhibit-title">
+          <img class="exhibit-curtain-logo" src="images/JRF-Logo2.png" alt="民間司法改革基金會" width="960" height="211">
           <div class="wrap">
             <h1 id="exhibit-title">${year}年度司法<span>大事紀</span></h1>
             <p>新聞會過去，但重要的事不該被遺忘。</p>
@@ -187,7 +188,9 @@ function mount(root, { events, tagsOf, onReturnToDetail, onReady }, previous = {
   const allTopics = "全部";
   const filter = tagToggle.closest(".exhibit-filter");
   /* 每次進入新聞球一律篩選為全部（詳情頁主題標籤進入的指定標籤狀態除外） */
-  let lockedTag = allTopics, previewTag, view = "sphere", pickCount, returnCode = null;
+  let lockedTag = allTopics, previewTag;
+  let view = ["sphere", "months", "topics"].includes(previous.view) ? previous.view : "sphere";
+  let pickCount, returnCode = null;
   let topicLevel = "wall", selectedTopic = null;
   let cardHeightFrame = 0;
   let cancelPickup;
@@ -242,8 +245,7 @@ function mount(root, { events, tagsOf, onReturnToDetail, onReady }, previous = {
     sphere.focusTopic(ready && tag !== allTopics ? matching : []);
   }
 
-  function setView(nextView) {
-    view = nextView;
+  function renderView() {
     gallery.classList.toggle("exhibit-gallery-list", ready && view !== "sphere");
     area.hidden = ready && view !== "sphere";
     if (ready && view === "sphere") sphere.resumeAutoRotate();
@@ -251,6 +253,11 @@ function mount(root, { events, tagsOf, onReturnToDetail, onReady }, previous = {
     topicsPanel.hidden = !ready || view !== "topics";
     views.forEach(button => button.setAttribute("aria-pressed", String(button.dataset.view === view)));
     scheduleCardHeight();
+  }
+
+  function setView(nextView) {
+    view = nextView;
+    renderView();
   }
 
   function showTopicsWall(focusCard = false) {
@@ -428,11 +435,11 @@ function mount(root, { events, tagsOf, onReturnToDetail, onReady }, previous = {
     ready = value;
     if (!ready) {
       previewTag = undefined;
-      setView("sphere");
+      renderView();
       setTagsOpen(false);
       setViewMenuOpen(false);
     } else {
-      setView(view);
+      renderView();
     }
     applyTag();
     if (value) onReady?.();
@@ -443,7 +450,6 @@ function mount(root, { events, tagsOf, onReturnToDetail, onReady }, previous = {
 
   return {
     ready: () => ready,
-    turnForTour: () => sphere.turn(.44, .12),
     showView(nextView, expandMenu = false) {
       setTagsOpen(false);
       setView(nextView);
@@ -451,7 +457,7 @@ function mount(root, { events, tagsOf, onReturnToDetail, onReady }, previous = {
       if (nextView === "months") months.scrollTop = 0;
       setViewMenuOpen(expandMenu);
     },
-    snapshot: () => ({ tag: lockedTag, angles: sphere.angles() }),
+    snapshot: () => ({ tag: lockedTag, angles: sphere.angles(), view }),
     enterTopic,
     clearReturn: () => { returnCode = null; },
     jump: journey.jump,

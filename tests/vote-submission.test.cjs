@@ -64,19 +64,21 @@ test('folder combines editable picks and submission and retains Email when remov
   assert.doesNotMatch(elements['#dlgInner'].innerHTML, /voterEmail|doSend/);
 });
 
-test('disabled submit explains over-selection first, then missing email', () => {
+test('disabled submit shows both unmet conditions on separate lines in one bubble', () => {
   const { context, elements } = setup(undefined, 8);
   assert.match(context.dialog, /id="doSend" disabled/);
-  assert.match(context.dialog, /最多只能選擇7個事件/);
+  assert.equal(context.dialog.match(/id="sendReason"/g).length, 1);
+  assert.equal(elements['#sendReason'].textContent, '最多只能選擇7個事件');
   assert.match(context.dialog, /id="voterEmail"/);
   assert.equal(elements['#sendReason'].hidden, false);
   assert.equal(elements['#doSend'].disabled, true);
   assert.equal(elements['#voteError'].textContent || '', '');
   elements['#voterEmail'].value = '';
   elements['#voterEmail'].oninput();
+  assert.equal(elements['#sendReason'].textContent, '最多只能選擇7個事件\n請填寫E-mail');
   context.st.picks.pop();
   context.openFolder();
-  assert.match(elements['#dlgInner'].innerHTML, /請填寫E-mail/);
+  assert.equal(elements['#sendReason'].textContent, '請填寫E-mail');
   assert.equal(elements['#sendReason'].hidden, false);
   assert.equal(elements['#doSend'].disabled, true);
   elements['#voterEmail'].value = 'valid@example.org';
