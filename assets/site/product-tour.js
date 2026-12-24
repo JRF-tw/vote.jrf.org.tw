@@ -99,6 +99,7 @@ export function createProductTour(root, { exhibit, canStart }) {
     deck.remove();
     document.documentElement.classList.remove("product-tour-active");
     if (complete) {
+      exhibit.showView("sphere");
       seenThisSession = true;
       try { localStorage.setItem(seenKey, "1"); } catch { /* Keep completion for this page session. */ }
       const viewToggle = find("#exhibit-view-toggle");
