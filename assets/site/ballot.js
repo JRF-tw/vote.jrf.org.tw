@@ -98,9 +98,9 @@ export function createSubmission({ config, ballot, onSent }) {
   let draft = "";
   const clearDraft = () => { draft = ""; };
   const fields = `
-      <label class="email-field" for="voterEmail">E-mail</label>
+      <label class="email-field" for="voterEmail">E-mail（選填）</label>
       <div class="email-entry" dir="ltr">
-        <input class="email-input" id="voterEmail" type="text" inputmode="email" autocomplete="email" placeholder="請填寫您的 E-mail" aria-required="true" aria-describedby="emailHint">
+        <input class="email-input" id="voterEmail" type="text" inputmode="email" autocomplete="email" placeholder="想收到票選結果再填寫" aria-describedby="emailHint">
         <span class="email-caret" aria-hidden="true" hidden><span></span></span>
       </div>
       <div class="email-suggestions" id="emailSuggestions" role="group" aria-label="常用信箱後綴">
@@ -110,7 +110,7 @@ export function createSubmission({ config, ballot, onSent }) {
         <option value="">快速選擇 E-mail 後綴</option>
         ${emailDomains.map(domain => `<option value="${domain}">@${domain}</option>`).join("")}
       </select>
-      <p class="email-hint" id="emailHint">您的 E-mail 僅用於核對是否重複投票，以及於票選結果公布時寄送通知，不會作為其他用途。若重複提交，將以首次投票結果為準，不會重新計票。</p>
+      <p class="email-hint" id="emailHint">不填也能投票。若您留下 E-mail，我們只會用來寄送票選結果通知。</p>
       <p class="draft-note">每人限投一次，送出後無法修改。票選結果將於 ${config.announce} 公布。</p>
       <p class="vote-error" id="voteError" role="alert"></p>`;
 
@@ -120,15 +120,16 @@ export function createSubmission({ config, ballot, onSent }) {
     const suggestions = $("#emailSuggestions");
     input.oninput = () => {
       draft = input.value;
-      const prefix = input.value.trim().split("@")[1]?.toLowerCase();
+      const email = input.value.trim();
+      const prefix = email.split("@")[1]?.toLowerCase();
       for (const button of suggestions.children) {
         button.classList.toggle("is-match", !!prefix && button.dataset.domain.startsWith(prefix));
       }
-      const emailValid = validEmail(input.value.trim());
+      const emailValid = !email || validEmail(email);
       $("#doSend").disabled = !ballot.hasValidPickCount || !configured || exceedsFormLimit() || ballot.sending || !emailValid;
       const reasons = [];
       if (selection.picks.length > ballot.maxPicks) reasons.push(`最多只能選擇${ballot.maxPicks}個事件`);
-      if (!emailValid) reasons.push("請填寫E-mail");
+      if (!emailValid) reasons.push("請修正信箱格式或留空");
       const tip = $("#sendReason");
       const message = reasons.join("\n");
       if (tip.textContent !== message) tip.textContent = message;
@@ -171,12 +172,7 @@ export function createSubmission({ config, ballot, onSent }) {
     if (!ballot.editable || !ballot.hasValidPickCount || !configured || exceedsFormLimit()) return;
     const input = $("#voterEmail");
     const email = input.value.trim();
-    if (!email) {
-      $("#doSend").disabled = true;
-      input.focus();
-      return toast("請先填寫 E-mail");
-    }
-    if (!validEmail(email)) {
+    if (email && !validEmail(email)) {
       $("#doSend").disabled = true;
       input.focus();
       input.setAttribute?.("aria-invalid", "true");
@@ -195,7 +191,7 @@ export function createSubmission({ config, ballot, onSent }) {
       if (!$("#dlg").open || !btn.isConnected) return "送出已取消。";
       const body = new URLSearchParams();
       selection.picks.forEach(code => body.append(form.picksEntry, code.padStart(2, "0")));
-      body.append(form.emailEntry, email);
+      if (email) body.append(form.emailEntry, email);
       // 跨來源回應無法確認實際入表，請由管理者核對回覆。
       await fetch(form.action, { method: "POST", mode: "no-cors", credentials: "omit", body });
       ballot.markSent();

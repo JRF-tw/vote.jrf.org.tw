@@ -73,12 +73,12 @@ test('disabled submit shows both unmet conditions on separate lines in one bubbl
   assert.equal(elements['#sendReason'].hidden, false);
   assert.equal(elements['#doSend'].disabled, true);
   assert.equal(elements['#voteError'].textContent || '', '');
-  elements['#voterEmail'].value = '';
+  elements['#voterEmail'].value = 'invalid';
   elements['#voterEmail'].oninput();
-  assert.equal(elements['#sendReason'].textContent, '最多只能選擇7個事件\n請填寫E-mail');
+  assert.equal(elements['#sendReason'].textContent, '最多只能選擇7個事件\n請修正信箱格式或留空');
   context.st.picks.pop();
   context.openFolder();
-  assert.equal(elements['#sendReason'].textContent, '請填寫E-mail');
+  assert.equal(elements['#sendReason'].textContent, '請修正信箱格式或留空');
   assert.equal(elements['#sendReason'].hidden, false);
   assert.equal(elements['#doSend'].disabled, true);
   elements['#voterEmail'].value = 'valid@example.org';
@@ -102,7 +102,7 @@ test('manual voting dialog has no exit prompt and does not submit on close', () 
 test('folder submits trimmed Email and selected codes once', async () => {
   for (const count of [1, 7]) {
     const { context, requests, saved } = setup(undefined, count);
-    assert.match(context.dialog, /請填寫您的 E-mail/);
+    assert.match(context.dialog, /想收到票選結果再填寫/);
     await Promise.all([context.sendList(), context.sendList()]);
     assert.equal(requests.length, 1);
     const [url, options] = requests[0];
@@ -156,18 +156,22 @@ test('a sent cookie prevents resubmission without local storage', async () => {
   assert.equal(requests.length, 0);
 });
 
-test('empty or whitespace-only Email disables submission and makes no request', async () => {
-  const { context, elements, requests } = setup();
-  assert.match(context.dialog, /id="doSend" disabled/);
-  assert.match(context.dialog, /type="text" inputmode="email"/);
+test('blank Email enables voting without showing a bubble or sending an email field', async () => {
   for (const value of ['', '   ']) {
+    const { context, elements, requests } = setup();
+    assert.match(context.dialog, /E-mail（選填）/);
+    assert.doesNotMatch(context.dialog, /aria-required="true"|請填寫E-mail/);
     elements['#voterEmail'].value = value;
     elements['#voterEmail'].oninput();
-    assert.equal(elements['#doSend'].disabled, true);
+    assert.equal(elements['#doSend'].disabled, false);
+    assert.equal(elements['#sendReason'].hidden, true);
     await context.sendList();
+    assert.equal(requests.length, 1);
+    const body = requests[0][1].body;
+    assert.equal(body.has('entry.email'), false);
+    assert.deepEqual(body.getAll('entry.picks'), ['01', '02', '03', '04', '05']);
+    assert.equal(context.st.sent, true);
   }
-  assert.equal(requests.length, 0);
-  assert.equal(context.st.sent, false);
 });
 
 test('basic Email format rejects missing parts, spaces, and repeated @ without sending', async () => {
@@ -220,7 +224,7 @@ test('Email suggestions appear before typing, highlight matches and complete the
   assert.equal(requests[0][1].body.get('entry.email'), input.value);
 });
 
-test('public form uses two-digit options and the current required Email field', async () => {
+test('public form uses two-digit options and the current optional Email field', async () => {
   const { config } = await import('../assets/config.js');
   const { context, requests } = setup(undefined, 7, undefined, config.googleForm);
   context.st.picks = ['1', '2', '3', '4', '9', '29', '30'];

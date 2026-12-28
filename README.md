@@ -68,9 +68,9 @@ npm test                               # 執行全部測試，包含靜態頁同
 
 ## 投票、隱私與結果公布
 
-滑離投票區不會顯示提醒或送出選票，已圈選的事件會保留。點選「送出投票」後，可在視窗中直接核對或移除事件、填寫 Email 並送出。網站以背景請求將圈選代碼及 Email 直接送至 Google 表單，不需要登入或另開表單。每人限投一次。依網站隱私說明，Email 僅用於核對重複投票和寄送結果通知，不公開，結果公布後刪除。
+滑離投票區不會顯示提醒或送出選票，已圈選的事件會保留。點選「送出投票」後，可在視窗中直接核對或移除事件後送出，想收到票選結果通知才需填寫 E-mail。網站以背景請求將圈選代碼及選填的 E-mail 直接送至 Google 表單，不需要登入或另開表單。每人限投一次。依網站隱私說明，E-mail 僅用於寄送結果通知，不公開，結果公布後刪除。
 
-- **表單對應**：`googleForm.action` 指向表單的 `formResponse`；`picksEntry` 對應核取方塊題（2026 年需包含 `01`～`30`），`emailEntry` 對應必填 Email 簡答題。表單不要求登入、不自動收集帳號信箱，也不要另加網站未送出的必填題。
+- **表單對應**：`googleForm.action` 指向表單的 `formResponse`；`picksEntry` 對應核取方塊題（2026 年需包含 `01`～`30`），`emailEntry` 對應選填 E-mail 簡答題。表單端務必關閉該題的「必填」，否則未填信箱的選票可能不會入表。表單不要求登入、不自動收集帳號信箱，也不要另加網站未送出的必填題。
 - **件數限制**：目前送出範圍為 1～7 件。調整時核對 `minPicks`、`maxPicks`、`googleForm.maxSelections` 及表單回覆驗證。
 - **重複投票**：瀏覽器以年度和 `ballotVersion` 區分投票輪次，用 localStorage 和 Cookie 記錄狀態，不能跨裝置辨識同一人。一般更新不要更換版本；更換版本也不會清除 Google 表單既有回覆。
 - **收件確認**：前端使用 `fetch` 的 `no-cors` 模式，無法讀取 Google 的回應內容。畫面顯示送出完成不代表已確認入表，管理者需核對回覆試算表。
@@ -117,7 +117,7 @@ default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-
 - **先觀察再強制執行**。建議先用 Report-Only 觀察一週，在瀏覽器開發者工具檢查違規訊息。此範例沒有設定集中回報端點。確認正常後，將標頭改為 `Content-Security-Policy`，可在強制策略末尾加上 `; upgrade-insecure-requests`。
 - **投票用的是背景請求**，由 `connect-src` 控制，不能只允許 `'self'`。若 Google 表單端點或重新導向的來源變更，依實際網路請求核對允許清單。
 - 首頁有行內模組，Cloudflare 的 Bot Fight Mode／JavaScript Detections 也可能插入行內程式。收緊 `script-src` 前，先處理行內程式並測試，不要僅因停用 Cloudflare 功能就移除 `'unsafe-inline'`。
-- 修改前後都要檢查新聞球、事件彈窗、各民調圖表、字型、分享圖卡，以及測試表單能否收到正確的圈選代碼與 Email。
+- 修改前後都要檢查新聞球、事件彈窗、各民調圖表、字型、分享圖卡，以及測試表單能否收到有填及未填 E-mail 的兩種選票，並核對圈選代碼。
 
 ## 內容與聯絡
 
