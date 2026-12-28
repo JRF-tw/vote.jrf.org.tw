@@ -7,8 +7,8 @@ export const config = {
   ballotVersion: "official-20261222",      // 正式投票輪次；一般更新請勿更動，以免重設已送出狀態。
   minPicks: 1,                             // 送出時至少幾件
   maxPicks: 7,                             // 送出時最多幾件
-  deadline: "2026-12-31T23:59:59+08:00",   // 圈選截止時間（過了就不能再送出）
-  announce: "2027 年 1 月",                 // 年度票選結果公布時間（顯示用文字）
+  deadline: "2027-01-08T23:59:59+08:00",   // 圈選截止時間（過了就不能再送出）
+  announce: "2027 年 1 月 11 日",                 // 年度票選結果公布時間（顯示用文字）
   pollsUpdated: "2026/11/07",               // 司法民調目錄的資料整理日期
   siteUrl: "https://vote.jrf.org.tw/",     // 正式網址（分享圖卡會印出）
   logo: "images/JRF-Logo.png",             // 頁首左側網站 LOGO
