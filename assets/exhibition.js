@@ -156,7 +156,7 @@ function markup({ events, tags, year, announce, pickRange, esc, firstKey, monthL
     </section>`;
 }
 
-function mount(root, { events, tagsOf, onReturnToDetail, onReady }, previous = {}) {
+function mount(root, { events, tagsOf, onReturnToDetail, onReady, onViewChange }, previous = {}) {
   const gallery = root.querySelector(".exhibit-gallery");
   const area = root.querySelector("#exhibit-sphere");
   const months = root.querySelector("#exhibit-months");
@@ -327,6 +327,7 @@ function mount(root, { events, tagsOf, onReturnToDetail, onReady }, previous = {
     setTagsOpen(false);
     applyTag();
     setView("sphere");
+    onViewChange?.(view);
     tagToggle.focus({ preventScroll: true });
   }
 
@@ -401,6 +402,7 @@ function mount(root, { events, tagsOf, onReturnToDetail, onReady }, previous = {
         applyTag();
       }
       setView(viewButton.dataset.view);
+      onViewChange?.(view);
       if (viewButton.dataset.view === "topics") showTopicsWall();
       if (viewMenuIsOpen()) {
         setViewMenuOpen(false);

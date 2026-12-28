@@ -58,6 +58,7 @@ export function createSite({ config, data, media, tags, now }) {
     }]))
   };
 
+  const monthsHash = "#vote?view=months";
   const pageFromHash = () => (location.hash.slice(1) || "home").split("?")[0];
   function go(page, params = {}, fromHistory = false) {
     if (exhibit) {
@@ -99,7 +100,7 @@ export function createSite({ config, data, media, tags, now }) {
     if (exhibit && fromHistory && history.state?.scroll) exhibit.restore(history.state.scroll);
     else window.scrollTo(0, 0);
     if (currentPage === "home") {
-      if (location.hash === "#vote" || location.hash === "#exhibition") requestAnimationFrame(() => exhibit?.jump(true));
+      if (location.hash === monthsHash || location.hash === "#vote" || location.hash === "#exhibition") requestAnimationFrame(() => exhibit?.jump(true));
       if (location.hash === "#exhibit-callout" && !(fromHistory && history.state?.scroll)) {
         requestAnimationFrame(() => exhibit?.jumpToIntro(true));
       }
@@ -120,7 +121,7 @@ export function createSite({ config, data, media, tags, now }) {
     if (ev.target.closest("[data-exhibit-jump]")) {
       ev.preventDefault();
       if (currentPage !== "home") go("home");
-      if (location.hash !== "#vote") {
+      if (location.hash !== "#vote" && location.hash !== monthsHash) {
         try { history.pushState({ page: "home" }, "", "#vote"); } catch {
           // Navigation still works in previews without history access.
         }
@@ -193,15 +194,28 @@ export function createSite({ config, data, media, tags, now }) {
       events, tags: rankedTags, year: YEAR, announce: config.announce, pickRange,
       esc, firstKey, monthLabel: date => monthLabel(date, YEAR), stamp: STAMP, tagsHTML: eventMarkup.tagsHTML, tagClass, tagsOf, eventNumbers
     }));
+    if (location.hash === monthsHash) {
+      exhibitState = { ...exhibitState, view: "months" };
+    } else if (exhibitState?.view === "months") {
+      exhibitState.view = "sphere";
+    }
     exhibit = gallery.mount($("#main"), {
       events, tagsOf,
       onReady: () => tour?.check(),
+      onViewChange(view) {
+        if (view !== "months" && location.hash !== monthsHash) return;
+        try {
+          history.replaceState(history.state, "", view === "months" ? monthsHash : "#vote");
+        } catch {
+          // 預覽環境可能限制網址更新，不影響瀏覽方式切換。
+        }
+      },
       onReturnToDetail: code => openDetail(code, undefined, undefined, { backToAll: true })
     }, exhibitState);
     exhibit.refresh(selection.picks, selection.sent, ballot.editable);
     if (selection.sent) results.render(true);
     if (ballot.editable) {
-      tour = createProductTour($("#main"), { exhibit, canStart: () => ballot.editable });
+      tour = createProductTour($("#main"), { exhibit, canStart: () => ballot.editable && location.hash !== monthsHash });
     }
   }
 
